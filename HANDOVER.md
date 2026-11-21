@@ -58,7 +58,7 @@ B lists/
 ├─ manifest.webmanifest    PWA-instellingen (naam, kleuren, iconen)
 ├─ icon.svg, apple-touch-icon.png, pwa-192.png, pwa-512.png   App-iconen
 ├─ README.md               Korte uitleg hoe de code in elkaar zit
-├─ SUPABASE_SHARED.md      Afspraken over het gedeelde Supabase-project (kopie staat ook in Be Strong)
+├─ SUPABASE_SHARED.md      Afspraken over het gedeelde Supabase-project (kopie staat ook in Be Strong en Our Network)
 ├─ HANDOVER.md             Dit document
 ├─ CLAUDE.md               Werkafspraken voor Claude
 ├─ supabase/migrations/    Alle databasewijzigingen, op volgorde (001 t/m 007) + LOG.md (wanneer uitgevoerd)
@@ -188,7 +188,6 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 2. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
 3. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
 4. **Afdeling per item kunnen kiezen** (optioneel, vraagt migratie 008 met een kolom in `lists_items`).
-5. **`SUPABASE_SHARED.md` bijwerken met Our Network** (prefix `net_`) in de tabel bovenaan, in deze repo én in die van Be Strong.
 
 ---
 
@@ -198,7 +197,7 @@ Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\` e
 
 | App | Map | Verband met B lists |
 |---|---|---|
-| **Be Strong** (fitness) | `Persoonlijke apps\Be strong` (er staat ook een kopie in `Documenten\Be strong`) | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in beide repo's: pas je hem aan, doe dat in beide. Be Strong levert ook PGlite voor de migratietests. |
+| **Be Strong** (fitness) | `Persoonlijke apps\Be strong` | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in alle drie de repo's (Be Strong, B lists, Our Network): pas je hem aan, doe dat in alle drie. Be Strong levert ook PGlite voor de migratietests. |
 | **Our Network** | `Persoonlijke apps\Our Network` | Ook een gast-app in hetzelfde Supabase-project, met prefix `net_`. Nooit aanraken. |
 | **Be finance** (Bjorn Finance) | `Persoonlijke apps\Be finance` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
 
