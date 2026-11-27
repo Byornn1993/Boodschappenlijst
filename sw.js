@@ -2,7 +2,7 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v7";
+const CACHE = "lists-v8";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
 const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", SUPABASE_JS];
 const INDEX = new URL("./", self.registration.scope).href;

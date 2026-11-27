@@ -464,6 +464,9 @@ li.card.pl-lifted { opacity: .3; }
   .pl-tools { margin-left: 0; width: 100%; justify-content: space-between; flex-direction: row-reverse; }
 }
 
+/* Geen cijfertjes op de menubalk (Bjorns wens, 27/11) */
+.tabs .count { display: none !important; }
+
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--fg);
