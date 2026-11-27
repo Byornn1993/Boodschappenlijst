@@ -1064,7 +1064,9 @@ function parseQuick(raw) {
   return { name: name.trim().slice(0, 200), startTime, minutes };
 }
 
-let plStart = today(), plDay = today(), plDump = false;
+// Laptop: links in beeld staat altijd gisteren, zodat gisteren, vandaag en morgen samen te zien zijn
+const homeDay = () => addDays(today(), -1);
+let plStart = homeDay(), plDay = today(), plDump = false;
 const narrow = matchMedia("(max-width: 720px)");
 narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
@@ -1272,7 +1274,7 @@ function updateRange(x, step) {
   plStart = k;
   $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`;
   const t0 = today();
-  $("plToday").classList.toggle("on", plMode === "cal" ? k === weekStart(t0) : k === t0);
+  $("plToday").classList.toggle("on", k === homeDay());
 }
 
 function fillDays(days, at) {
@@ -1367,7 +1369,7 @@ function renderTasks(force) {
     if (!wrap) {
       wrap = calShell();
       board.replaceChildren(column("dump"), wrap, sidePanel);
-      fillCal(wrap, clampIdx(dayIdx(weekStart(plStart))) * calW);
+      fillCal(wrap, clampIdx(dayIdx(plStart)) * calW);
     } else {
       board.children[0].replaceWith(column("dump")); board.children[2].replaceWith(sidePanel);
       fillCal(wrap);
@@ -1530,7 +1532,7 @@ function scheduleAt(t, day, start) {
   say(`${t.name}: ${dayLong(day)} om ${hm(start)}.`);
 }
 
-function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; $("plBoard").replaceChildren(); renderTasks(); }
+function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = homeDay(); $("plBoard").replaceChildren(); renderTasks(); }
 $("plModeCal").onclick = () => setMode("cal");
 $("plModeTasks").onclick = () => setMode("tasks");
 // Het rode lijntje van nu schuift elke minuut mee
@@ -1549,7 +1551,7 @@ $("plToday").onclick = () => {
   if (narrow.matches) { renderTasks(); return; }
   renderTasks();
   const [sc, step] = scroller();
-  const left = clampIdx(dayIdx(plMode === "cal" ? weekStart(t0) : t0)) * step;
+  const left = clampIdx(dayIdx(homeDay())) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
 // Afgevinkte taken wissen doe je zelf, wanneer je wilt (ze zijn je logboek tot dan)

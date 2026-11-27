@@ -33,7 +33,7 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 - Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live zodra Bjorn `Push B lists.cmd` heeft gedubbelklikt.
   - Brain dump = `later = true`. Op een dag = `later = false` + `day`. Open taak zonder dag of van een voorbije dag staat bij vandaag (alleen in beeld, met "sinds …"); afvinken zet `day` op de dag van afvinken.
   - Laptop: kaarten met de muis slepen tussen kolommen en naar de tijdlijn; blokken op de tijdlijn verslepen en aan de onderrand de duur trekken; klik op een leeg uur = taak typen.
-  - Laptop: in Taken én Kalender lopen de dagen door van 1 januari van dit jaar tot en met 31 december 2028 (`RANGE_START`/`RANGE_END`). Alleen de dagen in beeld worden getekend, lege blokken links en rechts houden de schuifbalk juist. Pijltjes = een week verder, Vandaag = terug naar vandaag.
+  - Laptop: in Taken én Kalender lopen de dagen door van 1 januari van dit jaar tot en met 31 december 2028 (`RANGE_START`/`RANGE_END`). Alleen de dagen in beeld worden getekend, lege blokken links en rechts houden de schuifbalk juist. Pijltjes = een week verder. Bij openen, bij wisselen Kalender/Taken en met Vandaag staat **gisteren** links, zodat gisteren, vandaag en morgen altijd in beeld zijn (Bjorns wens, 27/11).
   - Telefoon: één dag met weekbalk + knop Dump; Kalender toont de dag met uren en "Zonder uur"-knopjes. Slepen op de tijdlijn alleen met de muis.
   - Snel toevoegen: `14:30 Tandarts 45m`. Herhalen: bij afvinken komt de volgende meteen op de volgende dag (dag/werkdagen/week/maand).
   - Afgevinkte taken blijven staan tot Bjorn op **Opruimen** drukt (logboek voor de weekreview).
