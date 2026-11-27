@@ -467,6 +467,23 @@ li.card.pl-lifted { opacity: .3; }
 /* Geen cijfertjes op de menubalk (Bjorns wens, 27/11) */
 .tabs .count { display: none !important; }
 
+/* Werkrooster: OD/MD/ND als band op de tijdlijn en labeltje in de koppen */
+.tl-shift { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; box-sizing: border-box; border-left: 3px solid var(--sc);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sc) 16%, transparent) 0 7px, color-mix(in srgb, var(--sc) 7%, transparent) 7px 14px); }
+.tl-shift span { position: absolute; right: 4px; top: 3px; font: 600 10px var(--font-body); color: color-mix(in srgb, var(--sc) 75%, var(--fg));
+  letter-spacing: .02em; white-space: nowrap; overflow: hidden; max-width: calc(100% - 8px); text-overflow: ellipsis; }
+.tl-shift.od, .shift-tag.od, .pl-shift.od, .wk-shift.od { --sc: #D9AE63; }
+.tl-shift.md, .shift-tag.md, .pl-shift.md, .wk-shift.md { --sc: #7FA7C9; }
+.tl-shift.nd, .shift-tag.nd, .pl-shift.nd, .wk-shift.nd { --sc: #9C8FD6; }
+.shift-tag, .pl-shift { display: inline-flex; align-items: center; font: 700 10.5px/1.6 var(--font-body); letter-spacing: .03em; padding: 0 6px; border-radius: 6px;
+  color: color-mix(in srgb, var(--sc) 80%, var(--fg)); background: color-mix(in srgb, var(--sc) 20%, transparent); white-space: nowrap; }
+.shift-tag.free, .pl-shift.free { --sc: var(--muted); color: var(--muted); background: transparent; border: 1px solid var(--line); }
+.tl.week .tl-day .shift-tag { margin-left: 2px; }
+.pl-head .row { flex-wrap: wrap; }
+.pl-head .row .pl-shift { margin-right: auto; align-self: center; }
+.wk-shift { position: absolute; top: -6px; right: 1px; font: 700 8.5px/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: 4px;
+  color: #101418; background: var(--sc); }
+
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--fg);
@@ -1081,6 +1098,7 @@ function renderWeek() {
     const k = addDays(monday, i), b = el("button");
     b.type = "button"; b.className = k === t0 ? "today" : ""; b.setAttribute("aria-pressed", !plDump && k === plDay);
     b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2)); const n = el("b", null, dparse(k).getDate()); b.append(n);
+    { const c = shiftOf(k); if (c && c !== "vrij") b.append(el("em", "wk-shift " + c.toLowerCase(), c)); }
     if (groupOf(k).length) b.append(el("i"));
     b.setAttribute("aria-label", dayLong(k)); b.onclick = () => { plDay = k; plDump = false; renderTasks(); };
     return b;
@@ -1099,6 +1117,7 @@ function column(key) {
   const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
   row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), el("span", "pl-sub", isDump ? "zonder dag" : fmtDay(key)));
+  if (!isDump) { const st = shiftTag(key, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(key)); row.querySelector("h2").after(st); } }
   const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
     done.length && open.length ? `${done.length} klaar` : ""].filter(Boolean).join(" · "));
@@ -1312,6 +1331,7 @@ function fillCal(wrap, at) {
     const k = addDays(RANGE_START, i), d = dparse(k);
     const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
     h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
+    { const st = shiftTag(k); if (st) h.append(st); }
     if (d.getDate() === 1) h.append(el("small", null, fmtDay(k).replace(/^\d+\s*/, "")));
     h.title = `Taken van ${dayLong(k)} rechts tonen`; h.onclick = () => { plSel = k; renderTasks(); };
     h.style.width = calW + "px"; heads.push(h);
@@ -1395,7 +1415,7 @@ function side(title, content) {
   const td = el("button", "toggle" + (plSel === today() ? " on" : ""), "Vandaag"); td.type = "button"; td.onclick = () => { plSel = today(); renderTasks(); };
   h.append(el("span", "pl-side-title", title), nav("Vorige dag", -1, "←"), td, nav("Volgende dag", 1, "→"));
   s.append(h);
-  if (title === "Tijdlijn") { const d = el("div", "pl-side-day"); d.append(el("b", null, dayName(plSel)), " " + fmtShort.format(dparse(plSel))); s.append(d); }
+  if (title === "Tijdlijn") { const d = el("div", "pl-side-day"); d.append(el("b", null, dayName(plSel)), " " + fmtDay(plSel)); const st = shiftTag(plSel, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(plSel)); d.append(" ", st); } s.append(d); }
   s.append(content); return s;
 }
 
@@ -1430,8 +1450,38 @@ function timeline(days, head) {
   return wrap;
 }
 
+// ── Werkrooster (volcontinu, OCI): vaste cyclus van 10 dagen vanaf 5 januari 2027, doorlopend tot en met eind 2028.
+// 2 × ochtend (07–15), 2 × middag (15–23), 2 × nacht (23–07 de dag erna), 4 × vrij. Alleen een rekenregel, niets in de database.
+const ROSTER_START = "2027-01-05", ROSTER_END = "2028-12-31", ROSTER_CYCLE = ["OD", "OD", "MD", "MD", "ND", "ND", "", "", "", ""];
+const SHIFTS = { OD: { name: "Ochtenddienst", s: 420, e: 900 }, MD: { name: "Middagdienst", s: 900, e: 1380 }, ND: { name: "Nachtdienst", s: 1380, e: 1860 } };
+// "OD", "MD", "ND", "vrij" of null (buiten het rooster)
+function shiftOf(k) {
+  if (k < ROSTER_START || k > ROSTER_END) return null;
+  const n = Math.round((dparse(k) - dparse(ROSTER_START)) / 864e5);
+  return ROSTER_CYCLE[n % ROSTER_CYCLE.length] || "vrij";
+}
+const shiftLabel = c => c === "vrij" ? "Vrij" : `${c} ${hm(SHIFTS[c].s).slice(0, 2)}–${hm(SHIFTS[c].e % 1440).slice(0, 2)}`;
+function shiftTag(k, cls = "shift-tag") {
+  const c = shiftOf(k); if (!c) return null;
+  const t = el("span", cls + " " + (c === "vrij" ? "free" : c.toLowerCase()), c === "vrij" ? "Vrij" : c);
+  t.title = c === "vrij" ? "Vrije dag" : `${SHIFTS[c].name} ${hm(SHIFTS[c].s)}–${hm(SHIFTS[c].e % 1440)}`; return t;
+}
+// Werkuren van een dag op de tijdlijn; een nachtdienst loopt door tot 07:00 de dag erna
+function shiftBands(k) {
+  const out = [], c = shiftOf(k), prev = shiftOf(addDays(k, -1));
+  if (prev === "ND") out.push({ c: "ND", s: 0, e: 420, more: true });
+  if (SHIFTS[c]) out.push({ c, s: SHIFTS[c].s, e: Math.min(1440, SHIFTS[c].e) });
+  return out;
+}
+
 function tlCol(key, isToday) {
   const col = el("div", "tl-col" + (isToday ? " today" : "")); col.dataset.day = key;
+  for (const b of shiftBands(key)) {
+    const d = el("div", "tl-shift " + b.c.toLowerCase());
+    d.style.top = b.s * HPX / 60 + "px"; d.style.height = (b.e - b.s) * HPX / 60 + "px";
+    d.append(el("span", null, `${b.more ? "Nacht (vervolg)" : SHIFTS[b.c].name} · ${hm(b.s)}–${hm(b.e % 1440)}`));
+    col.append(d);
+  }
   const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
     .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })).sort((x, y) => x.s - y.s || y.e - x.e);
   // Overlappende blokken naast elkaar

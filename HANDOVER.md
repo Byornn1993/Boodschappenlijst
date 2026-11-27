@@ -37,6 +37,7 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
   - Telefoon: één dag met weekbalk + knop Dump; Kalender toont de dag met uren en "Zonder uur"-knopjes. Slepen op de tijdlijn alleen met de muis.
   - Snel toevoegen: `14:30 Tandarts 45m`. Herhalen: bij afvinken komt de volgende meteen op de volgende dag (dag/werkdagen/week/maand).
   - Afgevinkte taken blijven staan tot Bjorn op **Opruimen** drukt (logboek voor de weekreview).
+  - **Werkrooster (27/11):** vaste cyclus van 10 dagen vanaf 5 januari 2027 tot en met 31 december 2028: 2× OD (07–15), 2× MD (15–23), 2× ND (23–07 de dag erna), 4× vrij. Staat als rekenregel in `index.html` (`ROSTER_START`, `ROSTER_END`, `ROSTER_CYCLE`, `SHIFTS`), niet in de database. Getoond als gestreepte band op de tijdlijn (nacht loopt door tot 07:00 de volgende dag), labeltje in de dagkoppen (OD/MD/ND/Vrij) en op de weekbalk van de gsm. Uitzonderingen (verlof, ruilen) kunnen nog niet; dat vraagt later een kleine tabel.
   - **Opruimen** wist alleen afgevinkte taken **zonder uur**. Taken met een uur staan in de kalender en blijven altijd staan als geschiedenis (Bjorns wens, 27/11); weghalen kan enkel per taak.
 - Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
@@ -193,7 +194,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 ## 10. Volgende stappen
 
 1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken (de echte data ziet hij pas na de push).
-2. **Fase 3 Planner:** delen met Stéphanie en het ploegenrooster (volcontinu) als rij "hele dag" in de kalender. Eerst bespreken hoe het rooster erin komt.
+2. **Fase 3 Planner:** delen met Stéphanie (rooster staat er al in). Eventueel: uitzonderingen op het rooster (verlof, wissels).
 3. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
 4. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
 5. **Afdeling per item kunnen kiezen** (optioneel, vraagt een nieuwe migratie met een kolom in `lists_items`).
