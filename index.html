@@ -308,7 +308,7 @@ body.plan .wrap { max-width: 1480px; }
 .pl-range { font: 600 .95rem var(--font-display); color: var(--fg); margin-left: 6px; letter-spacing: -.01em; }
 .pl-week { display: none; }
 .pl-board { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 14px; align-items: start; }
-.pl-days { display: grid; grid-auto-flow: column; grid-auto-columns: 276px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity;
+.pl-days { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto;
   padding-bottom: 10px; scrollbar-color: var(--line) transparent; }
 .pl-col { scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box;
   background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); padding: 12px; min-height: 340px; }
@@ -387,7 +387,8 @@ li.card.pl-lifted { opacity: .3; }
 
 /* Laptop: Brain dump | midden | paneel rechts */
 .pl-board.tasks, .pl-board.cal { grid-template-columns: 250px minmax(0, 1fr) 300px; }
-.pl-board.tasks .pl-days { grid-auto-columns: 250px; }
+.pl-days > .pl-col { flex: none; width: 250px; }
+.pl-spacer { flex: none; align-self: stretch; }
 .pl-col.sel { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -1px; }
 .pl-head .row.pick { cursor: pointer; }
 .pl-head .row.pick:hover h2 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
@@ -410,7 +411,7 @@ li.card.pl-lifted { opacity: .3; }
 /* Tijdlijn */
 .tl { display: flex; flex-direction: column; min-width: 0; }
 .tl.week { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); overflow: hidden; }
-.tl-head { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.tl-head { border-bottom: 1px solid var(--line); }
 .tl-day { border: 0; background: transparent; color: var(--muted); font: 600 .82rem var(--font-body); padding: 10px 2px; cursor: pointer;
   border-left: 1px solid var(--line-2); display: flex; justify-content: center; align-items: baseline; gap: 5px; }
 .tl-day b { font: 700 15px var(--font-display); color: var(--fg); }
@@ -419,7 +420,17 @@ li.card.pl-lifted { opacity: .3; }
 .tl-day:hover { color: var(--fg); }
 .tl-scroll { overflow-y: auto; max-height: calc(100vh - 270px); scrollbar-color: var(--line) transparent; }
 .tl-body { position: relative; display: grid; grid-template-columns: 46px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.tl.week .tl-body { grid-template-columns: 46px repeat(7, minmax(0, 1fr)); grid-auto-flow: row; }
+.tl.week { background: var(--surface-2); }
+.tl.week .tl-head { display: flex; overflow: hidden; }
+.tl.week .tl-body { display: flex; width: max-content; min-width: 100%; }
+.tl.week .tl-scroll { overflow: auto; }
+.tl.week .tl-track { display: flex; flex: none; }
+.tl.week .tl-gut { position: sticky; left: 0; z-index: 6; flex: none; width: 46px; background: var(--surface-2); }
+.tl.week .tl-head .tl-gut { border-right: 0; }
+.tl.week .tl-day { flex: none; box-sizing: border-box; flex-direction: row; flex-wrap: wrap; }
+.tl.week .tl-day small { width: 100%; text-align: center; font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.tl.week .tl-col { flex: none; box-sizing: border-box; }
+.tl.week .tl-col.mon, .tl.week .tl-day.mon { border-left-color: var(--line); }
 .tl-gut { position: relative; }
 .tl-gut span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tl-col { position: relative; border-left: 1px solid var(--line-2); cursor: copy;
@@ -693,7 +704,7 @@ function setView(v) {
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
 }
-for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); scrollTo(0, 0); } };
+for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); scrollTo(0, 0); if (k === "task") renderTasks(); } };
 // Telefoon: de menubalk verdwijnt zolang je typt
 const typing = e => document.body.classList.toggle("typing", e.type === "focusin" && e.target.matches("input:not([type=checkbox])"));
 document.addEventListener("focusin", typing); document.addEventListener("focusout", typing);
@@ -1014,7 +1025,9 @@ const WEEKDAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrij
 const fmtShort = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short" });
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const dayName = k => { const t = today(); return k === t ? "Vandaag" : k === addDays(t, 1) ? "Morgen" : k === addDays(t, -1) ? "Gisteren" : cap(WEEKDAYS[dparse(k).getDay()]); };
-const dayLong = k => `${WEEKDAYS[dparse(k).getDay()]} ${fmtShort.format(dparse(k))}`;
+// Datum kort, met het jaartal erbij als het niet dit jaar is (bv. "29 dec 2028")
+const fmtDay = k => fmtShort.format(dparse(k)) + (k.slice(0, 4) !== String(new Date().getFullYear()) ? " " + k.slice(0, 4) : "");
+const dayLong = k => `${WEEKDAYS[dparse(k).getDay()]} ${fmtDay(k)}`;
 const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}u${m % 60 ? pad(m % 60) : ""}`;
 const endTime = (s, m) => { const [h, mi] = s.split(":").map(Number), e = (h * 60 + mi + m) % 1440; return `${pad(Math.floor(e / 60))}:${pad(e % 60)}`; };
 const REPEATS = { "": "Niet herhalen", day: "Elke dag", weekday: "Werkdagen (ma–vr)", week: "Elke week", month: "Elke maand" };
@@ -1080,7 +1093,7 @@ function column(key) {
   if (!isDump && plMode === "tasks" && !narrow.matches) { if (key === plSel) c.classList.add("sel"); }
   const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
-  row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), el("span", "pl-sub", isDump ? "zonder dag" : fmtShort.format(dparse(key))));
+  row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), el("span", "pl-sub", isDump ? "zonder dag" : fmtDay(key)));
   const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
     done.length && open.length ? `${done.length} klaar` : ""].filter(Boolean).join(" · "));
@@ -1237,6 +1250,77 @@ const snap = m => Math.round(m / SNAP) * SNAP;
 const clampStart = m => Math.min(1440 - SNAP, Math.max(0, m));
 const weekStart = k => addDays(k, -((dparse(k).getDay() + 6) % 7));
 
+// Laptop: de dagen lopen door, van 1 januari van dit jaar tot en met 31 december 2028. Alleen wat in beeld is (plus een paar
+// dagen ernaast) wordt getekend; links en rechts houden lege blokken de juiste breedte vast, zodat de schuifbalk klopt.
+const RANGE_START = `${new Date().getFullYear()}-01-01`, RANGE_END = "2028-12-31";
+const dayIdx = k => Math.round((dparse(k) - dparse(RANGE_START)) / 864e5);
+const DAY_N = dayIdx(RANGE_END) + 1;
+const clampIdx = i => Math.min(DAY_N - 1, Math.max(0, i));
+const COL_W = 250, COL_G = 14, COL_STEP = COL_W + COL_G, BUF = 4;
+let calW = 110;
+const spacer = w => { const s = el("div", "pl-spacer"); s.style.width = Math.max(0, w) + "px"; return s; };
+function windowOf(x, width, step) {
+  return [clampIdx(Math.floor(x / step) - BUF), clampIdx(Math.ceil((x + width) / step) + BUF)];
+}
+function needFill(sc, step, width) {
+  const a = +sc.dataset.a, b = +sc.dataset.b, v0 = Math.floor(sc.scrollLeft / step), v1 = Math.ceil((sc.scrollLeft + width) / step);
+  return (v0 - 1 < a && a > 0) || (v1 + 1 > b && b < DAY_N - 1);
+}
+// Bovenaan: welke 7 dagen je nu ziet. Onthouden, zodat wisselen tussen Kalender en Taken op dezelfde plek blijft.
+function updateRange(x, step) {
+  const k = addDays(RANGE_START, clampIdx(Math.round(x / step)));
+  plStart = k;
+  $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`;
+  const t0 = today();
+  $("plToday").classList.toggle("on", plMode === "cal" ? k === weekStart(t0) : k === t0);
+}
+
+function fillDays(days, at) {
+  const x = at ?? days.scrollLeft, [a, b] = windowOf(x, days.clientWidth || 1000, COL_STEP), kids = [];
+  if (a > 0) kids.push(spacer(a * COL_STEP - COL_G));
+  for (let i = a; i <= b; i++) kids.push(column(addDays(RANGE_START, i)));
+  if (b < DAY_N - 1) kids.push(spacer((DAY_N - 1 - b) * COL_STEP - COL_G));
+  days.replaceChildren(...kids); days.dataset.a = a; days.dataset.b = b;
+  if (at != null) days.scrollLeft = at;
+  updateRange(days.scrollLeft, COL_STEP);
+}
+
+function calShell() {
+  const wrap = el("div", "tl week"), hd = el("div", "tl-head"), sc = el("div", "tl-scroll"), body = el("div", "tl-body");
+  hd.append(el("div", "tl-gut"), el("div", "tl-track"));
+  const gut = el("div", "tl-gut");
+  for (let h = 1; h < 24; h++) { const l = el("span", null, `${pad(h)}:00`); l.style.top = h * HPX + "px"; gut.append(l); }
+  body.style.height = 24 * HPX + "px"; body.append(gut, el("div", "tl-track"));
+  sc.append(body); wrap.append(hd, sc);
+  sc.addEventListener("scroll", () => {
+    hd.scrollLeft = sc.scrollLeft;
+    if (needFill(sc, calW, sc.clientWidth - 46)) fillCal(wrap); else updateRange(sc.scrollLeft, calW);
+  });
+  return wrap;
+}
+function fillCal(wrap, at) {
+  const sc = wrap.querySelector(".tl-scroll"), hd = wrap.querySelector(".tl-head"), t0 = today();
+  const x = at ?? sc.scrollLeft, [a, b] = windowOf(x, sc.clientWidth - 46 || 800, calW);
+  const heads = [], cols = [];
+  if (a > 0) { heads.push(spacer(a * calW)); cols.push(spacer(a * calW)); }
+  for (let i = a; i <= b; i++) {
+    const k = addDays(RANGE_START, i), d = dparse(k);
+    const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
+    h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
+    if (d.getDate() === 1) h.append(el("small", null, fmtDay(k).replace(/^\d+\s*/, "")));
+    h.title = `Taken van ${dayLong(k)} rechts tonen`; h.onclick = () => { plSel = k; renderTasks(); };
+    h.style.width = calW + "px"; heads.push(h);
+    const c = tlCol(k, k === t0); c.style.width = calW + "px"; if (d.getDay() === 1) c.classList.add("mon"); cols.push(c);
+  }
+  if (b < DAY_N - 1) { heads.push(spacer((DAY_N - 1 - b) * calW)); cols.push(spacer((DAY_N - 1 - b) * calW)); }
+  hd.querySelector(".tl-track").replaceChildren(...heads);
+  sc.querySelector(".tl-track").replaceChildren(...cols);
+  sc.dataset.a = a; sc.dataset.b = b;
+  if (at != null) sc.scrollLeft = at;
+  hd.scrollLeft = sc.scrollLeft;
+  updateRange(sc.scrollLeft, calW);
+}
+
 function renderTasks(force) {
   // Midden in het typen van een taak op de tijdlijn: niet opnieuw tekenen
   if (!force && document.activeElement?.classList.contains("tl-input")) return;
@@ -1248,31 +1332,56 @@ function renderTasks(force) {
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
   const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
-  const board = $("plBoard"), oldDays = board.querySelector(".pl-days"), scroll = oldDays ? oldDays.scrollLeft : 0;
+  const board = $("plBoard");
   const oldTl = board.querySelector(".tl-scroll"); if (oldTl) tlScroll = oldTl.scrollTop;
   board.className = "pl-board " + plMode;
-  if (narrow.matches) {
+  // Verborgen (bij het opstarten of op een ander tabblad): niets opbouwen, dat gebeurt zodra de Planner in beeld komt
+  if (!board.clientWidth) { board.dataset.mode = ""; return; }
+  const mode = narrow.matches ? "narrow" : plMode, fresh = board.dataset.mode !== mode;
+  board.dataset.mode = mode;
+  const startIdx = clampIdx(dayIdx(plStart));
+  if (mode === "narrow") {
     board.replaceChildren(...(plDump ? [column("dump")] : plMode === "cal" ? [allDay(plDay), timeline([plDay], false)] : [column(plDay)]));
     $("plRange").textContent = plDump ? "Brain dump" : dayLong(plDay);
+    $("plToday").classList.toggle("on", plDay === t0 && !plDump);
     renderWeek();
-  } else if (plMode === "tasks") {
-    const days = el("div", "pl-days");
-    for (let i = 0; i < 7; i++) days.append(column(addDays(plStart, i)));
-    board.replaceChildren(column("dump"), days, side("Tijdlijn", timeline([plSel], false)));
-    days.scrollLeft = scroll;
-    $("plRange").textContent = `${fmtShort.format(dparse(plStart))} – ${fmtShort.format(dparse(addDays(plStart, 6)))}`;
+  } else if (mode === "tasks") {
+    const sidePanel = side("Tijdlijn", timeline([plSel], false));
+    let days = !fresh && board.querySelector(":scope > .pl-days");
+    if (!days) {
+      days = el("div", "pl-days");
+      days.addEventListener("scroll", () => { if (needFill(days, COL_STEP, days.clientWidth)) fillDays(days); else updateRange(days.scrollLeft, COL_STEP); });
+      board.replaceChildren(column("dump"), days, sidePanel);
+      fillDays(days, startIdx * COL_STEP);
+    } else {
+      board.children[0].replaceWith(column("dump")); board.children[2].replaceWith(sidePanel);
+      fillDays(days);
+    }
   } else {
-    const mon = weekStart(plStart), week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
-    board.replaceChildren(column("dump"), timeline(week, true), side("Taken", column(plSel)));
-    $("plRange").textContent = `${fmtShort.format(dparse(mon))} – ${fmtShort.format(dparse(addDays(mon, 6)))}`;
+    const sideShown = !matchMedia("(max-width: 1180px)").matches;
+    const mid = board.clientWidth - (sideShown ? 250 + 300 + 28 : 230 + 14);
+    const w = Math.max(84, Math.floor((mid - 48) / 7));
+    let wrap = !fresh && w === calW && board.querySelector(":scope > .tl.week");
+    calW = w;
+    const sidePanel = side("Taken", column(plSel));
+    if (!wrap) {
+      wrap = calShell();
+      board.replaceChildren(column("dump"), wrap, sidePanel);
+      fillCal(wrap, clampIdx(dayIdx(weekStart(plStart))) * calW);
+    } else {
+      board.children[0].replaceWith(column("dump")); board.children[2].replaceWith(sidePanel);
+      fillCal(wrap);
+    }
   }
   const tl = board.querySelector(".tl-scroll");
   if (tl) tl.scrollTop = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
-  $("plToday").classList.toggle("on", narrow.matches ? plDay === t0 && !plDump : plMode === "cal" ? weekStart(plStart) === weekStart(t0) : plStart === t0);
   if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
   const labels = [...new Set(tasks.map(t => t.label).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
   $("plLabels").replaceChildren(...labels.map(l => new Option(l)));
 }
+// Ander venster of draaien: alles opnieuw opbouwen op dezelfde plek
+let resizeTimer = null;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (view === "task") { $("plBoard").dataset.mode = ""; renderTasks(); } }, 200); });
 
 // Paneel rechts (laptop) voor de gekozen dag, met eigen pijltjes
 function side(title, content) {
@@ -1408,9 +1517,10 @@ function blockDrag(e, b, t) {
   addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function tlAutoScroll(ev) {
-  const sc = document.querySelector(".tl-scroll"); if (!sc) return;
+  const sc = document.querySelector(".tl.week .tl-scroll") || document.querySelector(".tl-scroll"); if (!sc) return;
   const r = sc.getBoundingClientRect();
   if (ev.clientY < r.top + 40) sc.scrollTop -= 14; else if (ev.clientY > r.bottom - 40) sc.scrollTop += 14;
+  if (sc.closest(".week")) { if (ev.clientX < r.left + 76 && ev.clientX > r.left) sc.scrollLeft -= 16; else if (ev.clientX > r.right - 30 && ev.clientX < r.right + 10) sc.scrollLeft += 16; }
 }
 // Een taak op een dag en uur zetten (vanuit een kolom, de Brain dump of een ander uur)
 function scheduleAt(t, day, start) {
@@ -1426,9 +1536,22 @@ $("plModeTasks").onclick = () => setMode("tasks");
 // Het rode lijntje van nu schuift elke minuut mee
 setInterval(() => { const n = document.querySelector(".tl-now"), d = new Date(); if (n) n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; }, 60000);
 
-$("plPrev").onclick = () => { if (narrow.matches) { plDay = addDays(plDay, -1); plDump = false; } else plStart = addDays(plStart, -7); renderTasks(); };
-$("plNext").onclick = () => { if (narrow.matches) { plDay = addDays(plDay, 1); plDump = false; } else plStart = addDays(plStart, 7); renderTasks(); };
-$("plToday").onclick = () => { plStart = plDay = plSel = today(); tlScroll = null; $("plBoard").replaceChildren(); plDump = false; renderTasks(); document.querySelector(".pl-days")?.scrollTo({ left: 0 }); };
+// Laptop: de pijltjes schuiven een week op, Vandaag schuift terug naar vandaag. Telefoon: een dag verder of terug.
+const scroller = () => plMode === "tasks" ? [document.querySelector(".pl-days"), COL_STEP] : [document.querySelector(".tl.week .tl-scroll"), calW];
+function shiftDays(n) {
+  if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
+  const [sc, step] = scroller(); sc?.scrollBy({ left: n * 7 * step, behavior: "smooth" });
+}
+$("plPrev").onclick = () => shiftDays(-1);
+$("plNext").onclick = () => shiftDays(1);
+$("plToday").onclick = () => {
+  const t0 = today(); plDay = plSel = t0; plDump = false; tlScroll = null;
+  if (narrow.matches) { renderTasks(); return; }
+  renderTasks();
+  const [sc, step] = scroller();
+  const left = clampIdx(dayIdx(plMode === "cal" ? weekStart(t0) : t0)) * step;
+  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+};
 // Afgevinkte taken wissen doe je zelf, wanneer je wilt (ze zijn je logboek tot dan)
 $("plClear").onclick = () => {
   const done = tasks.filter(t => t.done);
