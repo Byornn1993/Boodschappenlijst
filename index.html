@@ -434,7 +434,7 @@ li.card.pl-lifted { opacity: .3; }
 .tl-gut { position: relative; }
 .tl-gut span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tl-col { position: relative; border-left: 1px solid var(--line-2); cursor: copy;
-  background-image: repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 52px); }
+  background-image: repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px var(--hpx, 52px)); }
 .tl-col.today { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
 .tl-now { position: absolute; left: -1px; right: 0; height: 2px; background: var(--neg); z-index: 3; pointer-events: none; }
 .tl-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--neg); }
@@ -483,6 +483,33 @@ li.card.pl-lifted { opacity: .3; }
 .pl-head .row .pl-shift { margin-right: auto; align-self: center; }
 .wk-shift { position: absolute; top: -6px; right: 1px; font: 700 8.5px/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: 4px;
   color: #101418; background: var(--sc); }
+
+
+.tl-block.short { justify-content: center; padding-block: 0; }
+.tl-block.short b { -webkit-line-clamp: 1; line-clamp: 1; }
+/* Laptop: Planner over het hele scherm, zoals Ellie */
+@media (min-width: 721px) {
+  body.plan .wrap { max-width: none; padding: 12px 20px 0; }
+  body.plan header { margin-bottom: -4px; }
+  body.plan h1 { font-size: 22px; }
+  body.plan #viewTask { gap: 10px; }
+  .pl-board.tasks, .pl-board.cal { grid-template-columns: var(--dump-w, 250px) minmax(0, 1fr) var(--side-w, 300px); }
+  .pl-days > .pl-col { width: var(--col-w, 250px); }
+  /* Alles tot net boven de menubalk */
+  .pl-board.cal .tl.week .tl-scroll { height: calc(100vh - 222px); max-height: none; }
+  .pl-board .pl-side .tl-scroll { max-height: calc(100vh - 268px); }
+  .pl-board .pl-col.dump, .pl-board .pl-side { max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; }
+  .pl-days { min-height: calc(100vh - 190px); }
+  .pl-days > .pl-col { max-height: calc(100vh - 200px); overflow-y: auto; scrollbar-width: thin; }
+  .tl-block { font-size: 13px; padding: 4px 8px; }
+  .tl-block small { font-size: 11.5px; }
+  .tl-gut span { font-size: 11px; }
+  .tl.week .tl-day { padding: 12px 2px; font-size: .9rem; }
+  .tl.week .tl-day b { font-size: 17px; }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .pl-board.tasks, .pl-board.cal { grid-template-columns: var(--dump-w, 250px) minmax(0, 1fr); }
+}
 
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
@@ -1267,7 +1294,7 @@ function cardDrag(e, li, t) {
 // Twee weergaven, zoals in Ellie. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
 // Kalender: de week met uren, rechts de taken van de gekozen dag. Op de telefoon: één dag tegelijk.
 let plMode = pref.get("lists-pl-mode") === "cal" ? "cal" : "tasks", plSel = today(), tlScroll = null;
-const HPX = 52, SNAP = 15; // pixels per uur op de tijdlijn, verslepen per kwartier
+let HPX = 52; const SNAP = 15; // pixels per uur op de tijdlijn (laptop ruimer, zie renderTasks), verslepen per kwartier
 const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 const snap = m => Math.round(m / SNAP) * SNAP;
@@ -1280,7 +1307,7 @@ const RANGE_START = `${new Date().getFullYear()}-01-01`, RANGE_END = "2028-12-31
 const dayIdx = k => Math.round((dparse(k) - dparse(RANGE_START)) / 864e5);
 const DAY_N = dayIdx(RANGE_END) + 1;
 const clampIdx = i => Math.min(DAY_N - 1, Math.max(0, i));
-const COL_W = 250, COL_G = 14, COL_STEP = COL_W + COL_G, BUF = 4;
+let COL_W = 250, COL_STEP = 264; const COL_G = 14, BUF = 4; // kolombreedte in Taken: past zich aan de schermbreedte aan
 let calW = 110;
 const spacer = w => { const s = el("div", "pl-spacer"); s.style.width = Math.max(0, w) + "px"; return s; };
 function windowOf(x, width, step) {
@@ -1362,7 +1389,14 @@ function renderTasks(force) {
   board.className = "pl-board " + plMode;
   // Verborgen (bij het opstarten of op een ander tabblad): niets opbouwen, dat gebeurt zodra de Planner in beeld komt
   if (!board.clientWidth) { board.dataset.mode = ""; return; }
-  const mode = narrow.matches ? "narrow" : plMode, fresh = board.dataset.mode !== mode;
+  // Laptop: zoals Ellie het hele scherm gebruiken. Hogere uren, bredere kolommen naargelang de schermbreedte.
+  HPX = narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px");
+  const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300, sideShown = !matchMedia("(max-width: 1180px)").matches;
+  board.style.setProperty("--dump-w", dumpW + "px"); board.style.setProperty("--side-w", sideW + "px");
+  const midW = board.clientWidth - (sideShown ? dumpW + sideW + 28 : dumpW + 14);
+  const colW = Math.max(250, Math.min(340, Math.floor((midW + COL_G) / 4.6) - COL_G));
+  const mode = narrow.matches ? "narrow" : plMode, fresh = board.dataset.mode !== mode || (mode === "tasks" && colW !== COL_W);
+  COL_W = colW; COL_STEP = COL_W + COL_G; board.style.setProperty("--col-w", COL_W + "px");
   board.dataset.mode = mode;
   const startIdx = clampIdx(dayIdx(plStart));
   if (mode === "narrow") {
@@ -1383,9 +1417,7 @@ function renderTasks(force) {
       fillDays(days);
     }
   } else {
-    const sideShown = !matchMedia("(max-width: 1180px)").matches;
-    const mid = board.clientWidth - (sideShown ? 250 + 300 + 28 : 230 + 14);
-    const w = Math.max(84, Math.floor((mid - 48) / 7));
+    const w = Math.max(84, Math.floor((midW - 48) / 7));
     let wrap = !fresh && w === calW && board.querySelector(":scope > .tl.week");
     calW = w;
     const sidePanel = side("Taken", column(plSel));
@@ -1522,6 +1554,7 @@ function block(it) {
   b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
   const nm = el("b", null, t.name); b.append(nm);
   if (it.e - it.s >= 40) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
+  else b.classList.add("short"); // kort blok: naam op één regel
   b.title = `${t.name} · ${t.startTime}–${hm(it.e)}`;
   b.tabIndex = 0; b.setAttribute("role", "button");
   b.onclick = () => { if (Date.now() >= dragSuppress) openSheet(t); };

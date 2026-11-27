@@ -37,6 +37,7 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
   - Telefoon: één dag met weekbalk + knop Dump; Kalender toont de dag met uren en "Zonder uur"-knopjes. Slepen op de tijdlijn alleen met de muis.
   - Snel toevoegen: `14:30 Tandarts 45m`. Herhalen: bij afvinken komt de volgende meteen op de volgende dag (dag/werkdagen/week/maand).
   - Afgevinkte taken blijven staan tot Bjorn op **Opruimen** drukt (logboek voor de weekreview).
+  - **Laptop schermvullend (27/11, zoals Ellie):** in de Planner geen maximale breedte, compacte kop, kalender tot net boven de menubalk, uren 64 px hoog (gsm 52 px, `HPX`), kolombreedte in Taken past zich aan (`COL_W` 250–340 px), Brain dump/paneel rechts breder vanaf 1500 px.
   - **Werkrooster (27/11):** vaste cyclus van 10 dagen vanaf 5 januari 2027 tot en met 31 december 2028: 2× OD (07–15), 2× MD (15–23), 2× ND (23–07 de dag erna), 4× vrij. Staat als rekenregel in `index.html` (`ROSTER_START`, `ROSTER_END`, `ROSTER_CYCLE`, `SHIFTS`), niet in de database. Getoond als gestreepte band op de tijdlijn (nacht loopt door tot 07:00 de volgende dag), labeltje in de dagkoppen (OD/MD/ND/Vrij) en op de weekbalk van de gsm. Uitzonderingen (verlof, ruilen) kunnen nog niet; dat vraagt later een kleine tabel.
   - **Opruimen** wist alleen afgevinkte taken **zonder uur**. Taken met een uur staan in de kalender en blijven altijd staan als geschiedenis (Bjorns wens, 27/11); weghalen kan enkel per taak.
 - Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
