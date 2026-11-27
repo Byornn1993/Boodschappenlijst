@@ -11,3 +11,4 @@ Noteer hier de datum nadat een bestand is uitgevoerd in de SQL Editor van het Su
 | `005_delen.sql` | 2026-11-12 | Claude, via Chrome |
 | `006_taken_later.sql` | 2026-11-17 | Claude, via Chrome |
 | `007_challenges_sales.sql` | 2026-11-18 | Claude, via Chrome |
+| `008_planner.sql` | 2026-11-27 | Claude, via Supabase-connector (15 taken voor en na, inhoud gelijk) |

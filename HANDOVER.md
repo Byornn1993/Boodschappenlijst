@@ -15,7 +15,7 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 
 | Tabblad | Wat | Gedeeld? |
 |---|---|---|
-| **Thuis** | Taken in huis, in twee lijsten: **Vandaag** en **Later**. Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen) en toont dan wat daar nog open staat. | Nee, privé |
+| **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, label, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
 | **Challenges** | Uitdagingen met een vinkje of met een doel en +1-teller, in twee lijsten: **Persoonlijk** en **Sales**. | Nee, privé |
@@ -30,7 +30,12 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 **Werkt en staat live:**
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).
-- Thuis: Vandaag en Later (telefoon: schakelaar bovenaan; laptop: twee kolommen). Live sinds 17 november.
+- Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live zodra Bjorn `Push B lists.cmd` heeft gedubbelklikt.
+  - Brain dump = `later = true`. Op een dag = `later = false` + `day`. Open taak zonder dag of van een voorbije dag staat bij vandaag (alleen in beeld, met "sinds …"); afvinken zet `day` op de dag van afvinken.
+  - Laptop: kaarten met de muis slepen tussen kolommen en naar de tijdlijn; blokken op de tijdlijn verslepen en aan de onderrand de duur trekken; klik op een leeg uur = taak typen.
+  - Telefoon: één dag met weekbalk + knop Dump; Kalender toont de dag met uren en "Zonder uur"-knopjes. Slepen op de tijdlijn alleen met de muis.
+  - Snel toevoegen: `14:30 Tandarts 45m`. Herhalen: bij afvinken komt de volgende meteen op de volgende dag (dag/werkdagen/week/maand).
+  - Afgevinkte taken blijven staan tot Bjorn op **Opruimen** drukt (logboek voor de weekreview).
 - Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).
@@ -127,7 +132,7 @@ B lists/
 | Tabel | Inhoud | Belangrijke kolommen |
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
-| `lists_tasks` | Thuis | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Vandaag/Later), `done`, `done_at`, `sort_order` |
+| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label`, `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
 | `lists_challenges` | Challenges | `name`, `goal` (leeg = vinkje), `count`, `sales` (Persoonlijk/Sales), `done`, `done_at`, `sort_order` |
 | `lists_wishlist` | Later kopen | `name`, `price` (euro), `priority` (★), `bought`, `bought_at`, `sort_order` |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
@@ -137,7 +142,7 @@ B lists/
 - De vier lijsttabellen hebben `id`, `user_id`, `created_at` en `updated_at` (automatisch via trigger `lists_set_updated_at`). De drie deel-tabellen hebben alleen `created_at`.
 - **Beveiliging:** RLS staat overal aan. Thuis, Challenges en Later kopen: alleen je eigen rijen (`user_id = auth.uid()`). Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
 - **Volgorde** in lijsten: getallen (`*_order`), bij verslepen krijgt een item het gemiddelde van zijn buren.
-- **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales. Alle zeven zijn op productie uitgevoerd (zie `LOG.md`).
+- **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales, `008` Planner. Alle acht zijn op productie uitgevoerd (zie `LOG.md`).
 
 ---
 
@@ -149,7 +154,7 @@ Er zijn **geen** omgevingsvariabelen en geen `.env`. In `index.html` staan:
 
 **Nooit** in de code of in een chat: de secret/service role key, het databasewachtwoord of wachtwoorden van Bjorn of Stéphanie. Ook geen e-mailadressen in de code, want de repo is publiek.
 
-Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (wachtrij), `lists-cache-<gebruiker>` (offline kopie), `lists-tab`, `lists-theme`, `lists-aisle`, `lists-task-pane`, `lists-ch-pane`, `lists-swipe-tip`.
+Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (wachtrij), `lists-cache-<gebruiker>` (offline kopie), `lists-tab`, `lists-theme`, `lists-aisle`, `lists-pl-mode` (Kalender/Taken), `lists-ch-pane`, `lists-swipe-tip`. (`lists-task-pane` wordt niet meer gebruikt.)
 
 ---
 
@@ -163,6 +168,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **Van de lijst halen = item bewaren (verborgen):** zo ontstaan de suggesties. Pas het ✕ bij een suggestie verwijdert echt.
 - **Delen via huishoudens en databasefuncties:** de database beslist wie wat ziet. Uitnodigen gaat op e-mailadres zonder code (Bjorns wens). Alleen wie met dat adres inlogt, kan accepteren.
 - **Vandaag/Later en Persoonlijk/Sales:** op de telefoon één lijst tegelijk met een schakelaar (Bjorn koos dat boven twee smalle kolommen), op de laptop naast elkaar. Geen automatisch verschuiven om middernacht en geen labeltjes zoals "van gisteren" (Bjorns wens). Gekoppelde taken staan altijd bij Vandaag (afgedwongen in de database).
+- **Planner zoals Ellie, in eigen huisstijl (27 nov):** Bjorn wil uiteindelijk Google Agenda kunnen laten vallen. Fase 1 = basis Ellie (dit), fase 2 meldingen is geschrapt (gebruikt hij niet), fase 3 = delen met Stéphanie + ploegenrooster. Alle nieuwe kolommen zijn optioneel zodat de oude app-versie bleef werken tot de push. Doorschuiven naar vandaag schrijft niets naar de database; dat gebeurt pas bij een handeling.
 - **Menubalk onderaan, ook op de laptop:** Bjorns wens. Op de laptop tegen de onderrand, even breed als de lijst.
 - **Huisstijl:** kleuren #101418, #2C3E50, #B08D57, #DCC9A6, #FBF6EE; achtergrondgloed op een vaste laag; doorschijnende kaarten met gouden rand. Dezelfde stijl als Be Strong en Be finance.
 
@@ -184,10 +190,11 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 ## 10. Volgende stappen
 
-1. **Bjorns evaluatie verwerken** van Vandaag/Later en Persoonlijk/Sales op zijn iPhone (bv. het sleepgreepje weglaten als de regels te druk zijn).
-2. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
-3. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
-4. **Afdeling per item kunnen kiezen** (optioneel, vraagt migratie 008 met een kolom in `lists_items`).
+1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken (de echte data ziet hij pas na de push).
+2. **Fase 3 Planner:** delen met Stéphanie en het ploegenrooster (volcontinu) als rij "hele dag" in de kalender. Eerst bespreken hoe het rooster erin komt.
+3. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
+4. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
+5. **Afdeling per item kunnen kiezen** (optioneel, vraagt een nieuwe migratie met een kolom in `lists_items`).
 
 ---
 
