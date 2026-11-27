@@ -374,6 +374,85 @@ li.card.pl-lifted { opacity: .3; }
   .pl-range { display: none; }
 }
 
+
+/* Weergave kiezen: Kalender | Taken */
+.pl-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pl-mode { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--card); border: 1px solid var(--card-line); }
+.pl-mode button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted); font: 600 .85rem var(--font-body); cursor: pointer; }
+.pl-mode button svg.i { width: 15px; height: 15px; }
+.pl-mode button:hover { color: var(--fg); }
+.pl-mode button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.pl-mode button[aria-pressed="true"] svg.i { color: var(--accent); }
+
+/* Laptop: Brain dump | midden | paneel rechts */
+.pl-board.tasks, .pl-board.cal { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+.pl-board.tasks .pl-days { grid-auto-columns: 250px; }
+.pl-col.sel { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -1px; }
+.pl-head .row.pick { cursor: pointer; }
+.pl-head .row.pick:hover h2 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.pl-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; background: var(--card);
+  border: 1px solid var(--card-line); border-radius: var(--r); padding: 10px 12px 12px; }
+.pl-side-head { display: flex; align-items: center; gap: 4px; }
+.pl-side-head .pl-side-title { flex: 1; font: 700 15px var(--font-display); letter-spacing: -.01em; }
+.pl-side-head .icon { min-height: 34px; min-width: 34px; }
+.pl-side-head svg.i { width: 16px; height: 16px; }
+.pl-side-head .toggle { min-height: 32px; padding: 2px 10px; font-size: .78rem; }
+.pl-side-day { color: var(--muted); font-size: .85rem; }
+.pl-side-day b { color: var(--fg); font: 700 16px var(--font-display); }
+.pl-side .pl-col { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; position: static; }
+.pl-side .tl-scroll { max-height: calc(100vh - 290px); }
+@media (min-width: 721px) and (max-width: 1180px) {
+  .pl-board.tasks, .pl-board.cal { grid-template-columns: 230px minmax(0, 1fr); }
+  .pl-board .pl-side { display: none; }
+}
+
+/* Tijdlijn */
+.tl { display: flex; flex-direction: column; min-width: 0; }
+.tl.week { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); overflow: hidden; }
+.tl-head { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.tl-day { border: 0; background: transparent; color: var(--muted); font: 600 .82rem var(--font-body); padding: 10px 2px; cursor: pointer;
+  border-left: 1px solid var(--line-2); display: flex; justify-content: center; align-items: baseline; gap: 5px; }
+.tl-day b { font: 700 15px var(--font-display); color: var(--fg); }
+.tl-day.today b { background: var(--accent); color: var(--accent-fg); border-radius: 7px; padding: 0 6px; }
+.tl-day.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); }
+.tl-day:hover { color: var(--fg); }
+.tl-scroll { overflow-y: auto; max-height: calc(100vh - 270px); scrollbar-color: var(--line) transparent; }
+.tl-body { position: relative; display: grid; grid-template-columns: 46px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.tl.week .tl-body { grid-template-columns: 46px repeat(7, minmax(0, 1fr)); grid-auto-flow: row; }
+.tl-gut { position: relative; }
+.tl-gut span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-col { position: relative; border-left: 1px solid var(--line-2); cursor: copy;
+  background-image: repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 52px); }
+.tl-col.today { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+.tl-now { position: absolute; left: -1px; right: 0; height: 2px; background: var(--neg); z-index: 3; pointer-events: none; }
+.tl-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--neg); }
+.tl-block { position: absolute; z-index: 2; box-sizing: border-box; overflow: hidden; cursor: pointer; padding: 3px 7px; border-radius: 7px;
+  background: color-mix(in srgb, var(--lc) 30%, var(--surface)); border-left: 3px solid var(--lc); color: var(--fg);
+  display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.25; box-shadow: var(--shadow); }
+.tl-block b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tl-block small { color: color-mix(in srgb, var(--fg) 70%, transparent); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.tl-block:hover, .tl-block:focus-visible { outline: 1px solid var(--lc); }
+.tl-block.done { opacity: .5; }
+.tl-block.done b { text-decoration: line-through; }
+.tl-block.pl-lifted { opacity: .3; }
+.tl-resize { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; cursor: ns-resize; }
+.tl-ghost { position: absolute; left: 2px; right: 2px; z-index: 4; box-sizing: border-box; border-radius: 7px; border: 2px dashed var(--accent);
+  background: var(--accent-soft); color: var(--fg); font: 600 11.5px var(--font-body); padding: 3px 6px; pointer-events: none; overflow: hidden; }
+.tl-input { position: absolute; left: 2px; right: 2px; z-index: 5; height: 26px; box-sizing: border-box; font: 13px var(--font-body); padding: 0 6px;
+  border-radius: 7px; border: 1px solid var(--accent); background: var(--input); color: var(--fg); outline: none; }
+.tl-allday { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tl-allday > span { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin-right: 4px; }
+.tl-allday em { color: var(--muted); font-size: .85rem; }
+.tl-chip { font: 500 .88rem var(--font-body); color: var(--fg); background: var(--card); border: 1px solid var(--card-line); border-radius: 999px;
+  min-height: 34px; padding: 0 12px; cursor: pointer; }
+@media (max-width: 720px) {
+  .pl-board.cal { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .pl-board .pl-side { display: none; }
+  .tl-scroll { max-height: calc(100dvh - 330px); min-height: 360px; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); }
+  .pl-tools { margin-left: 0; width: 100%; justify-content: space-between; flex-direction: row-reverse; }
+}
+
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--fg);
@@ -448,7 +527,13 @@ body.sheet-open .tabs { display: none; }
         <button class="icon" id="plNext" type="button" title="Volgende" aria-label="Volgende"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         <span class="pl-range" id="plRange" aria-live="polite"></span>
       </div>
-      <button class="toggle" id="plClear" type="button" hidden>Opruimen</button>
+      <div class="pl-tools">
+        <button class="toggle" id="plClear" type="button" hidden>Opruimen</button>
+        <div class="pl-mode" role="group" aria-label="Weergave">
+          <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Kalender</button>
+          <button type="button" id="plModeTasks" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Taken</button>
+        </div>
+      </div>
     </div>
     <div class="pl-week" id="plWeek" role="group" aria-label="Kies een dag"></div>
     <div class="pl-board" id="plBoard"></div>
@@ -971,33 +1056,6 @@ const narrow = matchMedia("(max-width: 720px)");
 narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
 
-function renderTasks() {
-  const t0 = today();
-  $("cntTask").textContent = groupOf(t0).length || "";
-  if (sheet && !tasks.some(t => t.id === sheet.id)) closeSheet();
-  const doneN = tasks.filter(t => t.done).length;
-  $("plClear").hidden = !doneN; $("plClear").textContent = `Opruimen · ${doneN}`;
-  // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
-  const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
-  const oldDays = $("plBoard").querySelector(".pl-days"), scroll = oldDays ? oldDays.scrollLeft : 0;
-  const board = $("plBoard");
-  if (narrow.matches) {
-    board.replaceChildren(column(plDump ? "dump" : plDay));
-    $("plRange").textContent = plDump ? "Brain dump" : dayLong(plDay);
-    renderWeek();
-  } else {
-    const days = el("div", "pl-days");
-    for (let i = 0; i < 7; i++) days.append(column(addDays(plStart, i)));
-    board.replaceChildren(column("dump"), days);
-    days.scrollLeft = scroll;
-    $("plRange").textContent = `${fmtShort.format(dparse(plStart))} – ${fmtShort.format(dparse(addDays(plStart, 6)))}`;
-  }
-  $("plToday").classList.toggle("on", narrow.matches ? plDay === t0 && !plDump : plStart === t0);
-  if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
-  const labels = [...new Set(tasks.map(t => t.label).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
-  $("plLabels").replaceChildren(...labels.map(l => new Option(l)));
-}
-
 // Telefoon: weekbalk ma–zo van de gekozen dag, met een stip als er iets open staat, en de Brain dump ernaast.
 function renderWeek() {
   const d = dparse(plDay), monday = addDays(plDay, -((d.getDay() + 6) % 7)), t0 = today();
@@ -1018,6 +1076,8 @@ function renderWeek() {
 function column(key) {
   const t0 = today(), isDump = key === "dump";
   const c = el("div", "pl-col" + (isDump ? " dump" : key === t0 ? " today" : key < t0 ? " past" : "")); c.dataset.key = key;
+  // Taken-weergave op de laptop: tik op de kop van een dag om die dag rechts in de tijdlijn te zien
+  if (!isDump && plMode === "tasks" && !narrow.matches) { if (key === plSel) c.classList.add("sel"); }
   const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
   row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), el("span", "pl-sub", isDump ? "zonder dag" : fmtShort.format(dparse(key))));
@@ -1025,6 +1085,7 @@ function column(key) {
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
     done.length && open.length ? `${done.length} klaar` : ""].filter(Boolean).join(" · "));
   head.append(row, meta);
+  if (!isDump && plMode === "tasks" && !narrow.matches) { row.title = "Toon deze dag in de tijdlijn"; row.classList.add("pick"); row.onclick = () => { plSel = key; renderTasks(); }; }
   if (!isDump && all) { const bar = el("div", "bar"), s = el("span"); s.style.width = Math.round(done.length / all * 100) + "%"; bar.append(s); head.append(bar); }
   const f = el("form", "pl-add"), inp = el("input");
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
@@ -1109,7 +1170,7 @@ function moveTask(t, key, idx) {
     list.forEach((x, i) => { if (x !== t && x.sortOrder !== i + 1) taskCol.doc(x.id).update({ sortOrder: i + 1 }); });
     so = idx + 1;
   }
-  taskCol.doc(t.id).update({ ...placeFor(key), sortOrder: so });
+  taskCol.doc(t.id).update({ ...placeFor(key), sortOrder: so, ...(key === "dump" ? { startTime: null } : {}) });
   if (from !== key) say(key === "dump" ? `${t.name} staat in je Brain dump.` : `${t.name} staat op ${dayLong(key)}.`);
 }
 
@@ -1119,7 +1180,7 @@ function cardDrag(e, li, t) {
   if (e.pointerType !== "mouse" || e.button !== 0 || dragging || e.target.closest(".check, button, input, select, a")) return;
   const x0 = e.clientX, y0 = e.clientY, r = li.getBoundingClientRect(), ox = x0 - r.left, oy = y0 - r.top;
   const days = document.querySelector(".pl-days");
-  let ghost = null, mark = null, drop = null;
+  let ghost = null, mark = null, drop = null, tg = null;
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;
     if (!ghost) {
@@ -1130,7 +1191,17 @@ function cardDrag(e, li, t) {
     }
     ev.preventDefault();
     ghost.style.transform = `translate(${ev.clientX - ox}px, ${ev.clientY - oy}px) rotate(1.5deg)`;
-    const col = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".pl-col");
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY), tc = hit?.closest(".tl-col");
+    if (tc) {
+      // Boven de tijdlijn: de taak krijgt het uur waar je hem loslaat
+      mark.remove(); document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
+      const s = clampStart(snap((ev.clientY - tc.getBoundingClientRect().top) * 60 / HPX - 15));
+      tg ||= el("div", "tl-ghost"); tg.style.top = s * HPX / 60 + "px"; tg.style.height = (t.minutes || 30) * HPX / 60 + "px";
+      tg.textContent = `${hm(s)} · ${t.name}`; tc.append(tg);
+      drop = { key: tc.dataset.day, start: s }; tlAutoScroll(ev); return;
+    }
+    tg?.remove();
+    const col = hit?.closest(".pl-col");
     document.querySelectorAll(".pl-col.over").forEach(c => c !== col && c.classList.remove("over"));
     if (!col) { mark.remove(); drop = null; }
     else {
@@ -1147,18 +1218,217 @@ function cardDrag(e, li, t) {
     if (ev.pointerId !== e.pointerId) return;
     removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
     if (!ghost) return;
-    ghost.remove(); mark.remove(); li.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
+    ghost.remove(); mark.remove(); tg?.remove(); li.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
     document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
     dragging = false; dragSuppress = Date.now() + 300;
-    if (ev.type === "pointerup" && drop) moveTask(t, drop.key, drop.idx);
+    if (ev.type === "pointerup" && drop) drop.start != null ? scheduleAt(t, drop.key, drop.start) : moveTask(t, drop.key, drop.idx);
     if (renderLater) { renderLater = false; render(); }
   };
   addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 
+// Twee weergaven, zoals in Ellie. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
+// Kalender: de week met uren, rechts de taken van de gekozen dag. Op de telefoon: één dag tegelijk.
+let plMode = pref.get("lists-pl-mode") === "cal" ? "cal" : "tasks", plSel = today(), tlScroll = null;
+const HPX = 52, SNAP = 15; // pixels per uur op de tijdlijn, verslepen per kwartier
+const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const snap = m => Math.round(m / SNAP) * SNAP;
+const clampStart = m => Math.min(1440 - SNAP, Math.max(0, m));
+const weekStart = k => addDays(k, -((dparse(k).getDay() + 6) % 7));
+
+function renderTasks(force) {
+  // Midden in het typen van een taak op de tijdlijn: niet opnieuw tekenen
+  if (!force && document.activeElement?.classList.contains("tl-input")) return;
+  const t0 = today();
+  $("cntTask").textContent = groupOf(t0).length || "";
+  if (sheet && !tasks.some(t => t.id === sheet.id)) closeSheet();
+  const doneN = tasks.filter(t => t.done).length;
+  $("plClear").hidden = !doneN; $("plClear").textContent = `Opruimen · ${doneN}`;
+  $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
+  // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
+  const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
+  const board = $("plBoard"), oldDays = board.querySelector(".pl-days"), scroll = oldDays ? oldDays.scrollLeft : 0;
+  const oldTl = board.querySelector(".tl-scroll"); if (oldTl) tlScroll = oldTl.scrollTop;
+  board.className = "pl-board " + plMode;
+  if (narrow.matches) {
+    board.replaceChildren(...(plDump ? [column("dump")] : plMode === "cal" ? [allDay(plDay), timeline([plDay], false)] : [column(plDay)]));
+    $("plRange").textContent = plDump ? "Brain dump" : dayLong(plDay);
+    renderWeek();
+  } else if (plMode === "tasks") {
+    const days = el("div", "pl-days");
+    for (let i = 0; i < 7; i++) days.append(column(addDays(plStart, i)));
+    board.replaceChildren(column("dump"), days, side("Tijdlijn", timeline([plSel], false)));
+    days.scrollLeft = scroll;
+    $("plRange").textContent = `${fmtShort.format(dparse(plStart))} – ${fmtShort.format(dparse(addDays(plStart, 6)))}`;
+  } else {
+    const mon = weekStart(plStart), week = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+    board.replaceChildren(column("dump"), timeline(week, true), side("Taken", column(plSel)));
+    $("plRange").textContent = `${fmtShort.format(dparse(mon))} – ${fmtShort.format(dparse(addDays(mon, 6)))}`;
+  }
+  const tl = board.querySelector(".tl-scroll");
+  if (tl) tl.scrollTop = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
+  $("plToday").classList.toggle("on", narrow.matches ? plDay === t0 && !plDump : plMode === "cal" ? weekStart(plStart) === weekStart(t0) : plStart === t0);
+  if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
+  const labels = [...new Set(tasks.map(t => t.label).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
+  $("plLabels").replaceChildren(...labels.map(l => new Option(l)));
+}
+
+// Paneel rechts (laptop) voor de gekozen dag, met eigen pijltjes
+function side(title, content) {
+  const s = el("aside", "pl-side"), h = el("div", "pl-side-head");
+  const nav = (lbl, d, icon) => { const b = btn("", icon, lbl, () => { plSel = addDays(plSel, d); renderTasks(); }); b.type = "button"; return b; };
+  const td = el("button", "toggle" + (plSel === today() ? " on" : ""), "Vandaag"); td.type = "button"; td.onclick = () => { plSel = today(); renderTasks(); };
+  h.append(el("span", "pl-side-title", title), nav("Vorige dag", -1, "←"), td, nav("Volgende dag", 1, "→"));
+  s.append(h);
+  if (title === "Tijdlijn") { const d = el("div", "pl-side-day"); d.append(el("b", null, dayName(plSel)), " " + fmtShort.format(dparse(plSel))); s.append(d); }
+  s.append(content); return s;
+}
+
+// Telefoon, Kalender: taken zonder uur van die dag als knopjes boven de tijdlijn
+function allDay(key) {
+  const box = el("div", "tl-allday"), open = groupOf(key).filter(t => !t.startTime);
+  box.append(el("span", null, "Zonder uur"));
+  if (!open.length) box.append(el("em", null, "niets"));
+  for (const t of open) { const b = el("button", "tl-chip", t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
+  return box;
+}
+
+// Tijdlijn met uren 0–24. Elke dag een kolom; taken met een begintijd staan als blok op hun uur.
+function timeline(days, head) {
+  const wrap = el("div", "tl" + (head ? " week" : "")), t0 = today();
+  if (head) {
+    const hd = el("div", "tl-head"); hd.append(el("div", "tl-gut"));
+    for (const k of days) {
+      const b = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "")); b.type = "button";
+      b.append(cap(WEEKDAYS[dparse(k).getDay()].slice(0, 2)) + " ", el("b", null, dparse(k).getDate()));
+      b.title = `Taken van ${dayLong(k)} rechts tonen`; b.onclick = () => { plSel = k; renderTasks(); };
+      hd.append(b);
+    }
+    wrap.append(hd);
+  }
+  const sc = el("div", "tl-scroll"), body = el("div", "tl-body"), gut = el("div", "tl-gut");
+  body.style.height = 24 * HPX + "px";
+  for (let h = 1; h < 24; h++) { const l = el("span", null, `${pad(h)}:00`); l.style.top = h * HPX + "px"; gut.append(l); }
+  body.append(gut);
+  for (const k of days) body.append(tlCol(k, k === t0));
+  sc.append(body); wrap.append(sc);
+  return wrap;
+}
+
+function tlCol(key, isToday) {
+  const col = el("div", "tl-col" + (isToday ? " today" : "")); col.dataset.day = key;
+  const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
+    .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })).sort((x, y) => x.s - y.s || y.e - x.e);
+  // Overlappende blokken naast elkaar
+  let cluster = null, end = -1;
+  for (const it of timed) {
+    if (it.s >= end) { cluster = { lanes: [] }; }
+    let l = cluster.lanes.findIndex(e => e <= it.s); if (l < 0) l = cluster.lanes.length;
+    cluster.lanes[l] = it.e; it.l = l; it.c = cluster; end = Math.max(end, it.e);
+  }
+  for (const it of timed) col.append(block(it));
+  if (isToday) { const n = el("div", "tl-now"); const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; col.append(n); }
+  // Klik op een lege plek: meteen een taak op dat uur typen
+  col.onclick = e => {
+    if (e.target !== col || Date.now() < dragSuppress) return;
+    const s = clampStart(Math.floor((e.clientY - col.getBoundingClientRect().top) * 60 / HPX / 30) * 30);
+    col.querySelector(".tl-input")?.remove();
+    const inp = el("input", "tl-input"); inp.style.top = s * HPX / 60 + "px"; inp.placeholder = `${hm(s)} nieuwe taak`;
+    inp.enterKeyHint = "done"; inp.setAttribute("aria-label", `Nieuwe taak om ${hm(s)} op ${dayLong(key)}`);
+    let done = false;
+    const finish = save => {
+      if (done) return; done = true;
+      const name = inp.value.trim().slice(0, 200); inp.remove();
+      if (save && name) taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: 30, subtasks: [], done: false, doneAt: null,
+        sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
+      else renderTasks(true);
+    };
+    inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } if (ev.key === "Escape") { ev.stopPropagation(); finish(false); } };
+    inp.onblur = () => finish(true);
+    col.append(inp); inp.focus();
+  };
+  return col;
+}
+
+function block(it) {
+  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : ""));
+  b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
+  b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
+  b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
+  const nm = el("b", null, t.name); b.append(nm);
+  if (it.e - it.s >= 40) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
+  b.title = `${t.name} · ${t.startTime}–${hm(it.e)}`;
+  b.tabIndex = 0; b.setAttribute("role", "button");
+  b.onclick = () => { if (Date.now() >= dragSuppress) openSheet(t); };
+  b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
+  if (!t.done) { const r = el("div", "tl-resize"); r.title = "Sleep om de duur te veranderen"; b.append(r); }
+  b.addEventListener("pointerdown", e => blockDrag(e, b, t));
+  return b;
+}
+
+// Laptop: een blok verslepen naar een ander uur of een andere dag, of aan de onderrand trekken voor de duur.
+function blockDrag(e, b, t) {
+  if (e.pointerType !== "mouse" || e.button !== 0 || dragging || t.done) return;
+  e.preventDefault();
+  const resize = e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
+  const s0 = mins(t.startTime), m0 = t.minutes || 30, grab = y0 - b.getBoundingClientRect().top;
+  let on = false, drop = null, ghost = null;
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    if (!on) {
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      on = true; dragging = true; document.body.classList.add("drag-active");
+      if (!resize) { b.classList.add("pl-lifted"); ghost = el("div", "tl-ghost"); ghost.style.height = m0 * HPX / 60 + "px"; }
+    }
+    ev.preventDefault();
+    if (resize) {
+      const m = Math.min(1440 - s0, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX)));
+      b.style.height = m * HPX / 60 - 2 + "px"; drop = { minutes: m }; return;
+    }
+    const col = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".tl-col");
+    if (!col) { ghost.remove(); drop = null; return; }
+    const s = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
+    ghost.style.top = s * HPX / 60 + "px"; ghost.textContent = `${hm(s)} · ${t.name}`; col.append(ghost);
+    drop = { day: col.dataset.day, start: s };
+    tlAutoScroll(ev);
+  };
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+    if (!on) return;
+    ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
+    dragging = false; dragSuppress = Date.now() + 300;
+    if (ev.type === "pointerup" && drop) {
+      if (drop.minutes) taskCol.doc(t.id).update({ minutes: drop.minutes });
+      else scheduleAt(t, drop.day, drop.start);
+    }
+    renderLater = false; render();
+  };
+  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+}
+function tlAutoScroll(ev) {
+  const sc = document.querySelector(".tl-scroll"); if (!sc) return;
+  const r = sc.getBoundingClientRect();
+  if (ev.clientY < r.top + 40) sc.scrollTop -= 14; else if (ev.clientY > r.bottom - 40) sc.scrollTop += 14;
+}
+// Een taak op een dag en uur zetten (vanuit een kolom, de Brain dump of een ander uur)
+function scheduleAt(t, day, start) {
+  const patch = { later: false, day, startTime: hm(start), minutes: t.minutes || 30 };
+  if (where(t) !== day) patch.sortOrder = nextOrder(groupOf(day), "sortOrder");
+  taskCol.doc(t.id).update(patch);
+  say(`${t.name}: ${dayLong(day)} om ${hm(start)}.`);
+}
+
+function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; $("plBoard").replaceChildren(); renderTasks(); }
+$("plModeCal").onclick = () => setMode("cal");
+$("plModeTasks").onclick = () => setMode("tasks");
+// Het rode lijntje van nu schuift elke minuut mee
+setInterval(() => { const n = document.querySelector(".tl-now"), d = new Date(); if (n) n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; }, 60000);
+
 $("plPrev").onclick = () => { if (narrow.matches) { plDay = addDays(plDay, -1); plDump = false; } else plStart = addDays(plStart, -7); renderTasks(); };
 $("plNext").onclick = () => { if (narrow.matches) { plDay = addDays(plDay, 1); plDump = false; } else plStart = addDays(plStart, 7); renderTasks(); };
-$("plToday").onclick = () => { plStart = plDay = today(); plDump = false; renderTasks(); document.querySelector(".pl-days")?.scrollTo({ left: 0 }); };
+$("plToday").onclick = () => { plStart = plDay = plSel = today(); tlScroll = null; $("plBoard").replaceChildren(); plDump = false; renderTasks(); document.querySelector(".pl-days")?.scrollTo({ left: 0 }); };
 // Afgevinkte taken wissen doe je zelf, wanneer je wilt (ze zijn je logboek tot dan)
 $("plClear").onclick = () => {
   const done = tasks.filter(t => t.done);
