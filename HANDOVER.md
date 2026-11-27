@@ -37,6 +37,7 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
   - Telefoon: één dag met weekbalk + knop Dump; Kalender toont de dag met uren en "Zonder uur"-knopjes. Slepen op de tijdlijn alleen met de muis.
   - Snel toevoegen: `14:30 Tandarts 45m`. Herhalen: bij afvinken komt de volgende meteen op de volgende dag (dag/werkdagen/week/maand).
   - Afgevinkte taken blijven staan tot Bjorn op **Opruimen** drukt (logboek voor de weekreview).
+  - **Opruimen** wist alleen afgevinkte taken **zonder uur**. Taken met een uur staan in de kalender en blijven altijd staan als geschiedenis (Bjorns wens, 27/11); weghalen kan enkel per taak.
 - Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).

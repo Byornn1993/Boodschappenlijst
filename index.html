@@ -1327,7 +1327,7 @@ function renderTasks(force) {
   const t0 = today();
   $("cntTask").textContent = groupOf(t0).length || "";
   if (sheet && !tasks.some(t => t.id === sheet.id)) closeSheet();
-  const doneN = tasks.filter(t => t.done).length;
+  const doneN = tasks.filter(clearable).length;
   $("plClear").hidden = !doneN; $("plClear").textContent = `Opruimen · ${doneN}`;
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
@@ -1553,9 +1553,13 @@ $("plToday").onclick = () => {
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
 // Afgevinkte taken wissen doe je zelf, wanneer je wilt (ze zijn je logboek tot dan)
+// Taken met een uur staan in je kalender: die blijven altijd staan (afgevinkt, als geschiedenis). Weg ermee kan alleen
+// bewust, per taak (vegen naar links of Verwijderen in de taak).
+const clearable = t => t.done && !t.startTime;
 $("plClear").onclick = () => {
-  const done = tasks.filter(t => t.done);
-  if (done.length) removeWithUndo(taskCol, done, null, done.length === 1 ? "1 taak opgeruimd." : `${done.length} taken opgeruimd.`);
+  const done = tasks.filter(clearable), kept = tasks.filter(t => t.done && t.startTime).length;
+  if (done.length) removeWithUndo(taskCol, done, null, (done.length === 1 ? "1 taak opgeruimd." : `${done.length} taken opgeruimd.`)
+    + (kept ? " Wat in je kalender staat, blijft staan." : ""));
 };
 
 // ── Taakdetails. Alles wat je aanpast wordt bewaard zodra je het blad sluit (Klaar, ✕, buiten het blad tikken of Escape).
