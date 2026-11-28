@@ -1,6 +1,6 @@
 # Overdracht: B lists (Boodschappenlijst)
 
-> **Naam vanaf 28/11/2026: Grimoire** (deel van het ecosysteem Magnum Opus). Zichtbaar in titel, beginscherm en merk; map, webadres, database en back-up-sleutels heten nog B lists.
+> **Naam vanaf 28/11/2026: Ordo** (van *ordo ab chao*, orde uit chaos; heette even Grimoire) (deel van het ecosysteem Magnum Opus). Zichtbaar in titel, beginscherm en merk; map, webadres, database en back-up-sleutels heten nog B lists.
 
 Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees dit eerst, daarna `CLAUDE.md` (werkafspraken) en `SUPABASE_SHARED.md` (regels voor de gedeelde database).
 
