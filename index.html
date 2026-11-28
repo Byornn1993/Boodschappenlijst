@@ -28,7 +28,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.22);
   --font-display:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --r:14px; --r-sm:10px;
+  --r:14px; --r-sm:10px; --side:rgba(16,20,24,.8);
   color-scheme:dark;
 }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
@@ -39,7 +39,7 @@
   --fg:#101418; --muted:#6E6253; --champ:#7A5C2E;
   --accent:#7E6036; --accent-fg:#FBF6EE; --accent-soft:#F1E7D4;
   --pos:#4E7F5A; --neg:#A9503E; --warn:#8A6118;
-  --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); color-scheme:light } }
+  --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light } }
 :root[data-theme="light"] {
   --bg:#FBF6EE; --bg-glow:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(220,201,166,.55),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(44,62,80,.1),transparent 70%);
   --card:rgba(255,255,255,.75); --card-line:rgba(176,141,87,.25); --field:rgba(255,255,255,.75);
@@ -829,6 +829,72 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 
 /* Zijwaarts vegen (touchpad, vinger, Shift+wiel) boven een takenlijst moet doorgaan naar de dagen ernaast */
 body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x: auto; }
+
+/* ══ Design-standaard Magnum Opus (28/11, zie ../DESIGN-STANDAARD.md) ═════════════════════════════════════════
+   Laptop (≥ 900 px, niet de liggende gsm): vaste zijbalk links zoals Aurum (240 px). In de Planner een smalle
+   icoonstrook (64 px), zodat de kalender zijn breedte houdt (Bjorns keuze B). Lijsten gebruiken de breedte met kolommen. */
+.side-brand { display: none; }
+.subtitle { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.subtitle { display: none; } /* alleen op de laptop: op de gsm blijft de kop even compact als voorheen */
+@media (min-width: 900px) and (min-height: 501px) {
+  body { --nav-w: 240px; }
+  .subtitle:not(:empty) { display: block; }
+  body.plan { --nav-w: 64px; }
+  .tabs { top: 0; bottom: 0; left: 0; right: auto; transform: none; width: var(--nav-w); box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 4px; padding: 84px 14px 24px; border: 0; border-right: 1px solid var(--card-line); border-radius: 0;
+    background: var(--side); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: none; }
+  .tabs::after { display: none; }
+  .tabs button { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 42px; padding: 0 12px; border-radius: 10px;
+    font: 500 15px var(--font-body); letter-spacing: 0; }
+  .tabs svg.i { width: 20px; height: 20px; flex: none; }
+  .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--fg); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  .tabs button[aria-selected="true"]::before { display: none; }
+  .side-brand { position: fixed; z-index: 16; top: 0; left: 0; width: var(--nav-w); box-sizing: border-box; height: 84px;
+    display: flex; align-items: center; gap: 10px; padding: 0 24px; pointer-events: none; }
+  .side-brand img { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); flex: none; }
+  .side-brand b { display: block; font: 700 16px var(--font-display); letter-spacing: -.01em; color: var(--fg); }
+  .side-brand small { display: block; font-size: 12px; color: var(--muted); }
+  /* Planner: alleen iconen (namen blijven voor schermlezers) */
+  body.plan .tabs { padding: 76px 10px 16px; }
+  body.plan .tabs button { justify-content: center; padding: 0; min-height: 46px; }
+  body.plan .tabs button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body.plan .side-brand { padding: 0; justify-content: center; height: 76px; }
+  body.plan .side-brand span { display: none; }
+  /* Inhoud naast de zijbalk, tot 1800 px breed */
+  .wrap, body.wide .wrap, body.plan .wrap { max-width: none; margin: 0 0 0 var(--nav-w);
+    padding: 28px max(32px, calc((100vw - var(--nav-w) - 1800px) / 2 + 32px)) 0; gap: 18px; }
+  body.plan .wrap { padding: 14px 20px 0; gap: 12px; }
+  .scroller { --tabs-h: 40px; gap: 18px; }
+  body .toast { bottom: 24px; left: calc(50% + var(--nav-w) / 2); }
+  /* Planner: de menubalk onderaan is weg, dus kalender en lijsten lopen tot de onderrand */
+  body.plan .scroller { --tabs-h: 14px; }
+  #viewList > div, #viewStd > div, #viewBuy > div { max-width: 760px; }
+  .pl-board.cal .tl.week .tl-scroll { height: calc(100vh - 152px); }
+  .pl-board .pl-side .tl-scroll { max-height: calc(100vh - 198px); }
+}
+/* Challenges tussen 900 en 1240 px: naast de zijbalk is het te krap voor twee kolommen, dus onder elkaar */
+@media (min-width: 900px) and (max-width: 1239px) and (min-height: 501px) { .panes { grid-template-columns: minmax(0, 1fr); max-width: 760px; } }
+/* Lijsten op een breed scherm (vanaf 1240 px, dan is elke kolom minstens ± 470 px): kolommen naast elkaar in plaats van één uitgerekte strook (regels max. ± 760 px) */
+@media (min-width: 1240px) and (min-height: 501px) {
+  #viewList > div, #viewStd > div, #viewBuy > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start;
+    grid-template-columns: minmax(0, 760px) minmax(0, 760px); max-width: none; }
+  #viewList > div > *, #viewStd > div > *, #viewBuy > div > * { grid-column: 1; min-width: 0; }
+  #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; }
+  /* Boodschappen: links wat op je lijst staat, rechts het mandje */
+  #viewList #lblListOpen { grid-area: 3 / 1; } #viewList #ulList, #viewList #emptyList { grid-area: 4 / 1 / span 3; }
+  #viewList #lblListDone { grid-area: 3 / 2; } #viewList #ulListDone { grid-area: 4 / 2; }
+  #viewList .actions { grid-area: 5 / 2; justify-self: start; }
+  #viewList:not(:has(#lblListDone:not([hidden]))) .actions { grid-area: 3 / 2; }
+  /* Vast: links de lijst, rechts het invoerveld */
+  #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
+  #viewStd form.add { grid-area: 1 / 2; } #viewStd #suggStd { grid-area: 2 / 2; }
+  /* Later kopen: links wat je nog wilt, rechts het totaal en wat al gekocht is */
+  #viewBuy form.add { grid-area: 1 / 1 / auto / -1; max-width: 760px; }
+  #viewBuy #ulBuyOpen, #viewBuy #emptyBuy { grid-area: 2 / 1 / span 3; }
+  #viewBuy #buyTotal { grid-area: 2 / 2; } #viewBuy #lblBuyDone { grid-area: 3 / 2; } #viewBuy #ulBuyDone { grid-area: 4 / 2; }
+  /* Challenges: Persoonlijk en Sales naast elkaar over de volle breedte */
+  .panes { gap: 24px; }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -836,7 +902,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 
 <div class="wrap">
   <header>
-    <h1 id="title">Ordo</h1>
+    <div class="ttl"><h1 id="title">Ordo</h1><p class="subtitle" id="subtitle"></p></div>
     <div class="meta">
       <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Verbinden…</span></span>
       <button class="theme" id="btnTheme" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span id="themeLbl">Thema: donker</span></button>
@@ -851,6 +917,8 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
     <button role="tab" id="tabCh" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span class="lbl">Challenges</span> <span class="count" id="cntCh"></span></button>
     <button role="tab" id="tabBuy" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="lbl">Later kopen</span> <span class="count" id="cntBuy"></span></button>
   </div>
+
+  <div class="side-brand" aria-hidden="true"><img src="icon.svg" alt=""><span><b>Ordo</b><small>Orde uit chaos.</small></span></div>
 
   <!-- App-shell: kop en menubalk staan vast, alleen dit middenstuk scrolt (de pagina zelf nooit) -->
   <main class="scroller" id="scroller">
@@ -1071,6 +1139,7 @@ function setView(v) {
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
   placeChrome();
+  if (typeof setSub === "function") setSub();
 }
 for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); } };
 // Telefoon: de menubalk verdwijnt zolang je typt
@@ -1087,6 +1156,21 @@ const typing = () => setTimeout(syncTyping, 0);
 document.addEventListener("focusin", typing); document.addEventListener("focusout", typing);
 new MutationObserver(() => { if (document.body.classList.contains("typing")) typing(); }).observe(document.body, { childList: true, subtree: true });
 window.visualViewport?.addEventListener("resize", typing);
+// Ondertitel onder de paginatitel (Design-standaard): korte telling per lijst, alleen weergave
+function setSub() {
+  const n = id => +($(id).textContent || 0), kids = id => $(id).querySelectorAll(":scope > li:not(.aisle)").length;
+  const plural = (k, one, many) => k + " " + (k === 1 ? one : many);
+  const subs = {
+    list: () => { const o = n("cntList"), d = kids("ulListDone"); return [o + " op je lijst", d ? d + " in mandje" : ""].filter(Boolean).join(" · "); },
+    std: () => plural(n("cntStd"), "vast item", "vaste items"),
+    ch: () => { const d = kids("ulChDone") + kids("ulSalesDone"); return [n("cntCh") + " bezig", d ? d + " gehaald" : ""].filter(Boolean).join(" · "); },
+    buy: () => plural(n("cntBuy"), "item", "items") + " op je verlanglijst",
+  };
+  const t = subs[view] ? subs[view]() : "";
+  if ($("subtitle").textContent !== t) $("subtitle").textContent = t;
+}
+new MutationObserver(setSub).observe($("scroller"), { childList: true, subtree: true });
+new MutationObserver(setSub).observe(document.querySelector(".tabs"), { childList: true, subtree: true, characterData: true });
 setView(pref.get("lists-tab") || "task");
 
 // Thema: per toestel bewaard, standaard donker. Elke tik: automatisch → licht → donker.
@@ -1230,7 +1314,7 @@ function dragStart(e, li, drop) {
   const sp = scrollParent(ul), y0 = e.clientY, sy0 = sp.scrollTop;
   const minDy = rects[0].top - rects[idx].top, maxDy = rects[rects.length - 1].bottom - rects[idx].bottom;
   let to = idx;
-  const bar = document.querySelector(".tabs"), barH = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;
+  const bar = document.querySelector(".tabs"), barH = getComputedStyle(bar).position === "fixed" && bar.getBoundingClientRect().top > innerHeight / 2 ? bar.offsetHeight : 0;
   dragging = true; ul.classList.add("sorting"); li.classList.add("dragging"); document.body.classList.add("drag-active");
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;

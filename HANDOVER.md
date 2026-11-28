@@ -55,7 +55,14 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).
 - Realtime: wijzigingen op het ene toestel verschijnen meteen op het andere (en bij Stéphanie).
-- Licht en donker thema, huisstijl goud/antraciet, menubalk onderaan (ook op de laptop).
+- Licht en donker thema, huisstijl goud/antraciet. Gsm: menubalk onderaan (staand) of icoonstrook links (liggend). Laptop: zijbalk links (zie hieronder).
+- **Design-standaard (28/11, avond, `lists-v26`):** Ordo volgt nu `../DESIGN-STANDAARD.md` (Aurum als norm). Alleen CSS + een ondertitel, geen nieuwe functies, geen databasewijziging.
+  - Vanaf 900 px breed (en niet de liggende gsm, `min-height: 501px`): de menubalk wordt een **vaste zijbalk links** van 240 px met logo, naam "Ordo" en "Orde uit chaos." bovenaan (`.side-brand`, `--nav-w`). In de **Planner** is het een icoonstrook van 64 px (Bjorns keuze B), zodat de kalender zijn breedte houdt. De kalender loopt nu tot de onderrand.
+  - Inhoud tot 1800 px breed met 32 px zijmarge (was 540 px, Challenges 960 px).
+  - Vanaf 1240 px: **Boodschappen** = "Op je lijst" links, "In mandje" + "Vaste items op lijst" rechts. **Vast** = lijst links, invoerveld rechts. **Later kopen** = lijst links, totaal + Gekocht rechts. Kolommen max. 760 px. Tussen 900 en 1240 px één kolom (max. 760 px), Challenges dan onder elkaar.
+  - Ondertitel onder de titel (`#subtitle`, `setSub()`), bv. "7 op je lijst · 2 in mandje"; alleen op de laptop, de gsm-kop blijft compact.
+  - Verslepen in een lijst houdt alleen nog rekening met de menubalk als die onderaan staat (`barH`).
+  - Getest met nepdata op 1920/1440/1280/1024 en gsm 390×844 / 844×390, licht en donker: de gsm-schermen zijn **pixel-identiek** aan vóór de wijziging.
 
 **Nog niet echt getest (eerlijk):**
 - Vandaag/Later en Persoonlijk/Sales zijn alleen met nep-gegevens getest en live op de laptop bekeken, nog niet op Bjorns iPhone. Bjorn gaat het evalueren.
@@ -109,7 +116,7 @@ B lists/
 - **supabase-js 2.117.3** via de CDN van jsDelivr, met een integrity-hash (SRI) in `index.html`.
 - **Supabase** (Postgres met Row Level Security, Auth en Realtime) als database en login.
 - **GitHub Pages** als hosting (rechtstreeks vanaf `main`, map `/`).
-- **Service worker** (`sw.js`), cache-naam `lists-v2`.
+- **Service worker** (`sw.js`), cache-naam `lists-v26` (28/11).
 - **Tests:** Node (staat in `C:\Program Files\nodejs`) en PGlite, dat geleend wordt uit `..\Be strong\node_modules`. Er is geen Python op deze pc.
 
 ---
@@ -184,7 +191,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **Delen via huishoudens en databasefuncties:** de database beslist wie wat ziet. Uitnodigen gaat op e-mailadres zonder code (Bjorns wens). Alleen wie met dat adres inlogt, kan accepteren.
 - **Vandaag/Later en Persoonlijk/Sales:** op de telefoon één lijst tegelijk met een schakelaar (Bjorn koos dat boven twee smalle kolommen), op de laptop naast elkaar. Geen automatisch verschuiven om middernacht en geen labeltjes zoals "van gisteren" (Bjorns wens). Gekoppelde taken staan altijd bij Vandaag (afgedwongen in de database).
 - **Planner zoals Ellie, in eigen huisstijl (27 nov):** Bjorn wil uiteindelijk Google Agenda kunnen laten vallen. Fase 1 = basis Ellie (dit), fase 2 meldingen is geschrapt (gebruikt hij niet), fase 3 = delen met Stéphanie + ploegenrooster. Alle nieuwe kolommen zijn optioneel zodat de oude app-versie bleef werken tot de push. Doorschuiven naar vandaag schrijft niets naar de database; dat gebeurt pas bij een handeling.
-- **Menubalk onderaan, ook op de laptop:** Bjorns wens. Op de laptop tegen de onderrand, even breed als de lijst.
+- **Navigatie (28/11 avond, vervangt "menubalk onderaan, ook op de laptop"):** Bjorn koos voor één familie met Aurum: zijbalk links vanaf 900 px, in de Planner een icoonstrook van 64 px (keuze B). Gsm ongewijzigd.
 - **Huisstijl:** kleuren #101418, #2C3E50, #B08D57, #DCC9A6, #FBF6EE; achtergrondgloed op een vaste laag; doorschijnende kaarten met gouden rand. Dezelfde stijl als Be Strong en Be finance.
 
 ---
@@ -195,7 +202,8 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **iPhone, menubalk zweeft (opnieuw gebeurd op 28/11 na de app-shell):** met `body { position: fixed }` en `100dvh` eindigt de beginschermapp boven de onderrand. Op aanraakschermen staan `html`, `body` en `.wrap` daarom op `100lvh` en is body niet fixed. Niet terugzetten naar dvh.
 - **Naam bleef "Grimoire" bij installeren (28/11):** de service worker gaf `manifest.webmanifest` uit de cache. Nu haalt `sw.js` het manifest altijd eerst van het netwerk (`fresh()`). Bij een naams- of icoonwijziging: CACHE verhogen en opnieuw installeren.
 - **iPhone zoomt in op invoervelden < 16px (28/11):** op `(pointer: coarse)` zijn alle `input/textarea/select` minstens 16px; `.tl-input` is daarvoor 34px hoog.
-- **Menubalk bleef weg na toevoegen in de kalender (28/11):** een invoerveld dat uit de pagina verdwijnt geeft op iOS geen `focusout`, waardoor `body.typing` bleef staan. `syncTyping()` kijkt nu naar `document.activeElement` (ook via MutationObserver en visualViewport) en zet de pagina terug op 0. Stand: CACHE `lists-v25`.
+- **Menubalk bleef weg na toevoegen in de kalender (28/11):** een invoerveld dat uit de pagina verdwijnt geeft op iOS geen `focusout`, waardoor `body.typing` bleef staan. `syncTyping()` kijkt nu naar `document.activeElement` (ook via MutationObserver en visualViewport) en zet de pagina terug op 0. Stand toen: CACHE `lists-v25`.
+- **Inline `style="display:flex"` op de lijstblokken** (`#viewList > div` enz.): wie die met CSS wil overschrijven (raster op de laptop), heeft `!important` nodig.
 - **iPhone, menubalk zweeft bij korte pagina's:** op het beginscherm zet iOS een vaste balk niet tegen de onderrand als de pagina korter is dan het scherm. Oplossing: `.wrap { min-height: 100lvh }` op aanraakschermen. Niet weghalen.
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.
 - **GitHub Pages bewaart pagina's ±10 minuten:** daarom haalt de service worker de pagina altijd met `cache: "no-cache"` op en herlaadt hij één keer bij een nieuwe versie. Verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
