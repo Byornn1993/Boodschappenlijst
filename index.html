@@ -511,6 +511,13 @@ li.card.pl-lifted { opacity: .3; }
   .pl-board.tasks, .pl-board.cal { grid-template-columns: var(--dump-w, 250px) minmax(0, 1fr); }
 }
 
+/* Knoppen om de Brain dump en het paneel rechts weg te schuiven (alleen laptop) */
+.pl-panel { min-height: 40px; min-width: 40px; border: 1px solid var(--line); border-radius: 10px; }
+.pl-panel[aria-pressed="false"] { color: var(--muted); border-style: dashed; }
+.pl-panel[aria-pressed="true"] svg.i { color: var(--accent); }
+@media (max-width: 720px) { .pl-panel { display: none; } }
+@media (max-width: 1180px) { #plSideToggle { display: none; } }
+
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--fg);
@@ -580,6 +587,7 @@ body.sheet-open .tabs { display: none; }
   <section id="viewTask">
     <div class="pl-bar">
       <div class="pl-nav">
+        <button class="icon pl-panel" id="plDumpToggle" type="button" aria-pressed="true" title="Brain dump verbergen" aria-label="Brain dump tonen of verbergen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
         <button class="icon" id="plPrev" type="button" title="Vorige" aria-label="Vorige"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <button class="toggle" id="plToday" type="button">Vandaag</button>
         <button class="icon" id="plNext" type="button" title="Volgende" aria-label="Volgende"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
@@ -591,6 +599,7 @@ body.sheet-open .tabs { display: none; }
           <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Kalender</button>
           <button type="button" id="plModeTasks" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Taken</button>
         </div>
+        <button class="icon pl-panel" id="plSideToggle" type="button" aria-pressed="true" title="Paneel rechts verbergen" aria-label="Paneel rechts tonen of verbergen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button>
       </div>
     </div>
     <div class="pl-week" id="plWeek" role="group" aria-label="Kies een dag"></div>
@@ -1391,9 +1400,16 @@ function renderTasks(force) {
   if (!board.clientWidth) { board.dataset.mode = ""; return; }
   // Laptop: zoals Ellie het hele scherm gebruiken. Hogere uren, bredere kolommen naargelang de schermbreedte.
   HPX = narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px");
-  const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300, sideShown = !matchMedia("(max-width: 1180px)").matches;
+  // Brain dump links en het paneel rechts kun je wegschuiven (knoppen links en rechts bovenaan, zoals Ellie)
+  const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300;
+  const dumpShown = !plHideDump, sideShown = !plHideSide && !matchMedia("(max-width: 1180px)").matches;
+  $("plDumpToggle").setAttribute("aria-pressed", dumpShown); $("plSideToggle").setAttribute("aria-pressed", !plHideSide);
+  $("plDumpToggle").title = dumpShown ? "Brain dump verbergen" : "Brain dump tonen"; $("plSideToggle").title = plHideSide ? "Paneel rechts tonen" : "Paneel rechts verbergen";
   board.style.setProperty("--dump-w", dumpW + "px"); board.style.setProperty("--side-w", sideW + "px");
-  const midW = board.clientWidth - (sideShown ? dumpW + sideW + 28 : dumpW + 14);
+  const midW = board.clientWidth - (dumpShown ? dumpW + 14 : 0) - (sideShown ? sideW + 14 : 0);
+  board.style.gridTemplateColumns = narrow.matches ? "" : [dumpShown ? "var(--dump-w)" : "", "minmax(0, 1fr)", sideShown ? "var(--side-w)" : ""].join(" ");
+  const lay = (mid, sidePanel) => [dumpShown && column("dump"), mid, sideShown && sidePanel].filter(Boolean);
+  const swap = sidePanel => { board.querySelector(":scope > .pl-col.dump")?.replaceWith(column("dump")); board.querySelector(":scope > .pl-side")?.replaceWith(sidePanel); };
   const colW = Math.max(250, Math.min(340, Math.floor((midW + COL_G) / 4.6) - COL_G));
   const mode = narrow.matches ? "narrow" : plMode, fresh = board.dataset.mode !== mode || (mode === "tasks" && colW !== COL_W);
   COL_W = colW; COL_STEP = COL_W + COL_G; board.style.setProperty("--col-w", COL_W + "px");
@@ -1410,10 +1426,10 @@ function renderTasks(force) {
     if (!days) {
       days = el("div", "pl-days");
       days.addEventListener("scroll", () => { if (needFill(days, COL_STEP, days.clientWidth)) fillDays(days); else updateRange(days.scrollLeft, COL_STEP); });
-      board.replaceChildren(column("dump"), days, sidePanel);
+      board.replaceChildren(...lay(days, sidePanel));
       fillDays(days, startIdx * COL_STEP);
     } else {
-      board.children[0].replaceWith(column("dump")); board.children[2].replaceWith(sidePanel);
+      swap(sidePanel);
       fillDays(days);
     }
   } else {
@@ -1423,10 +1439,10 @@ function renderTasks(force) {
     const sidePanel = side("Taken", column(plSel));
     if (!wrap) {
       wrap = calShell();
-      board.replaceChildren(column("dump"), wrap, sidePanel);
+      board.replaceChildren(...lay(wrap, sidePanel));
       fillCal(wrap, clampIdx(dayIdx(plStart)) * calW);
     } else {
-      board.children[0].replaceWith(column("dump")); board.children[2].replaceWith(sidePanel);
+      swap(sidePanel);
       fillCal(wrap);
     }
   }
@@ -1618,6 +1634,9 @@ function scheduleAt(t, day, start) {
   say(`${t.name}: ${dayLong(day)} om ${hm(start)}.`);
 }
 
+let plHideDump = pref.get("lists-pl-hide-dump") === "1", plHideSide = pref.get("lists-pl-hide-side") === "1";
+$("plDumpToggle").onclick = () => { plHideDump = !plHideDump; pref.set("lists-pl-hide-dump", plHideDump ? "1" : "0"); $("plBoard").dataset.mode = ""; renderTasks(); };
+$("plSideToggle").onclick = () => { plHideSide = !plHideSide; pref.set("lists-pl-hide-side", plHideSide ? "1" : "0"); $("plBoard").dataset.mode = ""; renderTasks(); };
 function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = homeDay(); $("plBoard").replaceChildren(); renderTasks(); }
 $("plModeCal").onclick = () => setMode("cal");
 $("plModeTasks").onclick = () => setMode("tasks");
