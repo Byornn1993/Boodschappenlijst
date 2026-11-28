@@ -815,6 +815,12 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 .an-list li .d { color: var(--muted); width: 74px; flex: none; font-variant-numeric: tabular-nums; }
 .an-list li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-list li .ar { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+
+/* Taken op breed scherm: zijwaarts scrollen met vinger (ook op een taak) en slepen met de muis op een lege plek */
+.pl-days li.swipeable { touch-action: pan-x pan-y; }
+.pl-days { cursor: grab; scroll-behavior: auto; }
+.pl-days.panning { cursor: grabbing; user-select: none; }
+.pl-days li.card { cursor: pointer; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1113,6 +1119,7 @@ document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch" || dragging) return;
   const li = e.target.closest(".list li");
   if (!li?.swipe || e.target.closest(".grip, input:not(.check), select, form")) return;
+  if (li.closest(".pl-days")) return; // breed scherm, Taken: vinger zijwaarts = door de dagen scrollen
   const ul = li.parentElement, x0 = e.clientX, y0 = e.clientY, w = li.offsetWidth, limit = Math.min(110, w * .35);
   let dx = 0, on = false, under = null;
   const act = () => dx > 0 ? li.swipe.right : li.swipe.left;
@@ -1640,6 +1647,22 @@ function updateRange(x, step) {
   $("plToday").classList.toggle("on", k === homeDay());
 }
 
+// Breed scherm, Taken: met muis of vinger zijwaarts door de dagen.
+// Muis: sleep op een lege plek (niet op een taak), of draai het scrollwiel boven de dagkoppen. Vinger/touchpad: gewoon vegen.
+function panDays(days) {
+  days.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || dragging || e.target.closest("li.card, input, button, form, a, select, .pl-done")) return;
+    const x0 = e.clientX, s0 = days.scrollLeft; let moved = false;
+    const move = ev => { const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 4) return; moved = true; days.classList.add("panning"); days.scrollLeft = s0 - dx; ev.preventDefault(); };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); days.classList.remove("panning"); if (moved) dragSuppress = Date.now() + 250; };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+  days.addEventListener("wheel", e => {
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // al zijwaarts (touchpad of Shift): zoals de browser het doet
+    if (!e.target.closest(".pl-head") && e.target.closest(".pl-body")) return; // in een lijst: gewoon omhoog/omlaag
+    days.scrollLeft += e.deltaY; e.preventDefault();
+  }, { passive: false });
+}
 function fillDays(days, at) {
   const x = at ?? days.scrollLeft, [a, b] = windowOf(x, days.clientWidth || 1000, COL_STEP), kids = [];
   if (a > 0) kids.push(spacer(a * COL_STEP - COL_G));
@@ -1730,6 +1753,7 @@ function renderTasks(force) {
     let days = !fresh && board.querySelector(":scope > .pl-days");
     if (!days) {
       days = el("div", "pl-days");
+      panDays(days);
       days.addEventListener("scroll", () => { if (needFill(days, COL_STEP, days.clientWidth)) fillDays(days); else updateRange(days.scrollLeft, COL_STEP); });
       board.replaceChildren(...lay(days, sidePanel));
       fillDays(days, startIdx * COL_STEP);
