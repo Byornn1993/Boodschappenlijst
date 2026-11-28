@@ -186,6 +186,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 ## 9. Bekende valkuilen
 
+- **iPhone, menubalk zweeft (opnieuw gebeurd op 28/11 na de app-shell):** met `body { position: fixed }` en `100dvh` eindigt de beginschermapp boven de onderrand. Op aanraakschermen staan `html`, `body` en `.wrap` daarom op `100lvh` en is body niet fixed. Niet terugzetten naar dvh.
 - **iPhone, menubalk zweeft bij korte pagina's:** op het beginscherm zet iOS een vaste balk niet tegen de onderrand als de pagina korter is dan het scherm. Oplossing: `.wrap { min-height: 100lvh }` op aanraakschermen. Niet weghalen.
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.
 - **GitHub Pages bewaart pagina's ±10 minuten:** daarom haalt de service worker de pagina altijd met `cache: "no-cache"` op en herlaadt hij één keer bij een nieuwe versie. Verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
