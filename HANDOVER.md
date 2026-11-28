@@ -186,6 +186,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 ## 9. Bekende valkuilen
 
+- **iPhone, toets "Gereed" verstuurt een formulier niet altijd (28/11):** in de Planner staat daarom een +-knop naast elk invoerveld (`.pl-addbtn`, op aanraakschermen altijd zichtbaar). Bij toevoegen eerst het veld leegmaken en dan pas `addTask`, anders zet het hertekenen (dat getypte tekst bewaart) de oude tekst terug.
 - **iPhone, menubalk zweeft (opnieuw gebeurd op 28/11 na de app-shell):** met `body { position: fixed }` en `100dvh` eindigt de beginschermapp boven de onderrand. Op aanraakschermen staan `html`, `body` en `.wrap` daarom op `100lvh` en is body niet fixed. Niet terugzetten naar dvh.
 - **iPhone, menubalk zweeft bij korte pagina's:** op het beginscherm zet iOS een vaste balk niet tegen de onderrand als de pagina korter is dan het scherm. Oplossing: `.wrap { min-height: 100lvh }` op aanraakschermen. Niet weghalen.
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.

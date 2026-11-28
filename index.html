@@ -750,6 +750,14 @@ body.plan .pl-col > .pl-body { padding-bottom: 26px; }
   body { position: static; }
   .wrap, body.plan .wrap { height: 100lvh; min-height: 100lvh; }
 }
+
+/* Invoerveld in de Planner met een +-knop ernaast */
+form.pl-add { display: flex; gap: 6px; }
+form.pl-add input { flex: 1; min-width: 0; }
+.pl-addbtn { flex: none; width: 40px; border-radius: 10px; border: 1px solid var(--card-line); background: transparent; color: var(--accent);
+  font: 600 22px/1 var(--font-body); cursor: pointer; display: none; }
+form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-shown)) .pl-addbtn { display: block; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+@media (pointer: coarse) { .pl-addbtn { display: block; width: 46px; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1385,8 +1393,11 @@ function column(key) {
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
   inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : "+ Taak toevoegen";
   inp.setAttribute("aria-label", isDump ? "Nieuwe taak in de Brain dump" : `Nieuwe taak voor ${dayLong(key)}`);
-  f.append(inp);
-  f.onsubmit = e => { e.preventDefault(); if (addTask(key, inp.value)) inp.value = ""; };
+  // Duidelijke +-knop: de toets "Gereed" van het iOS-toetsenbord verstuurt het formulier niet altijd
+  const go = el("button", "pl-addbtn", "+"); go.type = "submit"; go.setAttribute("aria-label", "Toevoegen");
+  f.append(inp, go);
+  // Eerst leegmaken, dan toevoegen: het hertekenen zet anders de oude tekst terug in het veld
+  f.onsubmit = e => { e.preventDefault(); const v = inp.value; inp.value = ""; if (!addTask(key, v)) inp.value = v; else { const n = $("plBoard").querySelector(`[data-add="${key}"]`); n?.focus(); } };
   const ul = el("ul", "list plan open-list"); ul.append(...open.map(t => card(t, open)));
   // Kop en invoerveld blijven staan; alleen de taken eronder scrollen (.pl-body)
   const body = el("div", "pl-body"); body.append(ul);
