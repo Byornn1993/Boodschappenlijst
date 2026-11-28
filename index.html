@@ -48,7 +48,7 @@
   --fg:#101418; --muted:#6E6253; --champ:#7A5C2E;
   --accent:#7E6036; --accent-fg:#FBF6EE; --accent-soft:#F1E7D4;
   --pos:#4E7F5A; --neg:#A9503E; --warn:#8A6118;
-  --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); color-scheme:light }
+  --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light }
 
 html, body { height: 100%; }
 html { background: var(--bg); }
@@ -884,7 +884,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   #viewList #lblListOpen { grid-area: 3 / 1; } #viewList #ulList, #viewList #emptyList { grid-area: 4 / 1 / span 3; }
   #viewList #lblListDone { grid-area: 3 / 2; } #viewList #ulListDone { grid-area: 4 / 2; }
   #viewList .actions { grid-area: 5 / 2; justify-self: start; }
-  #viewList:not(:has(#lblListDone:not([hidden]))) .actions { grid-area: 3 / 2; }
+  #viewList:not(:has(#lblListDone:not([hidden]))) .actions { grid-area: 4 / 2; }
   /* Vast: links de lijst, rechts het invoerveld */
   #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
   #viewStd form.add { grid-area: 1 / 2; } #viewStd #suggStd { grid-area: 2 / 2; }
