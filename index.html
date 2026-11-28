@@ -758,6 +758,63 @@ form.pl-add input { flex: 1; min-width: 0; }
   font: 600 22px/1 var(--font-body); cursor: pointer; display: none; }
 form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-shown)) .pl-addbtn { display: block; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 @media (pointer: coarse) { .pl-addbtn { display: block; width: 46px; } }
+
+/* Menu rechtsboven (zoals Ellie) */
+.menubtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--fg); cursor: pointer; }
+.menubtn:hover, .menubtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.meta .theme, .meta .foot, #scroller > .foot { display: none !important; }
+.appmenu { position: fixed; z-index: 35; min-width: 210px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 2px; }
+.appmenu[hidden] { display: none; }
+.appmenu button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--fg); font: 500 .92rem var(--font-body); text-align: left; cursor: pointer; }
+.appmenu button:hover, .appmenu button:focus-visible { background: var(--accent-soft); outline: none; }
+.appmenu button svg.i { color: var(--accent); }
+.appmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+/* Analytics */
+.an-back { align-items: stretch; justify-content: center; }
+.an-panel { box-sizing: border-box; width: min(1100px, 100%); height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg);
+  padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 721px) { .an-back { padding: 28px; } .an-panel { height: auto; max-height: 100%; border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.45); } }
+.an-top { display: flex; align-items: center; justify-content: space-between; }
+.an-top h2 { margin: 0; font: 700 24px var(--font-display); letter-spacing: -.02em; }
+#anBody { display: flex; flex-direction: column; gap: 14px; }
+.an-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.an-range { color: var(--muted); font-size: .85rem; margin-top: -6px; }
+.an-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .an-kpis { grid-template-columns: 1fr 1fr; } .an-kpis > :first-child { grid-column: 1 / -1; } }
+.an-kpi, .an-card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); padding: 14px 16px; }
+.an-kpi { display: flex; flex-direction: column; gap: 6px; }
+.an-l { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.an-kpi b { font: 700 28px var(--font-display); }
+.an-x { font-size: .8rem; color: var(--muted); }
+.an-x.up { color: var(--pos); } .an-x.down { color: var(--neg); }
+.an-card h3 { margin: 0 0 10px; font: 700 16px var(--font-display); }
+.an-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.an-head h3 { margin: 0; }
+.an-head .toggle { min-height: 32px; padding: 2px 10px; font-size: .78rem; }
+.an-bars { display: flex; align-items: stretch; gap: 6px; height: 190px; }
+.an-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.an-bar .col { flex: 1; width: 100%; max-width: 46px; display: flex; align-items: flex-end; border-radius: 8px; background: color-mix(in srgb, var(--champ) 7%, transparent); }
+.an-bar .col i { display: block; width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--accent) 75%, transparent); min-height: 0; }
+.an-bar.cur .col i { background: var(--accent); }
+.an-bar .n { font-size: .78rem; font-weight: 700; min-height: 1.1em; font-variant-numeric: tabular-nums; }
+.an-bar .l { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.an-bar.cur .l { color: var(--accent); font-weight: 700; }
+.an-empty { color: var(--muted); font-size: .88rem; margin: 8px 0 0; }
+.an-lrow { display: grid; grid-template-columns: minmax(80px, 160px) 1fr 52px; align-items: center; gap: 10px; min-height: 34px; }
+.an-lname { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-ltrack { height: 10px; border-radius: 6px; background: color-mix(in srgb, var(--champ) 8%, transparent); overflow: hidden; }
+.an-ltrack i { display: block; height: 100%; border-radius: 6px; }
+.an-lrow b { text-align: right; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.an-list summary { cursor: pointer; font: 700 16px var(--font-display); }
+.an-list ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.an-list li { display: flex; align-items: center; gap: 10px; min-height: 38px; border-top: 1px solid var(--line-2); font-size: .9rem; }
+.an-list li .d { color: var(--muted); width: 74px; flex: none; font-variant-numeric: tabular-nums; }
+.an-list li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-list li .ar { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -769,6 +826,7 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
     <div class="meta">
       <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Verbinden…</span></span>
       <button class="theme" id="btnTheme" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span id="themeLbl">Thema: donker</span></button>
+      <button class="menubtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
     </div>
   </header>
 
@@ -925,10 +983,23 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Taak" id="sheetBody"></div>
 </div>
 <datalist id="plLabels"></datalist>
+<div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
+  <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
+  <button type="button" role="menuitem" id="mnTheme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>Thema</span></button>
+  <hr>
+  <button type="button" role="menuitem" id="mnShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Delen</span></button>
+  <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
+</div>
+<div class="sheet-back an-back" id="analytics" hidden>
+  <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="anTitle">
+    <div class="an-top"><h2 id="anTitle">Analytics</h2><button class="icon" id="anClose" type="button" aria-label="Sluiten">✕</button></div>
+    <div id="anBody"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="msg"></span><button id="btnUndo" type="button" hidden>Ongedaan maken</button></div>
 
 <script>
-let items = [], challenges = [], buys = [], tasks = [], view = "task", busy = false;
+let items = [], challenges = [], buys = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
 const $ = id => document.getElementById(id);
 // Instellingen en bewaarde gegevens op dit toestel. localStorage kan ontbreken (privévenster): dan gewoon niets bewaren.
 const pref = {
@@ -1878,6 +1949,102 @@ $("plModeTasks").onclick = () => setMode("tasks");
 // Het rode lijntje van nu schuift elke minuut mee
 setInterval(() => { const n = document.querySelector(".tl-now"), d = new Date(); if (n) n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; }, 60000);
 
+// ── Menu (rechtsboven) en Analytics ─────────────────────────────────────────────────────────────
+// Het menu bundelt Analytics, Thema, Delen en Uitloggen (zoals het profielmenu van Ellie).
+function closeMenu() { $("appMenu").hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); }
+function openMenu() {
+  const m = $("appMenu"), r = $("btnMenu").getBoundingClientRect();
+  $("mnTheme").lastElementChild.textContent = "Thema: " + THEMES[theme];
+  $("mnShare").lastElementChild.textContent = $("btnShare").querySelector(".lbl")?.textContent || "Delen";
+  m.hidden = false;
+  m.style.top = Math.round(r.bottom + 6) + "px";
+  m.style.left = Math.round(Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth))) + "px";
+  $("btnMenu").setAttribute("aria-expanded", "true");
+  m.querySelector("button")?.focus();
+}
+$("btnMenu").onclick = e => { e.stopPropagation(); $("appMenu").hidden ? openMenu() : closeMenu(); };
+document.addEventListener("click", e => { if (!$("appMenu").hidden && !e.target.closest("#appMenu")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("appMenu").hidden) closeMenu(); else if (!$("analytics").hidden) closeAnalytics(); } });
+$("mnAnalytics").onclick = () => { closeMenu(); openAnalytics(); };
+$("mnTheme").onclick = () => { $("btnTheme").click(); $("mnTheme").lastElementChild.textContent = "Thema: " + THEMES[theme]; };
+$("mnShare").onclick = () => { closeMenu(); $("btnShare").click(); };
+$("mnLogout").onclick = () => { closeMenu(); $("btnLogout").click(); };
+
+// Analytics: afgevinkte taken (ook opgeruimde/gearchiveerde) per periode, met grafiek en verdeling per label.
+let anPeriod = "week", anLabelMode = "pct";
+const doneDay = t => t.doneAt ? dkey(new Date(t.doneAt)) : t.day || null;
+function anRange(p, shift = 0) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  if (p === "week") { const mon = dparse(weekStart(dkey(t))); mon.setDate(mon.getDate() + 7 * shift); const end = new Date(mon); end.setDate(end.getDate() + 6); return [dkey(mon), dkey(end)]; }
+  if (p === "month") { const a = new Date(t.getFullYear(), t.getMonth() + shift, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 0); return [dkey(a), dkey(b)]; }
+  if (p === "year") { const y = t.getFullYear() + shift; return [`${y}-01-01`, `${y}-12-31`]; }
+  const y = t.getFullYear() - 1 + shift; return [`${y}-01-01`, `${y}-12-31`]; // vorig jaar
+}
+const doneIn = ([a, b]) => allTasks.filter(t => t.done && doneDay(t) && doneDay(t) >= a && doneDay(t) <= b);
+function openAnalytics() { $("analytics").hidden = false; document.body.classList.add("sheet-open"); drawAnalytics(); $("anClose").focus(); }
+function closeAnalytics() { $("analytics").hidden = true; document.body.classList.remove("sheet-open"); }
+$("anClose").onclick = closeAnalytics;
+
+function drawAnalytics() {
+  const P = { week: "Deze week", month: "Deze maand", year: "Dit jaar", last: "Vorig jaar" };
+  const range = anRange(anPeriod), prev = anRange(anPeriod, -1), list = doneIn(range), before = doneIn(prev).length;
+  const box = $("anBody");
+  const chips = el("div", "an-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Periode");
+  for (const [k, txt] of Object.entries(P)) { const b = el("button", "toggle" + (k === anPeriod ? " on" : ""), txt); b.type = "button"; b.setAttribute("aria-pressed", k === anPeriod); b.onclick = () => { anPeriod = k; drawAnalytics(); }; chips.append(b); }
+  const sub = el("div", "an-range", `${fmtDay(range[0])} – ${fmtDay(range[1])}`);
+
+  // Kerncijfers
+  const days = Math.max(1, Math.round((Math.min(dparse(range[1]), dparse(today())) - dparse(range[0])) / 864e5) + 1);
+  const perWeek = list.length / Math.max(1, days / 7);
+  const wd = Array(7).fill(0); list.forEach(t => wd[(dparse(doneDay(t)).getDay() + 6) % 7]++);
+  const best = Math.max(...wd), bestDay = best ? WEEKDAYS[(wd.indexOf(best) + 1) % 7] : null;
+  const diff = before ? Math.round((list.length - before) / before * 100) : null;
+  const prevName = { week: "vorige week", month: "vorige maand", year: "vorig jaar", last: "het jaar ervoor" }[anPeriod];
+  const card = (label, value, extra, cls) => { const c = el("div", "an-kpi"); c.append(el("span", "an-l", label), el("b", null, value)); if (extra) c.append(el("span", "an-x " + (cls || ""), extra)); return c; };
+  const kpis = el("div", "an-kpis");
+  kpis.append(card("Taken gedaan", String(list.length), diff === null ? (before === 0 && list.length ? `${prevName}: 0` : `geen gegevens van ${prevName}`) : `${diff >= 0 ? "↑" : "↓"} ${Math.abs(diff)}% t.o.v. ${prevName} (${before})`, diff === null ? "" : diff >= 0 ? "up" : "down"),
+    card("Gemiddeld per week", perWeek.toFixed(1).replace(".", ","), anPeriod === "week" ? "deze week tot nu" : "over de gekozen periode"),
+    card("Meest actieve dag", bestDay ? cap(bestDay) : "–", bestDay ? `${best} taken` : "nog niets afgevinkt"));
+
+  // Grafiek: per dag (week), per week (maand), per maand (jaar)
+  let bars = [];
+  if (anPeriod === "week") bars = Array.from({ length: 7 }, (_, i) => { const k = addDays(range[0], i); return { l: WEEKDAYS[dparse(k).getDay()].slice(0, 2), v: list.filter(t => doneDay(t) === k).length, cur: k === today() }; });
+  else if (anPeriod === "month") { let k = weekStart(range[0]); while (k <= range[1]) { const e = addDays(k, 6); bars.push({ l: fmtShort.format(dparse(k < range[0] ? range[0] : k)), v: list.filter(t => doneDay(t) >= k && doneDay(t) <= e).length, cur: today() >= k && today() <= e }); k = addDays(k, 7); } }
+  else { const y = range[0].slice(0, 4); bars = Array.from({ length: 12 }, (_, m) => { const p = `${y}-${pad(m + 1)}`; return { l: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"][m], v: list.filter(t => doneDay(t).startsWith(p)).length, cur: today().startsWith(p) }; }); }
+  const max = Math.max(1, ...bars.map(b => b.v));
+  const chart = el("section", "an-card"); chart.append(el("h3", null, anPeriod === "week" ? "Gedaan per dag" : anPeriod === "month" ? "Gedaan per week" : "Gedaan per maand"));
+  const bc = el("div", "an-bars"); bc.setAttribute("role", "img"); bc.setAttribute("aria-label", bars.map(b => `${b.l}: ${b.v}`).join(", "));
+  for (const b of bars) { const c = el("div", "an-bar" + (b.cur ? " cur" : "")), f = el("i"); f.style.height = (b.v / max * 100) + "%"; c.append(el("span", "n", b.v || ""), el("div", "col"), el("span", "l", b.l)); c.querySelector(".col").append(f); bc.append(c); }
+  chart.append(bc);
+  if (!list.length) chart.append(el("p", "an-empty", "Nog geen afgevinkte taken in deze periode."));
+
+  // Per label
+  const byLabel = {}; list.forEach(t => { const k = t.label || "Zonder label"; byLabel[k] = (byLabel[k] || 0) + 1; });
+  const rows = Object.entries(byLabel).sort((a, b) => b[1] - a[1]);
+  const lab = el("section", "an-card"), lh = el("div", "an-head"); lh.append(el("h3", null, "Per label"));
+  const tg = el("button", "toggle", anLabelMode === "pct" ? "% van taken" : "aantal taken"); tg.type = "button"; tg.title = "Wissel tussen procent en aantal";
+  tg.onclick = () => { anLabelMode = anLabelMode === "pct" ? "n" : "pct"; drawAnalytics(); }; lh.append(tg); lab.append(lh);
+  if (!rows.length) lab.append(el("p", "an-empty", "Nog geen taken met een label in deze periode. Geef taken een label (Huis, Admin, Samen…) via het taakblad."));
+  for (const [k, n] of rows) {
+    const r = el("div", "an-lrow"), bar = el("div", "an-ltrack"), f = el("i");
+    f.style.width = (n / rows[0][1] * 100) + "%"; f.style.background = k === "Zonder label" ? "var(--muted)" : labelColor(k); bar.append(f);
+    r.append(el("span", "an-lname", k), bar, el("b", null, anLabelMode === "pct" ? Math.round(n / list.length * 100) + "%" : String(n)));
+    lab.append(r);
+  }
+
+  // Lijst van wat je gedaan hebt
+  const det = el("details", "an-card an-list"), sm = el("summary", null, `Afgevinkte taken (${list.length})`); det.append(sm);
+  const ul = el("ul");
+  [...list].sort((a, b) => (doneDay(b) || "").localeCompare(doneDay(a) || "")).slice(0, 300).forEach(t => {
+    const li = el("li"); li.append(el("span", "d", fmtDay(doneDay(t))), el("span", "nm", t.name));
+    if (t.label) { const c = chip("lbl", null, t.label); c.style.setProperty("--lc", labelColor(t.label)); li.append(c); }
+    if (t.archived) li.append(el("span", "ar", "opgeruimd"));
+    ul.append(li);
+  });
+  det.append(ul);
+  box.replaceChildren(chips, sub, kpis, chart, lab, det);
+}
+
 // Laptop: de pijltjes schuiven een week op, Vandaag schuift terug naar vandaag. Telefoon: een dag verder of terug.
 const scroller = () => plMode === "tasks" ? [document.querySelector(".pl-days"), COL_STEP] : [document.querySelector(".tl.week .tl-scroll"), calW];
 function shiftDays(n) {
@@ -1899,9 +2066,12 @@ $("plToday").onclick = () => {
 // bewust, per taak (vegen naar links of Verwijderen in de taak).
 const clearable = t => t.done && !t.startTime;
 $("plClear").onclick = () => {
+  // Opruimen = archiveren: weg uit de planner, maar bewaard voor Analytics (migratie 009)
   const done = tasks.filter(clearable), kept = tasks.filter(t => t.done && t.startTime).length;
-  if (done.length) removeWithUndo(taskCol, done, null, (done.length === 1 ? "1 taak opgeruimd." : `${done.length} taken opgeruimd.`)
-    + (kept ? " Wat in je kalender staat, blijft staan." : ""));
+  if (!done.length) return;
+  done.forEach(t => taskCol.doc(t.id).update({ archived: true }));
+  say((done.length === 1 ? "1 taak opgeruimd" : `${done.length} taken opgeruimd`) + " (bewaard in Analytics)." + (kept ? " Wat in je kalender staat, blijft staan." : ""),
+    () => done.forEach(t => taskCol.doc(t.id).update({ archived: false })));
 };
 
 // ── Taakdetails. Alles wat je aanpast wordt bewaard zodra je het blad sluit (Klaar, ✕, buiten het blad tikken of Escape).
@@ -2421,11 +2591,13 @@ const buyCol = collection("lists_wishlist", r => {
     priority: !!b.priority, bought: !!b.bought, created: b.created || 0 }));
 });
 const taskCol = collection("lists_tasks", r => {
-  tasks = r.map(t => { const link = LINKS[t.link] ? t.link : null;
+  allTasks = r.map(t => { const link = LINKS[t.link] ? t.link : null;
     return { ...t, link, later: !!t.later && !link, done: !!t.done, created: t.created || 0,
       day: typeof t.day === "string" ? t.day.slice(0, 10) : null, startTime: typeof t.startTime === "string" && t.startTime ? t.startTime.slice(0, 5) : null,
       minutes: Number.isInteger(t.minutes) && t.minutes > 0 ? t.minutes : null, subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
-      repeat: REPEATS[t.repeat] && t.repeat ? t.repeat : null, label: t.label || null, notes: t.notes || null }; });
+      repeat: REPEATS[t.repeat] && t.repeat ? t.repeat : null, label: t.label || null, notes: t.notes || null, archived: !!t.archived }; });
+  tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
+  if (!$("analytics").hidden) drawAnalytics();
 });
 const tables = [taskCol, col, chCol, buyCol];
 const loadAll = () => tables.forEach(t => t.load());

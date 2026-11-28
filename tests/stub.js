@@ -5,7 +5,7 @@
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
     lists_challenges: { goal: null, count: 0, done: false, done_at: null, sort_order: null },
     lists_wishlist: { price: null, priority: false, bought: false, bought_at: null, sort_order: null },
-    lists_tasks: { link: null, later: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
+    lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
   try { const saved = sessionStorage.getItem('stub-db'); if (saved) Object.assign(db, JSON.parse(saved)); } catch (e) {}
   const T = (window.__t = { db, writes: [], signOut: [], handlers: {}, delay: 30, fail: false, cfg: null, channels: 0, removed: 0 });

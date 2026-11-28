@@ -45,7 +45,9 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
   - Er bestaat (nog) geen `design.md`; de huisstijl staat in deze HANDOVER (sectie Beslissingen) en in de projectinstructies.
   - **Gsm horizontaal (28/11, eerste versie, deels vervangen door de app-shell):** bij een breed maar laag scherm (`min-width: 721px` en `max-height: 540px`) staat de menubalk als smalle strook links, kolommen zijn zo hoog als hun inhoud (de pagina scrolt), kalenderuren 44 px. Kaarten krimpen nooit meer in elkaar (`flex-shrink: 0`).
   - **Werkrooster (27/11):** vaste cyclus van 10 dagen vanaf 5 januari 2027 tot en met 31 december 2028: 2× OD (07–15), 2× MD (15–23), 2× ND (23–07 de dag erna), 4× vrij. Staat als rekenregel in `index.html` (`ROSTER_START`, `ROSTER_END`, `ROSTER_CYCLE`, `SHIFTS`), niet in de database. Getoond als gestreepte band op de tijdlijn (nacht loopt door tot 07:00 de volgende dag), labeltje in de dagkoppen (OD/MD/ND/Vrij) en op de weekbalk van de gsm. Uitzonderingen (verlof, ruilen) kunnen nog niet; dat vraagt later een kleine tabel.
-  - **Opruimen** wist alleen afgevinkte taken **zonder uur**. Taken met een uur staan in de kalender en blijven altijd staan als geschiedenis (Bjorns wens, 27/11); weghalen kan enkel per taak.
+  - **Menu en Analytics (28/11):** knop ⋮ rechtsboven (`#btnMenu`, `#appMenu`) met Analytics, Thema, Delen, Uitloggen; de losse knoppen Thema/Delen/Uitloggen zijn verborgen (bestaan nog, het menu klikt ze aan). Analytics (`#analytics`, `drawAnalytics()`): periodes deze week/maand/dit jaar/vorig jaar; taken gedaan + vergelijking, gemiddeld per week, meest actieve dag, staafgrafiek, verdeling per label (% of aantal), lijst afgevinkte taken. Telt op `done_at` (of `day`). Bjorn: "vooral leuk", geen prioriteit.
+  - **Opruimen = archiveren (migratie 009, 28/11):** kolom `archived boolean not null default false`. `allTasks` = alle taken (Analytics), `tasks` = zonder gearchiveerde (planner). Opruimen zet `archived = true` (met Ongedaan maken); vegen/Verwijderen wist nog echt. Alles wat vóór 28/11 opgeruimd werd, is weg.
+  - **Opruimen** archiveert alleen afgevinkte taken **zonder uur**. Taken met een uur staan in de kalender en blijven altijd staan als geschiedenis (Bjorns wens, 27/11); weghalen kan enkel per taak.
 - Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).
@@ -152,7 +154,7 @@ B lists/
 - De vier lijsttabellen hebben `id`, `user_id`, `created_at` en `updated_at` (automatisch via trigger `lists_set_updated_at`). De drie deel-tabellen hebben alleen `created_at`.
 - **Beveiliging:** RLS staat overal aan. Thuis, Challenges en Later kopen: alleen je eigen rijen (`user_id = auth.uid()`). Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
 - **Volgorde** in lijsten: getallen (`*_order`), bij verslepen krijgt een item het gemiddelde van zijn buren.
-- **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales, `008` Planner. Alle acht zijn op productie uitgevoerd (zie `LOG.md`).
+- **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales, `008` Planner, `009` archief. Alle negen zijn op productie uitgevoerd (zie `LOG.md`).
 
 ---
 
