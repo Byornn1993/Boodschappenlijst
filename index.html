@@ -707,6 +707,41 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
 }
 
 .tl > .tl-head { flex: none; }
+
+/* ══ 28/11 (2): controle op iPhone-formaten ══ */
+.foot .toggle svg.i, #plClear svg.i { display: none; width: 16px; height: 16px; }
+/* iOS-app op het beginscherm laat soms een strook onder de menubalk: de balk loopt daarom onzichtbaar verder naar onder,
+   en de achtergrond van de pagina onderaan heeft dezelfde kleur als de balk */
+html { background: var(--surface); }
+.tabs::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: var(--surface); pointer-events: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabs::after { top: 0; bottom: 0; left: auto; right: 100%; width: 80px; height: auto; }
+  /* Lijsten horizontaal over de volle breedte; formulieren op één rij */
+  .wrap { max-width: none; }
+  #viewBuy form.add, #viewCh form.add, #viewList form.add, #viewStd form.add { flex-wrap: nowrap; }
+  /* Planner-bovenbalk past altijd: knoppen worden iconen, de datum valt weg als het krap wordt, en in het uiterste geval kan de balk zijwaarts schuiven */
+  .pl-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .pl-bar::-webkit-scrollbar { display: none; }
+  .pl-bar .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pl-bar .foot .toggle, #plClear { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; min-height: 32px; padding: 0 8px; justify-content: center; }
+  .pl-bar .foot .toggle svg.i, #plClear svg.i { display: block; }
+  .pl-mode button { min-width: 34px; padding: 0 8px; justify-content: center; }
+  .pl-mode button svg.i { width: 17px; height: 17px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) { .pl-range { display: none; } }
+
+/* Gsm rechtop, Planner: navigatie en weergave op één rij (Kalender/Taken en Opruimen als icoon) */
+@media (max-width: 720px) {
+  body.plan .pl-bar { flex-wrap: nowrap; }
+  body.plan .pl-tools { width: auto; margin-left: auto; flex-direction: row; justify-content: flex-end; gap: 6px; }
+  body.plan .pl-bar .pl-mode .lbl, body.plan #plClear .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body.plan .pl-mode button { min-width: 40px; padding: 0 10px; justify-content: center; }
+  body.plan #plClear { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; }
+  body.plan #plClear svg.i { display: block; }
+}
+/* Lijsten lopen onderaan zacht uit in plaats van hard afgeknipt tegen de menubalk */
+body.plan .pl-col > .pl-body, body.plan .tl-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+body.plan .pl-col > .pl-body { padding-bottom: 26px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -749,10 +784,10 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
         <span class="pl-range" id="plRange" aria-live="polite"></span>
       </div>
       <div class="pl-tools" id="plTopTools">
-        <button class="toggle" id="plClear" type="button" hidden>Opruimen</button>
+        <button class="toggle" id="plClear" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span> <span id="plClearN"></span></button>
         <div class="pl-mode" role="group" aria-label="Weergave">
-          <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Kalender</button>
-          <button type="button" id="plModeTasks" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Taken</button>
+          <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="lbl">Kalender</span></button>
+          <button type="button" id="plModeTasks" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span class="lbl">Taken</span></button>
         </div>
         <button class="icon pl-panel" id="plSideToggle" type="button" aria-pressed="true" title="Paneel rechts verbergen" aria-label="Paneel rechts tonen of verbergen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button>
       </div>
@@ -865,8 +900,8 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
   </div>
 
   <div class="foot">
-    <button class="toggle" id="btnShare" type="button" aria-expanded="false">Delen</button>
-    <button class="toggle" id="btnLogout" type="button">Uitloggen</button>
+    <button class="toggle" id="btnShare" type="button" aria-expanded="false" aria-label="Delen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span class="lbl">Delen</span></button>
+    <button class="toggle" id="btnLogout" type="button" aria-label="Uitloggen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="lbl">Uitloggen</span></button>
   </div>
   </main>
 </div>
@@ -1569,7 +1604,7 @@ function renderTasks(force) {
   $("cntTask").textContent = groupOf(t0).length || "";
   if (sheet && !tasks.some(t => t.id === sheet.id)) closeSheet();
   const doneN = tasks.filter(clearable).length;
-  $("plClear").hidden = !doneN; $("plClear").textContent = `Opruimen · ${doneN}`;
+  $("plClear").hidden = !doneN; $("plClearN").textContent = `· ${doneN}`; $("plClear").setAttribute("aria-label", `Opruimen: ${doneN} afgevinkte taken wissen`);
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
   const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
@@ -2451,7 +2486,7 @@ function renderShare() {
   const s = share, others = s ? s.members.filter(m => !m.me) : [], inv = s && s.received[0];
   $("inviteBox").hidden = !inv;
   if (inv) $("inviteText").textContent = `${inv.from} wil Boodschappen en Vast met je delen. Thuis, Challenges en Later kopen blijven van jezelf.`;
-  $("btnShare").textContent = others.length ? "Gedeeld" : "Delen";
+  $("btnShare").querySelector(".lbl").textContent = others.length ? "Gedeeld" : "Delen"; $("btnShare").setAttribute("aria-label", others.length ? "Gedeeld" : "Delen");
   const text = $("shareText"); text.textContent = "";
   if (!s) text.textContent = "Delen kan alleen met bereik. Probeer het opnieuw als je verbinding hebt.";
   else if (others.length) {
