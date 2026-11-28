@@ -1,6 +1,6 @@
 {
-  "name": "Boodschappenlijst",
-  "short_name": "Boodschappen",
+  "name": "Grimoire",
+  "short_name": "Grimoire",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",

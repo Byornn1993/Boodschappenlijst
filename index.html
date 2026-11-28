@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Boodschappen">
+<meta name="apple-mobile-web-app-title" content="Grimoire">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<title>Boodschappenlijst</title>
+<title>Grimoire</title>
 <meta name="theme-color" content="#101418">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -961,13 +961,13 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 
   <section id="viewLogin">
     <form class="login" id="loginForm">
-      <p>Log in met je Be Strong-account.</p>
+      <p>Log in met je Athanor-account (vroeger Be Strong).</p>
       <label class="fld" for="inEmail"><span>E-mailadres</span>
         <input id="inEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label class="fld" for="inPassword"><span>Wachtwoord</span>
         <input id="inPassword" name="password" type="password" autocomplete="current-password" required></label>
       <button class="btn" id="btnLogin" type="submit">Inloggen</button>
-      <p>Wachtwoord vergeten? Stel een nieuw in via <a href="https://byornn1993.github.io/Be-strong/">Be Strong</a>.</p>
+      <p>Wachtwoord vergeten? Stel een nieuw in via <a href="https://byornn1993.github.io/Be-strong/">Athanor</a>.</p>
     </form>
   </section>
 
@@ -2712,7 +2712,7 @@ function renderShare() {
     text.append("Je deelt Boodschappen en Vast met ");
     others.forEach((m, i) => { if (i) text.append(" en "); const b = document.createElement("b"); b.textContent = m.email; text.append(b); });
     text.append(". Wat de een toevoegt of afvinkt, ziet de ander meteen. Thuis, Challenges en Later kopen blijven van jezelf.");
-  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Be Strong-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. Thuis, Challenges en Later kopen blijven van jezelf.";
+  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Athanor-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. Thuis, Challenges en Later kopen blijven van jezelf.";
   $("shareForm").hidden = !s || others.length > 0;
   const ul = $("ulShareSent"); ul.textContent = "";
   for (const email of s && !others.length ? s.sent : []) {
