@@ -582,6 +582,131 @@ body.sheet-open .tabs { display: none; }
 .sh-foot .btn { min-height: 44px; }
 .btn.danger { background: transparent; color: var(--neg); border-color: color-mix(in srgb, var(--neg) 45%, transparent); }
 .btn.danger:hover { background: transparent; border-color: var(--neg); }
+
+/* ══ App-shell (28/11): voelt als een echte app ══════════════════════════════════════════════════════
+   De pagina zelf scrolt nooit (geen terugveren, geen pull-to-refresh, geen bedieningspaneel bij het terugvegen).
+   .wrap is precies schermhoog (100dvh): bovenaan de kop, daaronder het middenstuk (#scroller) dat als enige scrolt.
+   In de Planner scrolt zelfs het middenstuk niet: daar scrollen alleen de kolommen en het kalenderraster. */
+:root { padding: 0 !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; }
+.wrap { box-sizing: border-box; height: 100vh; height: 100dvh; overflow: hidden; gap: 12px;
+  padding-top: max(14px, env(safe-area-inset-top, 0px)); padding-bottom: 0; }
+.wrap > header { flex: none; }
+.scroller { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 16px; margin: 0 -6px; padding: 2px 6px var(--tabs-h, 0px);
+  --tabs-h: calc(84px + env(safe-area-inset-bottom, 0px)); scrollbar-width: thin; }
+.scroller > * { flex-shrink: 0; }
+@media (min-width: 721px) { .scroller { --tabs-h: 84px; } .wrap { padding-bottom: 0; } }
+
+/* Planner: alleen kolommen en raster scrollen; de bovenbalk en de dagkoppen blijven altijd staan */
+body.plan .scroller { overflow: hidden; }
+body.plan #viewTask { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.plan #viewTask > .pl-bar, body.plan #viewTask > .pl-week { flex: none; }
+body.plan .pl-board { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+@media (min-width: 721px) {
+  body.plan .pl-board .pl-col.dump, body.plan .pl-board .pl-side { position: static; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  body.plan .pl-days { min-height: 0; max-height: none; height: 100%; align-items: stretch; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
+  body.plan .pl-days > .pl-col { max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  body.plan .pl-board .tl { min-height: 0; }
+  body.plan .pl-board.cal .tl.week { height: 100%; }
+  body.plan .pl-board.cal .tl.week .tl-scroll { height: auto; max-height: none; flex: 1 1 auto; min-height: 0; }
+  body.plan .pl-side .tl { flex: 1 1 auto; min-height: 0; }
+  body.plan .pl-side .tl-scroll, body.plan .pl-board .pl-side .tl-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
+  body.plan .pl-side:has(.tl) { overflow: hidden; }
+}
+/* Gsm rechtop: één dag; die kolom (of de tijdlijn) scrolt, de weekbalk blijft staan */
+@media (max-width: 720px) {
+  body.plan .pl-board { display: flex; flex-direction: column; gap: 10px; }
+  body.plan .pl-board > .pl-col { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+  body.plan .pl-board > .tl { flex: 1 1 auto; min-height: 0; }
+  body.plan .pl-board .tl-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+  body.plan .pl-board > .tl-allday { flex: none; }
+}
+.tl-scroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* Delen en Uitloggen: in de Planner bovenaan bij thema en sync (klein), elders onderaan de lijst */
+.meta .foot { align-self: auto; gap: 6px; }
+.meta .foot .toggle { min-height: 34px; padding: 4px 12px; font-size: .78rem; }
+body.plan #shareBox:not([hidden]) { position: fixed; z-index: 26; top: calc(max(14px, env(safe-area-inset-top, 0px)) + 56px); right: max(16px, env(safe-area-inset-right, 0px));
+  width: min(380px, calc(100vw - 32px)); max-height: 70dvh; overflow-y: auto; box-shadow: 0 18px 48px rgba(0,0,0,.45); }
+
+/* Afspraken leesbaar: titel tot 2 regels, tijd kleiner eronder; korte afspraken alleen de titel */
+.tl-block b { -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; }
+.tl-block.short { justify-content: flex-start; padding-top: 2px; }
+.tl-block.short b { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; }
+
+/* ══ Compacte landscape (gsm horizontaal) ══════════════════════════════════════════════════════════ */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Bovenste 20px blijven vrij voor iOS; links en rechts rekening houden met de notch */
+  .wrap, body.plan .wrap { padding: max(20px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 0 calc(64px + env(safe-area-inset-left, 0px)); gap: 8px; }
+  .scroller { --tabs-h: max(10px, env(safe-area-inset-bottom, 0px)); }
+  /* Zijbalk: smal, alleen iconen (naam blijft voor schermlezers) */
+  .tabs { width: calc(56px + env(safe-area-inset-left, 0px)); top: 0; bottom: 0; left: 0; right: auto; transform: none;
+    grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 56px)); align-content: center; gap: 4px;
+    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: 6px 0 20px rgba(0,0,0,.18);
+    padding: max(20px, env(safe-area-inset-top, 0px)) 4px max(8px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
+  .tabs button { min-height: 0; padding: 0; justify-content: center; border-radius: 12px; }
+  .tabs button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tabs svg.i { width: 22px; height: 22px; }
+  .tabs button[aria-selected="true"] { background: var(--accent-soft); }
+  .tabs button[aria-selected="true"]::before { top: 25%; bottom: 25%; left: -4px; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+  header { min-height: 0; }
+  h1 { font-size: 18px; }
+  .theme { min-height: 32px; padding: 4px 8px; }
+  /* Planner: geen aparte kop; één bovenbalk van max. 48px met alles erin */
+  body.plan .wrap > header { display: none; }
+  body.plan #viewTask { gap: 6px; }
+  .pl-bar { max-height: 48px; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
+  .pl-nav { gap: 4px; flex: none; }
+  .pl-nav .icon, .pl-panel { min-height: 32px; min-width: 32px; padding: 0; }
+  .pl-nav .toggle { min-height: 32px; padding: 2px 10px; font-size: .8rem; }
+  .pl-range { font-size: .82rem; white-space: nowrap; }
+  .pl-tools { gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .pl-tools .meta { flex-wrap: nowrap; gap: 6px; order: -1; }
+  .pl-tools .meta .sync span:last-child, .pl-tools .meta #themeLbl { display: none; }
+  .pl-tools .meta .theme { min-height: 32px; min-width: 32px; padding: 0; justify-content: center; border-radius: 10px; }
+  .pl-tools .meta .foot .toggle { min-height: 30px; padding: 2px 10px; font-size: .74rem; }
+  #plClear { min-height: 32px; padding: 2px 10px; font-size: .78rem; }
+  .pl-mode { padding: 2px; }
+  .pl-mode button { min-height: 28px; padding: 0 8px; font-size: .78rem; }
+  /* Kolommen en raster vullen de hoogte en scrollen zelf (vervangt de oude regel waarbij de pagina scrolde) */
+  body.plan .pl-board .pl-col.dump, body.plan .pl-days > .pl-col { max-height: none; overflow-y: auto; }
+  body.plan .pl-days { overflow-x: auto; overflow-y: hidden; }
+  body.plan .pl-board.cal .tl.week .tl-scroll { height: auto; }
+  .tl.week .tl-day { padding: 6px 2px; font-size: .78rem; }
+  .tl.week .tl-day b { font-size: 14px; }
+  .tl-block { font-size: 11.5px; padding: 2px 6px; }
+  .tl-block small { font-size: 10px; }
+  .tl-gut span { font-size: 10px; }
+  .pl-col { padding: 10px; gap: 8px; }
+  form.pl-add input { height: 36px; }
+  body .toast { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Dagkolommen: kop en "Taak toevoegen" blijven staan, alleen de lijst scrolt */
+.pl-body { display: flex; flex-direction: column; gap: 10px; }
+.pl-body > * { flex-shrink: 0; }
+body.plan .pl-col { overflow: hidden !important; }
+body.plan .pl-col > .pl-head, body.plan .pl-col > form.pl-add { flex: none; }
+body.plan .pl-col > .pl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  margin: 0 -6px; padding: 2px 6px 10px; scrollbar-width: thin; }
+body.plan .pl-side > .pl-col { flex: 1 1 auto; min-height: 0; }
+body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direction: column; }
+
+/* Gsm rechtop, Planner: kop op één rij (titel links, sync-bolletje, thema-icoon, Delen en Uitloggen klein rechts) */
+@media (max-width: 720px) {
+  body.plan header { flex-wrap: nowrap; }
+  body.plan header h1 { font-size: 22px; }
+  body.plan header .meta { flex-wrap: nowrap; gap: 6px; }
+  body.plan header .meta #syncText, body.plan header .meta #themeLbl { display: none; }
+  body.plan header .meta .theme { min-height: 34px; min-width: 34px; padding: 0; justify-content: center; border-radius: 10px; }
+  body.plan header .meta .foot .toggle { padding: 4px 10px; }
+  body.plan .pl-bar { gap: 8px; }
+  body.plan .pl-tools { margin-left: 0; width: 100%; justify-content: space-between; flex-direction: row-reverse; }
+}
+
+.tl > .tl-head { flex: none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -604,6 +729,8 @@ body.sheet-open .tabs { display: none; }
     <button role="tab" id="tabBuy" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="lbl">Later kopen</span> <span class="count" id="cntBuy"></span></button>
   </div>
 
+  <!-- App-shell: kop en menubalk staan vast, alleen dit middenstuk scrolt (de pagina zelf nooit) -->
+  <main class="scroller" id="scroller">
   <div class="invite" id="inviteBox" role="status" hidden>
     <small>Uitnodiging</small>
     <p id="inviteText"></p>
@@ -621,7 +748,7 @@ body.sheet-open .tabs { display: none; }
         <button class="icon" id="plNext" type="button" title="Volgende" aria-label="Volgende"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         <span class="pl-range" id="plRange" aria-live="polite"></span>
       </div>
-      <div class="pl-tools">
+      <div class="pl-tools" id="plTopTools">
         <button class="toggle" id="plClear" type="button" hidden>Opruimen</button>
         <div class="pl-mode" role="group" aria-label="Weergave">
           <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Kalender</button>
@@ -741,6 +868,7 @@ body.sheet-open .tabs { display: none; }
     <button class="toggle" id="btnShare" type="button" aria-expanded="false">Delen</button>
     <button class="toggle" id="btnLogout" type="button">Uitloggen</button>
   </div>
+  </main>
 </div>
 <div class="sheet-back" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Taak" id="sheetBody"></div>
@@ -779,6 +907,25 @@ function errText(e) {
 
 const VIEWS = { task: ["tabTask", "viewTask", "Planner"], list: ["tabList", "viewList", "Boodschappen"], std: ["tabStd", "viewStd", "Vaste items"],
                 ch: ["tabCh", "viewCh", "Challenges"], buy: ["tabBuy", "viewBuy", "Later kopen"] };
+// Dichtstbijzijnde element dat zelf scrolt (anders het middenstuk)
+function scrollParent(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n;
+  }
+  return $("scroller");
+}
+// Gsm horizontaal (laag scherm): de kop verdwijnt in de Planner, thema/sync/Delen/Uitloggen schuiven mee in de bovenbalk.
+const compactLand = matchMedia("(orientation: landscape) and (max-height: 500px)");
+function placeChrome() {
+  const meta = document.querySelector("header .meta, .pl-bar .meta"), foot = document.querySelector(".foot");
+  if (!meta || !foot) return;
+  const plan = view === "task";
+  if (plan && compactLand.matches) $("plTopTools").append(meta); else document.querySelector("header").append(meta);
+  if (plan) meta.append(foot); else $("scroller").append(foot);
+  document.body.classList.toggle("compact", compactLand.matches);
+}
+compactLand.addEventListener?.("change", () => { placeChrome(); if (view === "task") { $("plBoard").dataset.mode = ""; renderTasks(); } });
 function setView(v) {
   if (!VIEWS[v]) v = "task";
   view = v;
@@ -787,8 +934,9 @@ function setView(v) {
   document.body.classList.toggle("wide", v === "ch"); // laptop: breder, voor twee kolommen
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
+  placeChrome();
 }
-for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); scrollTo(0, 0); if (k === "task") renderTasks(); } };
+for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); } };
 // Telefoon: de menubalk verdwijnt zolang je typt
 const typing = e => document.body.classList.toggle("typing", e.type === "focusin" && e.target.matches("input:not([type=checkbox])"));
 document.addEventListener("focusin", typing); document.addEventListener("focusout", typing);
@@ -930,7 +1078,8 @@ function dragStart(e, li, drop) {
   if (sibs.length < 2 || idx < 0) return;
   e.preventDefault();
   const rects = sibs.map(s => s.getBoundingClientRect()), h = rects[idx].height;
-  const y0 = e.clientY, sy0 = scrollY;
+  // Scrollen gebeurt niet meer op de pagina maar in de dichtstbijzijnde scrollende doos (lijst, kolom of het middenstuk)
+  const sp = scrollParent(ul), y0 = e.clientY, sy0 = sp.scrollTop;
   const minDy = rects[0].top - rects[idx].top, maxDy = rects[rects.length - 1].bottom - rects[idx].bottom;
   let to = idx;
   const bar = document.querySelector(".tabs"), barH = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;
@@ -939,7 +1088,7 @@ function dragStart(e, li, drop) {
     if (ev.pointerId !== e.pointerId) return;
     ev.preventDefault();
     // De regel blijft binnen de lijst, maar de vinger bepaalt waar hij landt.
-    const raw = ev.clientY - y0 + scrollY - sy0, dy = Math.min(maxDy, Math.max(minDy, raw));
+    const raw = ev.clientY - y0 + sp.scrollTop - sy0, dy = Math.min(maxDy, Math.max(minDy, raw));
     li.style.transform = `translateY(${dy}px)`;
     const mid = rects[idx].top + h / 2 + raw;
     to = sibs.reduce((n, s, i) => n + (i !== idx && rects[i].top + rects[i].height / 2 < mid ? 1 : 0), 0);
@@ -948,7 +1097,8 @@ function dragStart(e, li, drop) {
       const shift = idx < to && i > idx && i <= to ? -h : to < idx && i >= to && i < idx ? h : 0;
       s.style.transform = shift ? `translateY(${shift}px)` : "";
     });
-    if (ev.clientY < 70) scrollBy(0, -10); else if (ev.clientY > innerHeight - 70 - barH) scrollBy(0, 10);
+    const sr = sp.getBoundingClientRect();
+    if (ev.clientY < sr.top + 50) sp.scrollBy(0, -10); else if (ev.clientY > Math.min(sr.bottom, innerHeight - barH) - 50) sp.scrollBy(0, 10);
   };
   const end = ev => {
     if (ev.pointerId !== e.pointerId) return;
@@ -1195,12 +1345,14 @@ function column(key) {
   f.append(inp);
   f.onsubmit = e => { e.preventDefault(); if (addTask(key, inp.value)) inp.value = ""; };
   const ul = el("ul", "list plan open-list"); ul.append(...open.map(t => card(t, open)));
-  c.append(head, f, ul);
-  if (!all && loaded) c.append(el("div", "pl-hint", isDump ? "Gooi hier alles in wat ooit moet gebeuren. Sleep het later naar een dag."
+  // Kop en invoerveld blijven staan; alleen de taken eronder scrollen (.pl-body)
+  const body = el("div", "pl-body"); body.append(ul);
+  c.append(head, f, body);
+  if (!all && loaded) body.append(el("div", "pl-hint", isDump ? "Gooi hier alles in wat ooit moet gebeuren. Sleep het later naar een dag."
     : key < t0 ? "Niets gedaan op deze dag." : "Niets gepland. Typ hierboven, of sleep iets uit je Brain dump."));
   if (done.length) {
-    c.append(el("div", "pl-done", `Klaar · ${done.length}`));
-    const ud = el("ul", "list plan"); ud.append(...done.map(t => card(t, done))); c.append(ud);
+    body.append(el("div", "pl-done", `Klaar · ${done.length}`));
+    const ud = el("ul", "list plan"); ud.append(...done.map(t => card(t, done))); body.append(ud);
   }
   return c;
 }
@@ -1221,7 +1373,7 @@ function card(t, group) {
   if (t.link && !t.done) {
     const info = linkInfo(t.link), p = el("button", "peek"), b = el("b", null, LINKS[t.link]);
     p.type = "button"; p.append(b, " · " + info); p.setAttribute("aria-label", `Open ${LINKS[t.link]}: ${info}`);
-    p.onclick = e => { e.stopPropagation(); setView(t.link); scrollTo(0, 0); };
+    p.onclick = e => { e.stopPropagation(); setView(t.link); $("scroller").scrollTo(0, 0); };
     body.append(p);
   }
   li.append(cb, body);
@@ -1313,7 +1465,7 @@ function cardDrag(e, li, t) {
       drop = { key: col.dataset.key, idx };
     }
     if (days) { const b = days.getBoundingClientRect(); days.scrollLeft += ev.clientX < b.left + 50 && ev.clientX > b.left ? -16 : ev.clientX > b.right - 50 ? 16 : 0; }
-    if (ev.clientY < 60) scrollBy(0, -12); else if (ev.clientY > innerHeight - 110) scrollBy(0, 12);
+    if (col) { const r = col.getBoundingClientRect(); if (ev.clientY < r.top + 50) col.scrollBy(0, -12); else if (ev.clientY > r.bottom - 50) col.scrollBy(0, 12); }
   };
   const end = ev => {
     if (ev.pointerId !== e.pointerId) return;
@@ -1427,7 +1579,7 @@ function renderTasks(force) {
   // Verborgen (bij het opstarten of op een ander tabblad): niets opbouwen, dat gebeurt zodra de Planner in beeld komt
   if (!board.clientWidth) { board.dataset.mode = ""; return; }
   // Laptop: zoals Ellie het hele scherm gebruiken. Hogere uren, bredere kolommen naargelang de schermbreedte.
-  HPX = narrow.matches ? 52 : innerHeight <= 540 ? 44 : 64; board.style.setProperty("--hpx", HPX + "px"); // gsm horizontaal: kleinere uren
+  HPX = compactLand.matches ? 40 : narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px"); // gsm horizontaal: kleinere uren
   // Brain dump links en het paneel rechts kun je wegschuiven (knoppen links en rechts bovenaan, zoals Ellie)
   const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300;
   const dumpShown = !plHideDump, sideShown = !plHideSide && !matchMedia("(max-width: 1180px)").matches;
@@ -1597,7 +1749,8 @@ function block(it) {
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
   const nm = el("b", null, t.name); b.append(nm);
-  if (it.e - it.s >= 40) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
+  // Tijd alleen tonen als het blok hoog genoeg is voor titel + tijd (hangt af van de uurhoogte van het scherm)
+  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
   else b.classList.add("short"); // kort blok: naam op één regel
   b.title = `${t.name} · ${t.startTime}–${hm(it.e)}`;
   b.tabIndex = 0; b.setAttribute("role", "button");
@@ -2323,7 +2476,7 @@ $("btnShare").onclick = () => {
   const open = $("shareBox").hidden;
   $("shareBox").hidden = !open; $("btnShare").setAttribute("aria-expanded", open);
   leaveArmed = false; renderShare();
-  if (open) { loadShare(); $("shareBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  if (open) { loadShare(); if (view !== "task") $("shareBox").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
 };
 $("shareForm").onsubmit = async e => {
   e.preventDefault();
