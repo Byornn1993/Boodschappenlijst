@@ -1074,8 +1074,19 @@ function setView(v) {
 }
 for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); } };
 // Telefoon: de menubalk verdwijnt zolang je typt
-const typing = e => document.body.classList.toggle("typing", e.type === "focusin" && e.target.matches("input:not([type=checkbox])"));
+// Kijkt naar wat écht de focus heeft: een invoerveld dat na het toevoegen uit de pagina verdwijnt, geeft op iPhone
+// geen "focusout", waardoor de balk anders verborgen bleef.
+function syncTyping() {
+  const a = document.activeElement;
+  const on = !!(a && a.isConnected && a.matches("input:not([type=checkbox]), textarea"));
+  const was = document.body.classList.contains("typing");
+  document.body.classList.toggle("typing", on);
+  if (was && !on) window.scrollTo(0, 0); // iOS laat de pagina soms verschoven staan na het toetsenbord
+}
+const typing = () => setTimeout(syncTyping, 0);
 document.addEventListener("focusin", typing); document.addEventListener("focusout", typing);
+new MutationObserver(() => { if (document.body.classList.contains("typing")) typing(); }).observe(document.body, { childList: true, subtree: true });
+window.visualViewport?.addEventListener("resize", typing);
 setView(pref.get("lists-tab") || "task");
 
 // Thema: per toestel bewaard, standaard donker. Elke tik: automatisch → licht → donker.

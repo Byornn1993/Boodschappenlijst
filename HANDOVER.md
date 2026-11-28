@@ -228,3 +228,4 @@ Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\` e
 Bijnamen die Bjorn gebruikt: "B lists" of "Be list" = deze app, "B strong" = Be Strong, "B finance" = Be finance.
 ## 2026-11-28 — manifest network-first in sw.js (Grimoire-naam bleef hangen bij installeren), CACHE lists-v23
 ## 2026-11-28 — geen inzoomen meer op iPhone bij invoervelden (16px op touch), CACHE lists-v24
+## 2026-11-28 — menubalk bleef weg na toevoegen in kalender (verwijderd invoerveld gaf geen focusout op iOS): syncTyping kijkt naar activeElement, CACHE lists-v25
