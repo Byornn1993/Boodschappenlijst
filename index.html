@@ -758,6 +758,11 @@ form.pl-add input { flex: 1; min-width: 0; }
   font: 600 22px/1 var(--font-body); cursor: pointer; display: none; }
 form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-shown)) .pl-addbtn { display: block; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 @media (pointer: coarse) { .pl-addbtn { display: block; width: 46px; } }
+/* iPhone zoomt in op invoervelden met tekst kleiner dan 16px: op touch altijd minstens 16px. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+  .tl-input { height: 34px; }
+}
 
 /* Menu rechtsboven (zoals Ellie) */
 .menubtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line);
