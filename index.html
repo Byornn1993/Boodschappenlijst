@@ -518,6 +518,34 @@ li.card.pl-lifted { opacity: .3; }
 @media (max-width: 720px) { .pl-panel { display: none; } }
 @media (max-width: 1180px) { #plSideToggle { display: none; } }
 
+/* Kaarten mogen nooit in elkaar geschoven worden als een kolom laag is */
+.pl-col > *, .list.plan > li, .pl-side > * { flex-shrink: 0; }
+
+/* Gsm horizontaal (breed maar laag): de menubalk staat als smalle strook links in plaats van onderaan,
+   en de Planner gebruikt de hoogte van het scherm in plaats van alles in lage kolommen te proppen. */
+@media (min-width: 721px) and (max-height: 540px) {
+  .tabs { top: 0; bottom: 0; left: 0; right: auto; transform: none; width: calc(82px + env(safe-area-inset-left, 0px));
+    grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 64px)); align-content: center; gap: 2px;
+    border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: 6px 0 20px rgba(0,0,0,.18);
+    padding: 6px 4px 6px max(4px, env(safe-area-inset-left, 0px)); }
+  .tabs button { min-height: 0; font-size: 10px; padding: 6px 0 4px; gap: 2px; }
+  .tabs svg.i { width: 20px; height: 20px; }
+  .tabs button[aria-selected="true"]::before { top: 22%; bottom: 22%; left: -4px; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+  .wrap, body.plan .wrap { padding: 10px max(14px, env(safe-area-inset-right, 0px)) 18px calc(96px + env(safe-area-inset-left, 0px)); }
+  body .toast { bottom: 16px; }
+  header { gap: 6px 10px; }
+  h1, body.plan h1 { font-size: 20px; }
+  body.plan #viewTask { gap: 8px; }
+  .pl-nav .icon, .pl-panel { min-height: 36px; min-width: 36px; }
+  .pl-mode button { min-height: 30px; }
+  /* Kolommen zo hoog als hun inhoud; de pagina zelf scrolt */
+  .pl-days, .pl-board .pl-col.dump, .pl-board .pl-side, .pl-days > .pl-col { max-height: none; min-height: 0; overflow-y: visible; }
+  .pl-days { overflow-x: auto; }
+  .pl-col { min-height: 0; }
+  .pl-board.cal .tl.week .tl-scroll { height: calc(100vh - 128px); height: calc(100dvh - 128px); min-height: 220px; }
+  .pl-board .pl-side .tl-scroll { max-height: calc(100dvh - 150px); }
+}
+
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--fg);
@@ -1399,7 +1427,7 @@ function renderTasks(force) {
   // Verborgen (bij het opstarten of op een ander tabblad): niets opbouwen, dat gebeurt zodra de Planner in beeld komt
   if (!board.clientWidth) { board.dataset.mode = ""; return; }
   // Laptop: zoals Ellie het hele scherm gebruiken. Hogere uren, bredere kolommen naargelang de schermbreedte.
-  HPX = narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px");
+  HPX = narrow.matches ? 52 : innerHeight <= 540 ? 44 : 64; board.style.setProperty("--hpx", HPX + "px"); // gsm horizontaal: kleinere uren
   // Brain dump links en het paneel rechts kun je wegschuiven (knoppen links en rechts bovenaan, zoals Ellie)
   const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300;
   const dumpShown = !plHideDump, sideShown = !plHideSide && !matchMedia("(max-width: 1180px)").matches;
