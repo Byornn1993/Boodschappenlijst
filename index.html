@@ -768,6 +768,9 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 .menubtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line);
   background: transparent; color: var(--fg); cursor: pointer; }
 .menubtn:hover, .menubtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.themebtn { border-radius: 12px; background: var(--card); border-color: var(--card-line); }
+/* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
+@media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { padding-right: 48px; } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
 .meta .theme, .meta .foot, #scroller > .foot { display: none !important; }
 .appmenu { position: fixed; z-index: 35; min-width: 210px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
   box-shadow: 0 18px 44px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 2px; }
@@ -907,6 +910,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
       <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Verbinden…</span></span>
       <button class="theme" id="btnTheme" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span id="themeLbl">Thema: donker</span></button>
       <button class="menubtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      <button class="menubtn themebtn" id="btnThemeTgl" type="button" aria-label="Licht thema" title="Licht thema"><svg class="i" id="thIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
     </div>
   </header>
 
@@ -1067,7 +1071,6 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 <datalist id="plLabels"></datalist>
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
-  <button type="button" role="menuitem" id="mnTheme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>Thema</span></button>
   <hr>
   <button type="button" role="menuitem" id="mnShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Delen</span></button>
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
@@ -1182,7 +1185,17 @@ function applyTheme() {
   $("themeLbl").textContent = "Thema: " + THEMES[theme];
   const light = theme === "light" || (theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
   document.querySelector('meta[name="theme-color"]').content = light ? "#FBF6EE" : "#101418";
+  // Themaknop rechtsboven (28/11): zon in donker, maan in licht
+  const t = light ? "Donker thema" : "Licht thema";
+  $("btnThemeTgl").setAttribute("aria-label", t); $("btnThemeTgl").title = t;
+  $("thIcon").innerHTML = light ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
 }
+// Eén tik = licht <-> donker (Bjorns keuze, 28/11)
+$("btnThemeTgl").onclick = () => {
+  const light = theme === "light" || (theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  theme = light ? "dark" : "light"; applyTheme(); pref.set("lists-theme", theme);
+};
 $("btnTheme").onclick = () => {
   theme = NEXT[theme]; applyTheme();
   pref.set("lists-theme", theme);
@@ -2082,7 +2095,6 @@ setInterval(() => { const n = document.querySelector(".tl-now"), d = new Date();
 function closeMenu() { $("appMenu").hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); }
 function openMenu() {
   const m = $("appMenu"), r = $("btnMenu").getBoundingClientRect();
-  $("mnTheme").lastElementChild.textContent = "Thema: " + THEMES[theme];
   $("mnShare").lastElementChild.textContent = $("btnShare").querySelector(".lbl")?.textContent || "Delen";
   m.hidden = false;
   m.style.top = Math.round(r.bottom + 6) + "px";
@@ -2094,7 +2106,6 @@ $("btnMenu").onclick = e => { e.stopPropagation(); $("appMenu").hidden ? openMen
 document.addEventListener("click", e => { if (!$("appMenu").hidden && !e.target.closest("#appMenu")) closeMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("appMenu").hidden) closeMenu(); else if (!$("analytics").hidden) closeAnalytics(); } });
 $("mnAnalytics").onclick = () => { closeMenu(); openAnalytics(); };
-$("mnTheme").onclick = () => { $("btnTheme").click(); $("mnTheme").lastElementChild.textContent = "Thema: " + THEMES[theme]; };
 $("mnShare").onclick = () => { closeMenu(); $("btnShare").click(); };
 $("mnLogout").onclick = () => { closeMenu(); $("btnLogout").click(); };
 
