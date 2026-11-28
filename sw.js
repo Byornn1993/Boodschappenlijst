@@ -2,7 +2,7 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v22";
+const CACHE = "lists-v23";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
 const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", SUPABASE_JS];
 const INDEX = new URL("./", self.registration.scope).href;
@@ -33,6 +33,18 @@ async function page(req) {
   }
 }
 
+// Netwerk eerst (geen browsercache), bij offline de bewaarde versie.
+async function fresh(req) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(req.url, { cache: "no-cache", credentials: "same-origin" });
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    return (await cache.match(req)) || Response.error();
+  }
+}
+
 // Overige bestanden: meteen uit de cache, en op de achtergrond een nieuwe versie ophalen.
 async function asset(req, e) {
   const cache = await caches.open(CACHE);
@@ -47,6 +59,9 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (req.mode === "navigate" && url.href.startsWith(self.registration.scope)) return e.respondWith(page(req));
+  // Manifest (naam + icoon van de app): altijd eerst het netwerk, zodat een naamswijziging meteen zichtbaar is.
+  if (url.href.startsWith(self.registration.scope) && url.pathname.endsWith(".webmanifest"))
+    return e.respondWith(fresh(req));
   const own = url.href.startsWith(self.registration.scope) && !url.pathname.endsWith("/sw.js");
   if (own || req.url === SUPABASE_JS || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com")
     e.respondWith(asset(req, e));
