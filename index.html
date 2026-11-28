@@ -607,7 +607,7 @@ body.plan .pl-board { flex: 1 1 auto; min-height: 0; align-items: stretch; }
 @media (min-width: 721px) {
   body.plan .pl-board .pl-col.dump, body.plan .pl-board .pl-side { position: static; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   body.plan .pl-days { min-height: 0; max-height: none; height: 100%; align-items: stretch; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
-  body.plan .pl-days > .pl-col { max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  body.plan .pl-days > .pl-col { max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
   body.plan .pl-board .tl { min-height: 0; }
   body.plan .pl-board.cal .tl.week { height: 100%; }
   body.plan .pl-board.cal .tl.week .tl-scroll { height: auto; max-height: none; flex: 1 1 auto; min-height: 0; }
@@ -689,7 +689,7 @@ body.plan #shareBox:not([hidden]) { position: fixed; z-index: 26; top: calc(max(
 .pl-body > * { flex-shrink: 0; }
 body.plan .pl-col { overflow: hidden !important; }
 body.plan .pl-col > .pl-head, body.plan .pl-col > form.pl-add { flex: none; }
-body.plan .pl-col > .pl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+body.plan .pl-col > .pl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; overscroll-behavior-x: auto; -webkit-overflow-scrolling: touch;
   margin: 0 -6px; padding: 2px 6px 10px; scrollbar-width: thin; }
 body.plan .pl-side > .pl-col { flex: 1 1 auto; min-height: 0; }
 body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direction: column; }
@@ -821,6 +821,9 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 .pl-days { cursor: grab; scroll-behavior: auto; }
 .pl-days.panning { cursor: grabbing; user-select: none; }
 .pl-days li.card { cursor: pointer; }
+
+/* Zijwaarts vegen (touchpad, vinger, Shift+wiel) boven een takenlijst moet doorgaan naar de dagen ernaast */
+body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x: auto; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1658,7 +1661,8 @@ function panDays(days) {
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   });
   days.addEventListener("wheel", e => {
-    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // al zijwaarts (touchpad of Shift): zoals de browser het doet
+    // Zijwaarts (touchpad, kantelwiel of Shift+wiel): altijd door de dagen, ook boven een takenlijst
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { days.scrollLeft += e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; e.preventDefault(); return; }
     if (!e.target.closest(".pl-head") && e.target.closest(".pl-body")) return; // in een lijst: gewoon omhoog/omlaag
     days.scrollLeft += e.deltaY; e.preventDefault();
   }, { passive: false });
