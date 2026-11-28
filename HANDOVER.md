@@ -193,6 +193,9 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 - **iPhone, toets "Gereed" verstuurt een formulier niet altijd (28/11):** in de Planner staat daarom een +-knop naast elk invoerveld (`.pl-addbtn`, op aanraakschermen altijd zichtbaar). Bij toevoegen eerst het veld leegmaken en dan pas `addTask`, anders zet het hertekenen (dat getypte tekst bewaart) de oude tekst terug.
 - **iPhone, menubalk zweeft (opnieuw gebeurd op 28/11 na de app-shell):** met `body { position: fixed }` en `100dvh` eindigt de beginschermapp boven de onderrand. Op aanraakschermen staan `html`, `body` en `.wrap` daarom op `100lvh` en is body niet fixed. Niet terugzetten naar dvh.
+- **Naam bleef "Grimoire" bij installeren (28/11):** de service worker gaf `manifest.webmanifest` uit de cache. Nu haalt `sw.js` het manifest altijd eerst van het netwerk (`fresh()`). Bij een naams- of icoonwijziging: CACHE verhogen en opnieuw installeren.
+- **iPhone zoomt in op invoervelden < 16px (28/11):** op `(pointer: coarse)` zijn alle `input/textarea/select` minstens 16px; `.tl-input` is daarvoor 34px hoog.
+- **Menubalk bleef weg na toevoegen in de kalender (28/11):** een invoerveld dat uit de pagina verdwijnt geeft op iOS geen `focusout`, waardoor `body.typing` bleef staan. `syncTyping()` kijkt nu naar `document.activeElement` (ook via MutationObserver en visualViewport) en zet de pagina terug op 0. Stand: CACHE `lists-v25`.
 - **iPhone, menubalk zweeft bij korte pagina's:** op het beginscherm zet iOS een vaste balk niet tegen de onderrand als de pagina korter is dan het scherm. Oplossing: `.wrap { min-height: 100lvh }` op aanraakschermen. Niet weghalen.
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.
 - **GitHub Pages bewaart pagina's ±10 minuten:** daarom haalt de service worker de pagina altijd met `cache: "no-cache"` op en herlaadt hij één keer bij een nieuwe versie. Verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
@@ -226,6 +229,3 @@ Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\` e
 | **Be finance** (Bjorn Finance) | `Persoonlijke apps\Be finance` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
 
 Bijnamen die Bjorn gebruikt: "B lists" of "Be list" = deze app, "B strong" = Be Strong, "B finance" = Be finance.
-## 2026-11-28 — manifest network-first in sw.js (Grimoire-naam bleef hangen bij installeren), CACHE lists-v23
-## 2026-11-28 — geen inzoomen meer op iPhone bij invoervelden (16px op touch), CACHE lists-v24
-## 2026-11-28 — menubalk bleef weg na toevoegen in kalender (verwijderd invoerveld gaf geen focusout op iOS): syncTyping kijkt naar activeElement, CACHE lists-v25
