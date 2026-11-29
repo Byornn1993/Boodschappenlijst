@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v29 (29/11, design, Bjorns keuze): glazen menubalk zoals Aurum v66/v67.** Positie ongewijzigd. Gsm rechtop: zwevende balk onderaan (12 px van de randen, radius 30, `backdrop-filter: blur(24px) saturate(170%)`, dunne gouden rand, lichtrand, schaduw); actief icoon goud met gloed + gouden puntje (`::after`); oude gouden streep (`::before`) en de onzichtbare verlenging onder de balk (`.tabs::after`) uit. Tablet rechtop (721–899): zelfde balk, gecentreerd, 540 px. Liggend/laag scherm: zwevende strook links (64 px). Laptop: zwevend glaspaneel links met tekst (236 px, 16 px van de randen, logo erin); Planner: zwevende icoonstrook van 68 px. Tokens `--glass*` + `--glass-gold` (licht/donker). CSS-blok "lists-v29" onderaan de stijl. Getest met `tests/test-server.mjs` (/stub, nepdata) in headless Chromium op 390×844, 844×390 en 1440×900, licht en donker. Nog niet op de iPhone.
+
 **Werkt en staat live:**
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).

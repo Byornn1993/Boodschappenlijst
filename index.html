@@ -898,6 +898,66 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   /* Challenges: Persoonlijk en Sales naast elkaar over de volle breedte */
   .panes { gap: 24px; }
 }
+/* ══ lists-v29 (29/11): glazen menubalk zoals Aurum v66/v67 (glassmorphism, Bjorns keuze) ══════════════════════
+   Positie blijft: gsm rechtop onderaan, liggend een strook links, laptop een zijbalk met tekst (Planner: icoonstrook).
+   Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
+:root { --glass: linear-gradient(180deg, rgba(44,62,80,.58), rgba(16,20,24,.62)); --glass-line: rgba(220,201,166,.16); --glass-hi: rgba(255,255,255,.09);
+  --glass-shadow: 0 18px 40px -12px rgba(0,0,0,.65), 0 4px 14px rgba(0,0,0,.25); --glass-glow: rgba(176,141,87,.24); --glass-gold: #D4B47F; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --glass: linear-gradient(180deg, rgba(255,255,255,.7), rgba(251,246,238,.58)); --glass-line: rgba(176,141,87,.3);
+  --glass-hi: rgba(255,255,255,.95); --glass-shadow: 0 18px 40px -14px rgba(44,62,80,.32), 0 4px 12px rgba(44,62,80,.08); --glass-glow: rgba(176,141,87,.2); --glass-gold: #7E6036; } }
+:root[data-theme="light"] { --glass: linear-gradient(180deg, rgba(255,255,255,.7), rgba(251,246,238,.58)); --glass-line: rgba(176,141,87,.3);
+  --glass-hi: rgba(255,255,255,.95); --glass-shadow: 0 18px 40px -14px rgba(44,62,80,.32), 0 4px 12px rgba(44,62,80,.08); --glass-glow: rgba(176,141,87,.2); --glass-gold: #7E6036; }
+html { background: var(--bg); }
+.tabs::after { display: none; }
+.tabs { border: 1px solid var(--glass-line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow); }
+.tabs button { transition: color .2s, background-color .2s; }
+.tabs button:hover { background: color-mix(in srgb, var(--champ) 9%, transparent); }
+.tabs button[aria-selected="true"] { color: var(--fg); background: radial-gradient(ellipse 72% 78% at 50% 42%, var(--glass-glow), transparent 72%); box-shadow: none; }
+.tabs button[aria-selected="true"] svg.i { color: var(--glass-gold); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.tabs button[aria-selected="true"]::before { display: none; }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+  background: var(--glass-gold); box-shadow: 0 0 6px var(--accent); }
+/* Gsm rechtop: zwevend onderaan */
+.tabs { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding: 5px; border-radius: 30px; }
+.tabs button { min-height: 58px; padding: 7px 0 9px; border-radius: 24px; }
+@media (max-width: 720px) and (min-height: 541px) { .wrap { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); } }
+.scroller { --tabs-h: calc(96px + env(safe-area-inset-bottom, 0px)); }
+body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 721px) {
+  .tabs { left: 50%; right: auto; bottom: 14px; width: min(540px, calc(100% - 32px)); padding: 5px; border-radius: 30px; }
+  .tabs button { min-height: 60px; }
+  .scroller { --tabs-h: 96px; }
+  body .toast { bottom: 100px; }
+}
+/* Gsm liggend (laag scherm): zwevende strook links */
+@media (min-width: 721px) and (max-height: 540px), (orientation: landscape) and (max-height: 500px) {
+  .tabs { top: max(10px, env(safe-area-inset-top, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); right: auto;
+    transform: none; width: 64px; padding: 8px 6px; border-radius: 28px; grid-template-rows: repeat(5, minmax(0, 50px)); gap: 4px; align-content: center; }
+  .tabs button { min-height: 0; padding: 0; justify-content: center; border-radius: 20px; }
+  .tabs button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: radial-gradient(ellipse 72% 78% at 50% 50%, var(--glass-glow), transparent 72%); }
+  .tabs button[aria-selected="true"]::after { left: auto; right: 3px; top: 50%; bottom: auto; margin: -2px 0 0; }
+  .wrap, body.plan .wrap { padding-left: calc(88px + env(safe-area-inset-left, 0px)); }
+  .scroller { --tabs-h: max(10px, env(safe-area-inset-bottom, 0px)); }
+}
+/* Laptop: zwevend glaspaneel links met tekst (Planner: smalle icoonstrook), 16 px van de randen */
+@media (min-width: 900px) and (min-height: 501px) {
+  .tabs { top: 16px; bottom: 16px; left: 16px; width: calc(var(--nav-w) - 4px); padding: 102px 12px 14px; border-radius: 30px; }
+  .tabs button { min-height: 46px; padding: 0 14px; gap: 12px; border-radius: 18px; }
+  .tabs button[aria-selected="true"] { background: linear-gradient(90deg, var(--glass-glow), transparent 85%); box-shadow: inset 0 1px 0 var(--glass-hi); font-weight: 600; }
+  .tabs button[aria-selected="true"]::after { left: auto; right: 14px; top: 50%; bottom: auto; width: 5px; height: 5px; margin: -2.5px 0 0; box-shadow: 0 0 8px var(--accent); }
+  .side-brand { top: 16px; left: 16px; width: calc(var(--nav-w) - 4px); height: 96px; padding: 0 20px; }
+  body.plan .tabs { width: 68px; padding: 88px 8px 14px; }
+  body.plan .tabs button { min-height: 50px; padding: 0; border-radius: 20px; }
+  body.plan .tabs button[aria-selected="true"] { background: radial-gradient(ellipse 72% 78% at 50% 50%, var(--glass-glow), transparent 72%); box-shadow: none; }
+  body.plan .tabs button[aria-selected="true"]::after { right: 3px; width: 4px; height: 4px; margin-top: -2px; }
+  body.plan .side-brand { width: 68px; height: 84px; padding: 0; }
+  .wrap, body.wide .wrap, body.plan .wrap { margin-left: calc(var(--nav-w) + 16px); }
+  body.plan .wrap { margin-left: calc(68px + 28px); }
+  body .toast { left: calc(50% + (var(--nav-w) + 16px) / 2); }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
