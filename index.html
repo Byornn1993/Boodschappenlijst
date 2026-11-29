@@ -958,6 +958,25 @@ body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   body.plan .wrap { margin-left: calc(68px + 28px); }
   body .toast { left: calc(50% + (var(--nav-w) + 16px) / 2); }
 }
+/* ══ lists-v30 (29/11): schuivende pagina's (zie slideView), zoals Aurum v68 ══ */
+.wrap { view-transition-name: page; }
+.tabs { view-transition-name: nav; }
+.side-brand { view-transition-name: brand; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* De inhoud schuift; de menubalk en het logo springen meteen naar hun nieuwe vorm (Planner ↔ lijst wisselt de breedte op de laptop) */
+::view-transition-group(page) { animation: none; overflow: hidden; }
+::view-transition-group(nav), ::view-transition-group(brand), ::view-transition-new(nav), ::view-transition-new(brand) { animation: none; }
+::view-transition-old(nav), ::view-transition-old(brand) { display: none; }
+::view-transition-old(page), ::view-transition-new(page) { height: 100%; object-fit: none; object-position: top; animation-duration: .34s;
+  animation-timing-function: cubic-bezier(.22,.8,.24,1); animation-fill-mode: both; }
+::view-transition-old(page) { animation-name: pgOutL; }
+::view-transition-new(page) { animation-name: pgInR; }
+html[data-slide="prev"]::view-transition-old(page) { animation-name: pgOutR; }
+html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
+@keyframes pgInR { from { transform: translateX(100%); } }
+@keyframes pgInL { from { transform: translateX(-100%); } }
+@keyframes pgOutL { to { transform: translateX(-100%); } }
+@keyframes pgOutR { to { transform: translateX(100%); } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1204,7 +1223,18 @@ function setView(v) {
   placeChrome();
   if (typeof setSub === "function") setSub();
 }
-for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); } };
+// lists-v30 (29/11): pagina's schuiven opzij bij het wisselen van lijst, zoals Aurum v68. Richting volgt de menubalk:
+// naar een icoon rechts (of lager op de laptop) = nieuwe pagina van rechts. Alleen de inhoud schuift, de menubalk blijft staan.
+// View Transitions-API (Safari 18+, Chrome); zonder die API of met 'beperk beweging' wisselt de pagina zoals vroeger.
+const VIEW_ORDER = Object.keys(VIEWS);
+function slideView(k) {
+  const go = () => { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !document.startViewTransition) { go(); return; }
+  document.documentElement.dataset.slide = VIEW_ORDER.indexOf(k) < VIEW_ORDER.indexOf(view) ? "prev" : "next";
+  document.startViewTransition(go).finished.finally(() => { delete document.documentElement.dataset.slide; });
+}
+for (const [k, [tab]] of Object.entries(VIEWS)) $(tab).onclick = () => { if (view !== k) slideView(k); };
 // Telefoon: de menubalk verdwijnt zolang je typt
 // Kijkt naar wat écht de focus heeft: een invoerveld dat na het toevoegen uit de pagina verdwijnt, geeft op iPhone
 // geen "focusout", waardoor de balk anders verborgen bleef.
