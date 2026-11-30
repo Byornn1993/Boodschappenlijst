@@ -1232,12 +1232,12 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 @media (max-width: 720px) { h1 { font-size: 28px; } body.plan header h1 { font-size: 24px; } }
 
 /* ══ lists-v43 (premium stap 2): bevestiging bij afvinken ══ */
-.card-body .name .nm { background: linear-gradient(var(--champ), var(--champ)) no-repeat 0 62% / 0% 1.5px;
+.list li .name .nm, .card-body .name .nm { background: linear-gradient(var(--champ), var(--champ)) no-repeat 0 62% / 0% 1.5px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .55s cubic-bezier(.65,0,.35,1) .1s, color .3s .3s; }
-li.card.done .name { text-decoration: none; }
-li.card.done .name .nm, li.card.just-done .name .nm { background-size: 100% 1.5px; color: var(--muted); }
-li.card.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
-li.card.just-done { transition: opacity .3s ease .3s; opacity: .72; }
+.list li.done .name { text-decoration: none; }
+.list li.done .name .nm, .list li.just-done .name .nm { background-size: 100% 1.5px; color: var(--muted); }
+.list li.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
+.list li.just-done { transition: opacity .3s ease .3s; opacity: .72; }
 @keyframes ckPop { 0% { transform: scale(1); } 35% { transform: scale(.8); } 70% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @keyframes ckRing { from { box-shadow: 0 0 0 0 rgba(176,141,87,.75); } to { box-shadow: 0 0 0 13px rgba(176,141,87,0); } }
 .all-done { position: fixed; z-index: 45; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
@@ -1245,7 +1245,7 @@ li.card.just-done { transition: opacity .3s ease .3s; opacity: .72; }
   background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
   border: 1px solid var(--gl-line); box-shadow: 0 0 40px rgba(176,141,87,.25), 0 18px 50px rgba(0,0,0,.45); animation: allDone 2.2s cubic-bezier(.32,.72,0,1) both; }
 @keyframes allDone { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%); } }
-@media (prefers-reduced-motion: reduce) { .card-body .name .nm { transition: none; } li.card.just-done > .check { animation: none; } .all-done { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .list li .name .nm { transition: none; } .list li.just-done > .check { animation: none; } .all-done { animation: none; } }
 
 /* ══ lists-v44 (premium stap 3): skeletons ══ */
 #loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
@@ -1645,7 +1645,8 @@ function checkbox(id, checked, label, fn) {
   cb.id = id; cb.setAttribute("aria-label", label); cb.onchange = () => fn(cb.checked); return cb;
 }
 function nameLabel(forId, text) {
-  const l = document.createElement("label"); l.className = "name"; l.htmlFor = forId; l.textContent = text; return l;
+  const l = document.createElement("label"); l.className = "name"; l.htmlFor = forId;
+  const t = document.createElement("span"); t.className = "nm"; t.textContent = text; l.append(t); return l; // .nm: streep-animatie
 }
 // ── Vegen met de vinger: naar rechts = afvinken (groen), naar links = weghalen (rood, met "Ongedaan maken").
 // Elke regel krijgt zijn acties via swipe(li, rechts, links); { text, tone: "pos" | "neg", fn }.
@@ -1868,7 +1869,10 @@ function renderShopping(force) {
     if (it.head) { const h = document.createElement("li"); h.className = "aisle"; h.textContent = it.head; ul.append(h); continue; }
     if (editItem && editItem.where === "list" && editItem.id === it.id) { ul.append(itemEditLi(it)); continue; }
     const li = document.createElement("li"); if (it.done) li.className = "done";
-    const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => col.doc(it.id).update({ done: v }));
+    const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? col.doc(it.id).update({ done: false }) : withFlair(li, () => {
+      col.doc(it.id).update({ done: true });
+      if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
+    }));
     li.append(cb, nameLabel(cb.id, it.name));
     if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
     const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
@@ -2115,18 +2119,23 @@ function addTask(key, raw) {
 // van links naar rechts door de naam; pas daarna (± een halve seconde) schuift de taak naar "Klaar".
 // Is daarmee alles van vandaag gedaan, dan verschijnt kort "Alles klaar voor vandaag".
 let animHold = false;
-function doneWithFlair(li, t) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setDone(t, true); allDoneCheck(t); return; }
+// lists-v46: dezelfde bevestiging in alle lijsten (Boodschappen, Challenges, Later kopen): eerst de animatie, dan pas opslaan/verschuiven.
+function withFlair(li, fn) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fn(); return; }
   li.classList.add("just-done"); animHold = true;
-  setTimeout(() => { animHold = false; setDone(t, true); allDoneCheck(t); }, 560);
+  setTimeout(() => { animHold = false; fn(); }, 560);
 }
+function flourish(text) {
+  $("allDone")?.remove();
+  const d = el("div", "all-done", text); d.id = "allDone"; d.setAttribute("role", "status");
+  document.body.append(d); setTimeout(() => d.remove(), 2200);
+}
+function doneWithFlair(li, t) { withFlair(li, () => { setDone(t, true); allDoneCheck(t); }); }
 function allDoneCheck(t) {
   const k = t.later ? null : where(t), t0 = today();
   if (k !== t0 || groupOf(t0).some(x => x.id !== t.id && !x.done)) return;
   if (!tasks.some(x => x.done && where(x) === t0)) return;
-  $("allDone")?.remove();
-  const d = el("div", "all-done", "✦ Alles klaar voor vandaag ✦"); d.id = "allDone"; d.setAttribute("role", "status");
-  document.body.append(d); setTimeout(() => d.remove(), 2200);
+  flourish("✦ Alles klaar voor vandaag ✦");
 }
 function setDone(t, v) {
   const patch = { done: v, doneAt: v ? Date.now() : null };
@@ -2930,7 +2939,7 @@ function chLi(c, group) {
     }
   } else {
     const cb = checkbox("ch-" + c.id, c.done, "Gehaald: " + c.name,
-      v => chCol.doc(c.id).update({ done: v, doneAt: v ? Date.now() : null }));
+      v => !v ? chCol.doc(c.id).update({ done: false, doneAt: null }) : withFlair(li, () => chCol.doc(c.id).update({ done: true, doneAt: Date.now() })));
     li.append(cb, nameLabel(cb.id, c.name));
   }
   if (!c.done) li.append(btn("", "✎", "Challenge aanpassen", () => startEdit(c)));
@@ -3015,7 +3024,7 @@ function buyLi(b, group) {
   if (editBuy && editBuy.id === b.id) return buyEditLi(b);
   const li = document.createElement("li"); if (b.bought) li.className = "done";
   const cb = checkbox("b-" + b.id, b.bought, "Gekocht: " + b.name,
-    v => buyCol.doc(b.id).update({ bought: v, boughtAt: v ? Date.now() : null }));
+    v => !v ? buyCol.doc(b.id).update({ bought: false, boughtAt: null }) : withFlair(li, () => buyCol.doc(b.id).update({ bought: true, boughtAt: Date.now() })));
   // Prijs onder de naam, zodat de naam ook op een smal scherm ruimte houdt naast de knoppen
   const box = document.createElement("div"); box.className = "task";
   box.append(nameLabel(cb.id, b.name));

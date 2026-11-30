@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v46 (30/11, Bjorns vraag "trek dit door de hele app"):** de bevestiging bij afvinken nu ook in Boodschappen, Challenges (Persoonlijk/Sales, met vinkje) en Later kopen: `withFlair(li, fn)` speelt eerst de animatie (vakje veert, gouden ring, streep links→rechts via `.name .nm` in `nameLabel`) en slaat pas na 0,56 s op. Laatste item op de boodschappenlijst afgevinkt → "✦ Alles in je mandje ✦" (`flourish`). Typografie, skeletons en opstartscherm gelden al voor de hele app. Getest (393×852), geen JS-fouten. CACHE `lists-v46`.
+
 **lists-v42 t/m v45 (30/11): premium, stap per stap** (ontwerp goedgekeurd door Bjorn; voorbeeld: `Claude outputs`/chat `ordo-premium-ontwerp.html`).
 - **v42 typografie:** Inter variabel met optische maat (`opsz`), titel 30/700 (gsm 28), kop 20/650, sectiekopjes 11/700 goud in hoofdletters, kaartnaam 15.5/500, klein 12.5; vaste cijferbreedte (tabular-nums) op tijden, aantallen, bedragen, tijdlijn.
 - **v43 bevestiging:** afvinken in de Planner (`doneWithFlair`): vakje veert in met gouden ring (`ckPop`, `ckRing`), streep trekt zich links→rechts door de naam (achtergrondlijn op `.name .nm`, 0,55 s), na 0,56 s pas `setDone` (render wacht via `animHold`). Laatste open taak van vandaag → kort "✦ Alles klaar voor vandaag ✦" (`allDoneCheck`). Respecteert 'beperk beweging'. Alleen Planner-kaarten (lijsten zoals Boodschappen niet).
