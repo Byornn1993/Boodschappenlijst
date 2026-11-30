@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v48 (30/11, Bjorn: "voelt te snel"):** na het afvinken blijft het doorstreepte item 1,15 s staan (`FLAIR_DONE_MS`, was 0,56 s); de laatste 0,22 s vaagt het zacht weg (`.leaving`) en schuift dan naar Klaar. Terug openzetten: 0,6 s (`FLAIR_UNDO_MS`). CACHE `lists-v48`.
+
 **lists-v47 (30/11, Bjorns vraag): ook terug openzetten is geanimeerd.** Een afgevinkt item/taak opnieuw aanvinken (`undoWithFlair`): de streep trekt zich terug van rechts naar links (0,5 s), de tekst wordt weer helder, het vakje veert; pas na 0,56 s wordt opgeslagen en schuift het terug naar de open lijst. Geldt in Planner, Boodschappen, Challenges en Later kopen. Getest: streep 100% → 0% in 0,5 s, daarna echt open. CACHE `lists-v47`.
 
 **lists-v46 (30/11, Bjorns vraag "trek dit door de hele app"):** de bevestiging bij afvinken nu ook in Boodschappen, Challenges (Persoonlijk/Sales, met vinkje) en Later kopen: `withFlair(li, fn)` speelt eerst de animatie (vakje veert, gouden ring, streep links→rechts via `.name .nm` in `nameLabel`) en slaat pas na 0,56 s op. Laatste item op de boodschappenlijst afgevinkt → "✦ Alles in je mandje ✦" (`flourish`). Typografie, skeletons en opstartscherm gelden al voor de hele app. Getest (393×852), geen JS-fouten. CACHE `lists-v46`.
