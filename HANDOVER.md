@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v59 (30/11, Bjorns vraag):** muis over een chipje in Snel toevoegen (en over elke winkelpil) opent meteen het glazen winkelmenuutje (`hoverPop`, 0,14 s), nu met een **vuilbakje** achteraan (`openShopPop(it, anker, trash)`): chipje vast = vast item verwijderen, chipje eerder gekocht = vergeten, pil op de boodschappenlijst = van de lijst halen, pil in Vast = vast item verwijderen; altijd met Ongedaan maken. Klik op het chipje zelf = nog steeds op je lijst (menuutje sluit). Op de gsm: lang indrukken (chipje) of tik (pil), ook met vuilbakje. Slepen sluit het menuutje. Getest 1600×950 met muis, geen JS-fouten. CACHE `lists-v59`.
+
 **lists-v58 (30/11, Bjorns vraag): Snel toevoegen en Vast per winkel.**
 - **Laptop, Boodschappen → Snel toevoegen:** drie vakken **Lidl · Action · Overal** (`quickBoxes()`), elk met eerst de vaste items die nog niet op je lijst staan (volle rand) en dan "eerder gekocht" (stippelrand, max. 18 in totaal), legende bovenaan. Tik = op je lijst. Winkel wijzigen (wordt onthouden in `shop`): chipje **slepen naar een ander vak** (HTML5 drag & drop, alleen muis), **rechtermuisklik** of **lang indrukken** (gsm, 0,48 s) → het glazen winkelmenuutje (`openShopPop`). Bij een winkelfilter alleen dat vak + Overal.
 - **Vast (gsm en laptop):** lijst per winkel met kopjes "Lidl · 2 nog niet op je lijst" / "… alles op je lijst"; binnen een winkel eerst wat nog niet op je lijst staat. Bovenaan "Eerder gekocht, per winkel" in dezelfde drie vakken (onder elkaar op de gsm), altijd alle winkels.

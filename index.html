@@ -1400,6 +1400,13 @@ body.qdrag .qbox { border-style: dashed; }
 @media (pointer: coarse) { .qbox .qchip { min-height: 44px; } .qchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 #stdRecent .qgrid { grid-template-columns: 1fr; }
 @media (min-width: 560px) { #stdRecent .qgrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+/* lists-v59: vuilbakje in het winkelmenuutje */
+.shoppop { align-items: center; }
+.shoppop .sp-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: color-mix(in srgb, var(--glass-gold, var(--accent)) 30%, transparent); }
+.shoppop .sp-trash { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; color: var(--muted); }
+.shoppop .sp-trash:hover, .shoppop .sp-trash:focus-visible { color: var(--neg); background: color-mix(in srgb, var(--neg) 16%, transparent); }
+.shoppop .sp-trash svg.i { width: 17px; height: 17px; }
+.qchip.pop-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
@@ -1984,7 +1991,8 @@ function setShop(it, next) {
   col.doc(it.id).update({ shop: next });
   say(`${it.name}: ${shopName(next)}${shopView && next && next !== shopView ? " (staat nu bij " + next + ")" : ""}.`);
 }
-function openShopPop(it, pill) {
+// trash = { label, fn }: vuilbakje achteraan in het menuutje (lists-v59). Chipje = item wissen, item op je lijst = van de lijst halen, Vast = verwijderen.
+function openShopPop(it, pill, trash) {
   if ($("shopPop")?.dataset.id === it.id) return;
   closeShopPop();
   const pop = el("div", "shoppop"); pop.id = "shopPop"; pop.dataset.id = it.id; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Winkel voor " + it.name);
@@ -1992,6 +2000,13 @@ function openShopPop(it, pill) {
     const b = el("button", shopOf(it) === s ? "on" : "", shopName(s)); b.type = "button"; b.setAttribute("role", "menuitemradio");
     b.setAttribute("aria-checked", shopOf(it) === s); b.onclick = e => { e.stopPropagation(); setShop(it, s); };
     pop.append(b);
+  }
+  if (trash) {
+    pop.append(el("span", "sp-sep"));
+    const t = el("button", "sp-trash"); t.type = "button"; t.title = trash.label; t.setAttribute("aria-label", `${trash.label}: ${it.name}`); t.setAttribute("role", "menuitem");
+    t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["🗑"]}</svg>`;
+    t.onclick = e => { e.stopPropagation(); closeShopPop(); trash.fn(); };
+    pop.append(t);
   }
   pop.onmouseenter = () => clearTimeout(shopPopTimer);
   pop.onmouseleave = () => { shopPopTimer = setTimeout(closeShopPop, 220); };
@@ -2003,18 +2018,21 @@ function openShopPop(it, pill) {
   pop.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px"); pop.style.setProperty("--oy", below ? "0px" : h + "px");
   if (!matchMedia("(hover: hover)").matches) pop.querySelector("button.on, button")?.focus({ preventScroll: true });
 }
-function shopPill(it) {
+// Muis erover (laptop) = menuutje open; muis weg (en niet naar het menuutje) = dicht.
+function hoverPop(b, it, trash) {
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  b.addEventListener("mouseenter", () => { if (chipDrag) return; clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b, trash), 140); });
+  b.addEventListener("mouseleave", () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => { if (!$("shopPop")?.matches(":hover")) closeShopPop(); }, 220); });
+}
+function shopPill(it, trash) {
   const s = shopOf(it), b = btn("shop-pill" + (s ? "" : " none"), "", `Winkel: ${shopName(s)}. Kies een winkel`, e => {
-    e.stopPropagation(); $("shopPop")?.dataset.id === it.id && !matchMedia("(hover: hover)").matches ? closeShopPop() : openShopPop(it, b); });
+    e.stopPropagation(); $("shopPop")?.dataset.id === it.id && !matchMedia("(hover: hover)").matches ? closeShopPop() : openShopPop(it, b, trash); });
   b.replaceChildren(el("span", null, shopName(s)));
   b.setAttribute("aria-haspopup", "menu");
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    b.onmouseenter = () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b), 120); };
-    b.onmouseleave = () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => { if (!$("shopPop")?.matches(":hover")) closeShopPop(); }, 220); };
-  }
+  hoverPop(b, it, trash);
   return b;
 }
-document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill")) closeShopPop(); });
+document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill, .qchip")) closeShopPop(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeShopPop(); });
 document.addEventListener("scroll", closeShopPop, true);
 // ── Snel toevoegen (lists-v56, Bjorns keuze): laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
@@ -2026,16 +2044,18 @@ let chipDrag = null;
 function quickChip(it, kind) {
   const b = el("button", "qchip" + (kind === "recent" ? " recent" : "")); b.type = "button";
   b.setAttribute("aria-label", `Op je lijst: ${it.name}${kind === "recent" ? " (eerder gekocht)" : " (vast)"}`);
-  b.title = "Tik: op je lijst · Slepen of rechtermuisklik: winkel kiezen";
+  b.title = "";
   b.append(el("span", "qp", "+"), el("span", "qn", it.name));
   let longT = null, longDone = false;
-  b.onclick = e => { if (longDone) { longDone = false; e.preventDefault(); return; } addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
-  b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b); };
-  b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b); }, 480); }, { passive: true });
+  b.onclick = e => { if (longDone) { longDone = false; e.preventDefault(); return; } closeShopPop(); addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
+  const trash = { label: kind === "recent" ? "Vergeten" : "Vast item verwijderen", fn: () => removeWithUndo(col, [it], null, kind === "recent" ? `${it.name} vergeten.` : `${it.name} verwijderd.`) };
+  b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b, trash); };
+  b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b, trash); }, 480); }, { passive: true });
+  hoverPop(b, it, trash);
   for (const ev of ["touchend", "touchmove", "touchcancel"]) b.addEventListener(ev, () => clearTimeout(longT), { passive: true });
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     b.draggable = true;
-    b.ondragstart = e => { chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
+    b.ondragstart = e => { closeShopPop(); chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
     b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over").forEach(x => x.classList.remove("over")); };
   }
   return b;
@@ -2063,7 +2083,7 @@ function drawQuick() {
   const vast = items.filter(i => i.standard && !i.onList && inShopView(i)).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
   const recent = recentItems(18), parts = [];
   if (vast.length || recent.length) {
-    const lg = el("div", "qlegend"); lg.append(el("span", "qk", "Vast"), el("span", "qk recent", "Eerder gekocht"), el("small", null, "Slepen of rechtermuisklik = winkel wijzigen"));
+    const lg = el("div", "qlegend"); lg.append(el("span", "qk", "Vast"), el("span", "qk recent", "Eerder gekocht"), el("small", null, "Muis erover = winkel of wissen · slepen = ander vak"));
     parts.push(lg, quickBoxes(vast, recent));
   }
   const fill = el("button", "btn ghost qfill", "Alle vaste items op lijst"); fill.type = "button"; fill.onclick = () => $("btnFill").click();
@@ -2154,7 +2174,7 @@ function renderShopping(force) {
     }));
     li.append(cb, nameLabel(cb.id, it.name));
     if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
-    if (!it.done) li.append(shopPill(it));
+    if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
     const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
     if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
     li.append(btn("", "✕", "Van lijst halen", off));
@@ -2201,7 +2221,7 @@ function renderShopping(force) {
     tg.onclick = () => col.doc(it.id).update(it.onList ? { onList: false, done: false }
       : { onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder") });
     const del = () => removeWithUndo(col, [it], null, `${it.name} verwijderd.`);
-    li.append(name, shopPill(it), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
+    li.append(name, shopPill(it, { label: "Vast item verwijderen", fn: del }), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
     swipe(li, { text: it.onList ? "Van lijst" : "Op lijst", tone: "pos", fn: tg.onclick }, { text: "Verwijderen", tone: "neg", fn: del });
     li.dataset.group = it.grp[1];
     li.append(grip(li, it.grp[0], it, "stdOrder", col));
