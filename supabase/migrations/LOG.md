@@ -16,3 +16,4 @@ Noteer hier de datum nadat een bestand is uitgevoerd in de SQL Editor van het Su
 | `010_agenda.sql` | 2026-11-30 | Claude, via Supabase-connector (taken 27, items 54, challenges 9, wensen 4: voor en na gelijk; nieuwe tabel leeg, RLS aan, 4 policies, in realtime). Edge function `lists-gcal` v1 gedeployd (verify_jwt aan) |
 | (edge function `lists-gcal` v2) | 2026-11-30 | Claude: oplossing geheugen/CPU-limiet bij grote agenda |
 | `011_agenda_verborgen.sql` | 2026-11-30 | Claude, via Supabase-connector (3 agenda's, na: allemaal hidden = leeg) |
+| `012_winkel.sql` | 2026-11-30 | Claude, via Supabase-connector na Bjorns ja (items 56, taken 40, challenges 9, wensen 4: voor en na gelijk, inhoud items gelijk; na: alle 56 shop leeg = Overal) |

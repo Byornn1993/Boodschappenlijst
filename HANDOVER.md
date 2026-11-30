@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\B lists`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 21 november 2026
+- **Stand van dit document:** 30 november 2026
 
 ---
 
@@ -28,6 +28,9 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 ---
 
 ## 2. Huidige status
+
+**lists-v54 (30/11, Bjorns vraag "niet alles is voor de Lidl"): winkel per boodschappen-item.** Migratie `012_winkel.sql` (uitgevoerd 30/11 na Bjorns ja; test `tests/db/migratie-012.mjs`): kolom `shop text` op `lists_items` (leeg = **Overal**, max 40 tekens). Bestaande items bleven op Overal (Bjorns keuze). In de app: `SHOPS = ["Lidl", "Action"]` (nieuwe winkel = alleen daar toevoegen). Balk onder het invoerveld **Alles · Lidl · Action** met aantallen (`#shopBar`, keuze bewaard in `lists-shop`); bij een winkel zie je die winkel + Overal, en een nieuw item krijgt die winkel. Zodra iets een winkel heeft, staan er kopjes per winkel (Lidl, Action, Overal); "Per afdeling" werkt daarbinnen, verslepen binnen dezelfde groep. Op elk open item en in Vast een pil met de winkel: tik = Overal → Lidl → Action → Overal (`cycleShop`). Lege staat in een filter: "Niets nodig in de Action". Getest in Chromium (393×852, nep-database), geen JS-fouten. CACHE `lists-v54`.
+Hapering (Bjorns schermopname 14:12, vóór v53): bij "Opslaan…" (korter dan "Gesynchroniseerd") paste de syncregel naast de titel, waardoor de kop een rij kromp en alles even omhoog sprong. Sinds v53 staat de syncregel altijd op een eigen rij (`header .meta { flex-basis: 100% }`); getest: kophoogte blijft gelijk bij Opslaan…, Offline, Verbinden… en Gesynchroniseerd.
 
 **lists-v53 (30/11, Bjorns keuze B):** wazige kop op de iPhone verholpen. Oorzaak: iOS 26 legt bij `apple-mobile-web-app-status-bar-style` = `black-translucent` een vervaging (Liquid Glass, randeffect) onder de statusbalk die ±30 pt in de pagina loopt; Aurum gebruikt `default` en heeft er geen last van. Op de gsm (≤ 720 px) krijgt `.wrap` nu `padding-top: max(14px, safe-area + min(30px, safe-area))` (in de browser zonder veilige zone blijft het 14 px), en ⋮ (`#btnMenu`) staat absoluut naast het zonnetje (`right: 48px`), sync-regel op een eigen rij. Ook de Planner zakt mee. Getest met nagebootste veilige zone van 62 px op 440×956: Boodschappen, Later kopen, Planner en het menu. Nog bevestigen op de iPhone. (De wijziging in v52 was dus niet de oorzaak; die blijft staan, ze is onschadelijk.)
 

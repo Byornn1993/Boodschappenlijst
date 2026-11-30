@@ -194,6 +194,19 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; user-select:
 .list li.aisle { min-height: 0; padding: 10px 16px 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600;
   color: var(--accent); background: color-mix(in srgb, var(--champ) 5%, transparent); }
 
+/* Winkels (lists-v54): balk met filters, kopje per winkel, pil op elk item */
+.shopbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.shopbar .toggle { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 7px; }
+.shopbar .toggle .n { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 500; }
+.list li.aisle.shop { padding-top: 14px; font-size: 12.5px; letter-spacing: .09em; color: var(--fg); font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); border-left: 3px solid var(--accent); }
+.list li.aisle.shop.overal { border-left-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.icon.shop-pill { width: auto; min-width: 0; padding: 0 10px; min-height: 44px; font: 600 11px var(--font-body); text-transform: uppercase;
+  letter-spacing: .07em; color: var(--accent); white-space: nowrap; }
+.icon.shop-pill span { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; padding: 3px 8px; }
+.icon.shop-pill.none { color: var(--muted); }
+.icon.shop-pill.none span { border-style: dashed; border-color: var(--line); }
+
 /* Vegen: de regel schuift opzij, eronder verschijnt groen (afvinken) of rood (weghalen) */
 .list { position: relative; }
 .list li.swipeable { touch-action: pan-y; }
@@ -1382,6 +1395,7 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
         <button type="submit">Voeg toe</button>
       </form>
       <div class="sugg" id="suggList" aria-label="Eerder gebruikt" hidden></div>
+      <div class="shopbar" id="shopBar" role="group" aria-label="Toon boodschappen voor winkel" hidden></div>
       <div class="section-label done-head" id="lblListOpen" hidden><span>Op je lijst</span><button class="toggle" id="btnAisle" type="button" aria-pressed="false">Per afdeling</button></div>
       <ul class="list" id="ulList"></ul>
       <div class="empty" id="emptyList" hidden><strong>Je boodschappenlijst is leeg</strong>Typ hierboven iets, of zet je vaste items in één keer op de lijst.</div>
@@ -1842,6 +1856,38 @@ const AISLE_CHECK = ["Huishouden", "Drogisterij", "Diepvries", "Dranken", "Ontbi
   "Pasta, rijst en voorraad", "Brood en bakkerij", "Vlees en vis", "Zuivel, kaas en eieren", "Groente en fruit"].map(n => AISLES.findIndex(a => a[0] === n));
 const aisleOf = name => { const n = name.toLocaleLowerCase("nl"); const hit = AISLE_CHECK.find(i => AISLES[i][1].test(n)); return hit ?? AISLES.length - 1; };
 let byAisle = pref.get("lists-aisle") === "1";
+
+// ── Winkels (lists-v54, Bjorns vraag 30/11: niet alles is voor de Lidl). Kolom shop in lists_items (migratie 012).
+// Leeg = "Overal" (in elke winkel te koop). Filter bovenaan: Alles / Lidl / Action; bij een winkel zie je die winkel + Overal.
+// Een tik op de pil van een item wisselt Overal → Lidl → Action → Overal. Nieuwe winkel: alleen aan SHOPS toevoegen.
+const SHOPS = ["Lidl", "Action"];
+const SHOP_ORDER = [...SHOPS, null];
+const shopOf = it => SHOPS.includes(it.shop) ? it.shop : null;
+const shopName = s => s || "Overal";
+let shopView = pref.get("lists-shop") || ""; if (!SHOPS.includes(shopView)) shopView = "";
+const inShopView = it => !shopView || shopOf(it) === shopView || shopOf(it) === null;
+function cycleShop(it) {
+  const next = SHOP_ORDER[(SHOP_ORDER.indexOf(shopOf(it)) + 1) % SHOP_ORDER.length];
+  col.doc(it.id).update({ shop: next });
+  say(`${it.name}: ${shopName(next)}${shopView && next && next !== shopView ? " (staat nu bij " + next + ")" : ""}.`);
+}
+function shopPill(it) {
+  const s = shopOf(it), b = btn("shop-pill" + (s ? "" : " none"), "", `Winkel: ${shopName(s)}. Tik om te wisselen`, () => cycleShop(it));
+  b.replaceChildren(el("span", null, shopName(s))); return b;
+}
+function drawShopBar(onList) {
+  const bar = $("shopBar"), open = onList.filter(i => !i.done);
+  bar.hidden = !onList.length && !shopView;
+  bar.replaceChildren(...["", ...SHOPS].map(s => {
+    const n = s ? open.filter(i => shopOf(i) === s || shopOf(i) === null).length : open.length;
+    const b = el("button", "toggle" + (shopView === s ? " on" : ""));
+    b.type = "button"; b.setAttribute("aria-pressed", shopView === s);
+    b.append(document.createTextNode(s || "Alles")); if (n) b.append(el("span", "n", String(n)));
+    b.onclick = () => { shopView = s; pref.set("lists-shop", s); $("inList").placeholder = s ? `Iets toevoegen voor ${s}` : "Iets toevoegen, bv. bananen"; renderShopping(); };
+    return b;
+  }));
+  $("inList").placeholder = shopView ? `Iets toevoegen voor ${shopView}` : "Iets toevoegen, bv. bananen";
+}
 $("btnAisle").onclick = () => {
   byAisle = !byAisle; pref.set("lists-aisle", byAisle ? "1" : "0");
   renderShopping(); say(byAisle ? "Gesorteerd per afdeling." : "Weer je eigen volgorde.");
@@ -1873,8 +1919,10 @@ function itemEditLi(it) {
 function renderShopping(force) {
   const onList = items.filter(i => i.onList).sort((a, b) => (a.done - b.done) || ord(a, b, "listOrder") || a.name.localeCompare(b.name, "nl"));
   const std = items.filter(i => i.standard).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
-  const openGroup = onList.filter(i => !i.done), doneGroup = onList.filter(i => i.done);
+  const shown = onList.filter(inShopView);
+  const openGroup = shown.filter(i => !i.done), doneGroup = shown.filter(i => i.done);
   const open = onList.filter(i => !i.done).length;
+  drawShopBar(onList);
   $("cntList").textContent = open || "";
   $("cntStd").textContent = std.length || "";
   if (editItem && !(editItem.where === "list" ? openGroup : std).some(i => i.id === editItem.id)) editItem = null;
@@ -1885,16 +1933,23 @@ function renderShopping(force) {
   // Per afdeling: kopjes in de looprichting van de supermarkt; verslepen kan dan binnen een afdeling.
   const ul = $("ulList"), ud = $("ulListDone"); ul.replaceChildren(); ud.replaceChildren();
   const groupOf = new Map(), seq = [];
-  if (byAisle) {
-    const sets = AISLES.map(() => []);
-    for (const it of openGroup) sets[aisleOf(it.name)].push(it);
-    sets.forEach((set, a) => { if (!set.length) return; seq.push({ head: AISLES[a][0], a }); set.forEach(it => { groupOf.set(it.id, [set, "a" + a]); seq.push(it); }); });
-  } else seq.push(...openGroup);
+  // Per winkel een kopje zodra er iets met een winkel op de lijst staat; daarbinnen eventueel per afdeling.
+  const split = openGroup.some(i => shopOf(i));
+  const shopSets = split ? SHOP_ORDER.filter(s => !shopView || s === shopView || s === null).map(s => [s, openGroup.filter(i => shopOf(i) === s)]) : [[undefined, openGroup]];
+  for (const [s, set0] of shopSets) {
+    if (!set0.length) continue;
+    if (s !== undefined) seq.push({ head: shopName(s), shop: s === null ? "overal" : "s" });
+    if (byAisle) {
+      const sets = AISLES.map(() => []);
+      for (const it of set0) sets[aisleOf(it.name)].push(it);
+      sets.forEach((set, a) => { if (!set.length) return; seq.push({ head: AISLES[a][0], a }); set.forEach(it => { groupOf.set(it.id, [set, `${s}|a${a}`]); seq.push(it); }); });
+    } else set0.forEach(it => { groupOf.set(it.id, [set0, `${s}|o`]); seq.push(it); });
+  }
   seq.push(...doneGroup);
   $("lblListOpen").hidden = openGroup.length < 2;
   $("btnAisle").classList.toggle("on", byAisle); $("btnAisle").setAttribute("aria-pressed", byAisle);
   for (const it of seq) {
-    if (it.head) { const h = document.createElement("li"); h.className = "aisle"; h.textContent = it.head; ul.append(h); continue; }
+    if (it.head) { const h = document.createElement("li"); h.className = "aisle" + (it.shop ? " shop" + (it.shop === "overal" ? " overal" : "") : ""); h.textContent = it.head; ul.append(h); continue; }
     if (editItem && editItem.where === "list" && editItem.id === it.id) { ul.append(itemEditLi(it)); continue; }
     const li = document.createElement("li"); if (it.done) li.className = "done";
     const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
@@ -1903,6 +1958,7 @@ function renderShopping(force) {
     }));
     li.append(cb, nameLabel(cb.id, it.name));
     if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
+    if (!it.done) li.append(shopPill(it));
     const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
     if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
     li.append(btn("", "✕", "Van lijst halen", off));
@@ -1913,7 +1969,12 @@ function renderShopping(force) {
     li.append(grip(li, group, it, "listOrder", col));
     (it.done ? ud : ul).append(li);
   }
-  ul.hidden = !openGroup.length; $("emptyList").hidden = !!onList.length || !loaded;
+  ul.hidden = !openGroup.length;
+  const filteredEmpty = loaded && shopView && !openGroup.length && onList.some(i => !i.done);
+  $("emptyList").hidden = (!!onList.length && !filteredEmpty) || !loaded;
+  $("emptyList").replaceChildren(...(filteredEmpty
+    ? [el("strong", null, `Niets nodig in de ${shopView}`), document.createTextNode("Alles wat nog op je lijst staat is voor een andere winkel. Tik op Alles om het te zien.")]
+    : [el("strong", null, "Je boodschappenlijst is leeg"), document.createTextNode("Typ hierboven iets, of zet je vaste items in één keer op de lijst.")]));
   ud.hidden = $("lblListDone").hidden = !doneGroup.length;
   $("lblListDoneText").textContent = `In mandje · ${doneGroup.length}`;
 
@@ -1927,7 +1988,7 @@ function renderShopping(force) {
     tg.onclick = () => col.doc(it.id).update(it.onList ? { onList: false, done: false }
       : { onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder") });
     const del = () => removeWithUndo(col, [it], null, `${it.name} verwijderd.`);
-    li.append(name, tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
+    li.append(name, shopPill(it), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
     swipe(li, { text: it.onList ? "Van lijst" : "Op lijst", tone: "pos", fn: tg.onclick }, { text: "Verwijderen", tone: "neg", fn: del });
     li.dataset.group = "std";
     li.append(grip(li, std, it, "stdOrder", col));
@@ -3104,8 +3165,9 @@ const exists = name => items.find(i => i.name.toLocaleLowerCase("nl") === name.t
 
 function addToList(name) {
   const ex = exists(name), listOrder = nextOrder(items.filter(i => i.onList), "listOrder");
+  if (ex && shopView && shopOf(ex) && shopOf(ex) !== shopView) say(`${ex.name} staat op je lijst bij ${shopOf(ex)}.`);
   return ex ? col.doc(ex.id).update({ onList: true, done: false, ...(ex.onList && !ex.done ? {} : { listOrder }) })
-                    : col.add({ name, standard: false, onList: true, done: false, listOrder, created: Date.now() });
+                    : col.add({ name, standard: false, onList: true, done: false, listOrder, created: Date.now(), ...(shopView ? { shop: shopView } : {}) });
 }
 function addToStd(name) {
   const ex = exists(name), stdOrder = nextOrder(items.filter(i => i.standard), "stdOrder");
