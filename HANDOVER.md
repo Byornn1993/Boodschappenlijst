@@ -29,6 +29,11 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v58 (30/11, Bjorns vraag): Snel toevoegen en Vast per winkel.**
+- **Laptop, Boodschappen → Snel toevoegen:** drie vakken **Lidl · Action · Overal** (`quickBoxes()`), elk met eerst de vaste items die nog niet op je lijst staan (volle rand) en dan "eerder gekocht" (stippelrand, max. 18 in totaal), legende bovenaan. Tik = op je lijst. Winkel wijzigen (wordt onthouden in `shop`): chipje **slepen naar een ander vak** (HTML5 drag & drop, alleen muis), **rechtermuisklik** of **lang indrukken** (gsm, 0,48 s) → het glazen winkelmenuutje (`openShopPop`). Bij een winkelfilter alleen dat vak + Overal.
+- **Vast (gsm en laptop):** lijst per winkel met kopjes "Lidl · 2 nog niet op je lijst" / "… alles op je lijst"; binnen een winkel eerst wat nog niet op je lijst staat. Bovenaan "Eerder gekocht, per winkel" in dezelfde drie vakken (onder elkaar op de gsm), altijd alle winkels.
+- Getest in Chromium (1600×950 muis: slepen Brood → Lidl, Catfood → Action, rechtermuisklik Melk → Lidl; 393×852 touch: lang indrukken Sandwich → Lidl, zonder dat het op de lijst komt). Geen JS-fouten. CACHE `lists-v58`.
+
 **lists-v57 (30/11, Bjorns keuze A uit 4 voorbeelden):** in de Planner staat bij de Brain dump een geanimeerd lampje (goud, 5 stralen) in plaats van "zonder dag" (`ideaBulb()`, CSS-blok "lists-v57"). Stralen pulseren om en om naar buiten (1,6 s), de gloeidraad gloeit mee. Omdat de Planner vaak opnieuw tekent, krijgt elk lampje een negatieve vertraging volgens de klok (`--ib-t`), zodat de animatie doorloopt in plaats van te herstarten. Staat stil bij "beperk beweging"; schermlezer: "Ideeën zonder dag". Getest op 1440×900 en 393×852 (via "Dump"), geen JS-fouten. CACHE `lists-v57`.
 
 **lists-v56 (30/11, Bjorns keuze na voorbeeld): Snel toevoegen + slimme Vast-lijst.**

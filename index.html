@@ -1375,6 +1375,31 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @keyframes ibPulse { 0%, 100% { transform: scale(.82); opacity: .35; } 50% { transform: scale(1.06); opacity: 1; } }
 @keyframes ibGlow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .idea-bulb .ib-rays line, .idea-bulb .ib-fil { animation: none; opacity: 1; transform: none; } }
+/* ══ lists-v58: Snel toevoegen in drie vakken (Lidl, Action, Overal), ook bovenaan Vast ══ */
+.qboxes { display: flex; flex-direction: column; gap: 8px; }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.qbox { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border-radius: 14px; border: 1px solid var(--card-line);
+  border-top: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 4%, transparent); transition: border-color .15s, background .15s; }
+.qbox.overal { border-top-color: color-mix(in srgb, var(--muted) 55%, transparent); background: transparent; }
+.qbox.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+body.qdrag .qbox { border-style: dashed; }
+.qbox-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.qbox-hd b { font: 700 12px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg); }
+.qbox-hd span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qbox .qchips { gap: 6px; }
+.qbox .qchip { min-height: 36px; padding: 0 11px 0 9px; font-size: .86rem; }
+.qchip.recent { border-style: dashed; color: color-mix(in srgb, var(--fg) 82%, var(--muted)); }
+.qchip.dragging { opacity: .4; }
+.qbox .qempty { font-size: .82rem; padding: 4px 2px; }
+.qlegend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.qlegend .qk { display: inline-flex; align-items: center; gap: 6px; }
+.qlegend .qk::before { content: ""; width: 18px; height: 10px; border-radius: 999px; border: 1px solid var(--card-line); }
+.qlegend .qk.recent::before { border-style: dashed; }
+.qlegend small { margin-left: auto; font-size: 11.5px; }
+@media (hover: none) { .qlegend small { display: none; } }
+@media (pointer: coarse) { .qbox .qchip { min-height: 44px; } .qchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+#stdRecent .qgrid { grid-template-columns: 1fr; }
+@media (min-width: 560px) { #stdRecent .qgrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
@@ -1995,24 +2020,52 @@ document.addEventListener("scroll", closeShopPop, true);
 // ── Snel toevoegen (lists-v56, Bjorns keuze): laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
 // Vast = vaste items die nog niet op je lijst staan. Eerder gekocht = andere items die al eens op je lijst stonden, laatst gebruikt eerst.
 // Bij een winkelfilter alleen wat bij die winkel of Overal hoort. Eén tik = op je lijst (met de winkel die het item al heeft).
-const recentItems = n => items.filter(i => !i.standard && !i.onList && inShopView(i)).sort((a, b) => (updAt.get(b.id) || b.created || 0) - (updAt.get(a.id) || a.created || 0)).slice(0, n);
-function quickChip(it) {
-  const b = el("button", "qchip"); b.type = "button"; b.setAttribute("aria-label", `Op je lijst: ${it.name}`);
-  b.append(el("span", "qp", "+"), el("span", "qn", it.name)); if (shopOf(it)) b.append(el("small", null, shopOf(it)));
-  b.onclick = () => { addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
+const recentItems = (n, all) => items.filter(i => !i.standard && !i.onList && (all || inShopView(i))).sort((a, b) => (updAt.get(b.id) || b.created || 0) - (updAt.get(a.id) || a.created || 0)).slice(0, n);
+// Chipje: tik = op je lijst. Winkel wijzigen: slepen naar een ander vak (muis), rechtermuisklik, of lang indrukken (gsm) → glazen winkelmenu.
+let chipDrag = null;
+function quickChip(it, kind) {
+  const b = el("button", "qchip" + (kind === "recent" ? " recent" : "")); b.type = "button";
+  b.setAttribute("aria-label", `Op je lijst: ${it.name}${kind === "recent" ? " (eerder gekocht)" : " (vast)"}`);
+  b.title = "Tik: op je lijst · Slepen of rechtermuisklik: winkel kiezen";
+  b.append(el("span", "qp", "+"), el("span", "qn", it.name));
+  let longT = null, longDone = false;
+  b.onclick = e => { if (longDone) { longDone = false; e.preventDefault(); return; } addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
+  b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b); };
+  b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b); }, 480); }, { passive: true });
+  for (const ev of ["touchend", "touchmove", "touchcancel"]) b.addEventListener(ev, () => clearTimeout(longT), { passive: true });
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    b.draggable = true;
+    b.ondragstart = e => { chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
+    b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over").forEach(x => x.classList.remove("over")); };
+  }
   return b;
 }
-function quickGroup(title, list, more) {
-  const g = el("div", "qgroup"); g.append(el("div", "qtitle", title));
-  const row = el("div", "qchips"); row.append(...list.map(quickChip)); g.append(row);
-  if (more) g.append(more); return g;
+// Drie vakken: Lidl, Action, Overal (bij een winkelfilter alleen die winkel + Overal). Vast eerst (volle rand), dan eerder gekocht (stippelrand).
+function quickBoxes(vast, recent, legend, all) {
+  const wrap = el("div", "qboxes");
+  if (legend) wrap.append(el("div", "qtitle", legend));
+  const grid = el("div", "qgrid");
+  for (const sh of SHOP_ORDER.filter(x => all || !shopView || x === shopView || x === null)) {
+    const v = vast.filter(i => shopOf(i) === sh), r = recent.filter(i => shopOf(i) === sh);
+    const box = el("div", "qbox" + (sh ? "" : " overal")); box.dataset.shop = sh || "";
+    const hd = el("div", "qbox-hd"); hd.append(el("b", null, shopName(sh)), el("span", null, String(v.length + r.length || "")));
+    const chips = el("div", "qchips"); chips.append(...v.map(i => quickChip(i, "vast")), ...r.map(i => quickChip(i, "recent")));
+    box.append(hd, chips.childElementCount ? chips : el("p", "qempty", matchMedia("(hover: hover)").matches ? "Sleep hier een item naartoe" : "Niets voor deze winkel"));
+    box.ondragover = e => { if (!chipDrag) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; box.classList.add("over"); };
+    box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove("over"); };
+    box.ondrop = e => { e.preventDefault(); box.classList.remove("over"); const it = chipDrag; chipDrag = null; if (it) setShop(it, box.dataset.shop || null); };
+    grid.append(box);
+  }
+  wrap.append(grid); return wrap;
 }
 function drawQuick() {
   const box = $("quick"); if (!box) return;
   const vast = items.filter(i => i.standard && !i.onList && inShopView(i)).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
-  const recent = recentItems(10), parts = [];
-  if (vast.length) parts.push(quickGroup(`Vast, nog niet op je lijst · ${vast.length}`, vast));
-  if (recent.length) parts.push(quickGroup("Eerder gekocht", recent));
+  const recent = recentItems(18), parts = [];
+  if (vast.length || recent.length) {
+    const lg = el("div", "qlegend"); lg.append(el("span", "qk", "Vast"), el("span", "qk recent", "Eerder gekocht"), el("small", null, "Slepen of rechtermuisklik = winkel wijzigen"));
+    parts.push(lg, quickBoxes(vast, recent));
+  }
   const fill = el("button", "btn ghost qfill", "Alle vaste items op lijst"); fill.type = "button"; fill.onclick = () => $("btnFill").click();
   if (items.some(i => i.standard && (!i.onList || i.done))) parts.push(fill);
   if (!parts.length) parts.push(el("p", "qempty", items.some(i => i.standard) ? "Al je vaste items staan op je lijst." : "Zet items bij Vast, dan staan ze hier klaar om met één tik toe te voegen."));
@@ -2122,20 +2175,23 @@ function renderShopping(force) {
   $("lblListDoneText").textContent = `In mandje · ${doneGroup.length}`;
 
   const us = $("ulStd"); us.replaceChildren();
-  // Slimme Vast-lijst (lists-v56): eerst wat nog niet op je lijst staat, daarna wat er al op staat. Verslepen binnen elke groep.
-  const stdOff = std.filter(i => !i.onList), stdOn = std.filter(i => i.onList), stdSeq = [];
-  const splitStd = stdOff.length && stdOn.length;
-  if (splitStd) {
-    stdSeq.push({ head: `Nog niet op je lijst · ${stdOff.length}` }, ...stdOff.map(it => (it.grp = [stdOff, "std-off"], it)));
-    stdSeq.push({ head: `Al op je lijst · ${stdOn.length}`, on: true }, ...stdOn.map(it => (it.grp = [stdOn, "std-on"], it)));
-  } else stdSeq.push(...std.map(it => (it.grp = [std, "std"], it)));
-  const rec = $("stdRecent"), recent = recentItems(8);
+  // Slimme Vast-lijst (lists-v58, Bjorns vraag): per winkel (Lidl, Action, Overal); binnen elke winkel eerst wat nog niet
+  // op je lijst staat, daarna wat er al op staat. Verslepen binnen dezelfde winkel. Winkel wisselen via de pil.
+  const stdOff = std.filter(i => !i.onList), stdSeq = [];
+  for (const sh of SHOP_ORDER) {
+    const set = std.filter(i => shopOf(i) === sh).sort((a, b) => (a.onList - b.onList) || ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
+    if (!set.length) continue;
+    const off = set.filter(i => !i.onList).length;
+    stdSeq.push({ head: `${shopName(sh)} · ${off ? off + " nog niet op je lijst" : "alles op je lijst"}`, shop: sh });
+    set.forEach(it => { it.grp = [set, "std-" + shopName(sh)]; stdSeq.push(it); });
+  }
+  const rec = $("stdRecent"), recent = recentItems(12, true);
   rec.hidden = !recent.length && !stdOff.length;
-  rec.replaceChildren(...(rec.hidden ? [] : [quickGroup("Eerder gekocht", recent,
-    stdOff.length ? Object.assign(el("button", "btn ghost qfill", `Alle ${stdOff.length} vaste items op lijst`), { type: "button", onclick: () => $("btnFill").click() }) : null)]));
-  if (!recent.length) rec.querySelector(".qtitle")?.remove();
+  rec.replaceChildren(...(rec.hidden ? [] : [quickBoxes([], recent, "Eerder gekocht, per winkel", true),
+    ...(stdOff.length ? [Object.assign(el("button", "btn ghost qfill", `Alle ${stdOff.length} vaste items op lijst`), { type: "button", onclick: () => $("btnFill").click() })] : [])]));
+  if (!recent.length) rec.querySelector(".qboxes")?.remove();
   for (const it of stdSeq) {
-    if (it.head) { const h = el("li", "aisle std-head" + (it.on ? " on" : ""), it.head); us.append(h); continue; }
+    if (it.head) { const h = el("li", "aisle shop std-head" + (it.shop === null ? " overal" : ""), it.head); us.append(h); continue; }
     if (editItem && editItem.where === "std" && editItem.id === it.id) { us.append(itemEditLi(it)); continue; }
     const li = document.createElement("li");
     const name = document.createElement("span"); name.className = "name"; name.textContent = it.name;
