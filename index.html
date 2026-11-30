@@ -1234,6 +1234,28 @@ li.card.just-done { transition: opacity .3s ease .3s; opacity: .72; }
   border: 1px solid var(--gl-line); box-shadow: 0 0 40px rgba(176,141,87,.25), 0 18px 50px rgba(0,0,0,.45); animation: allDone 2.2s cubic-bezier(.32,.72,0,1) both; }
 @keyframes allDone { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%); } }
 @media (prefers-reduced-motion: reduce) { .card-body .name .nm { transition: none; } li.card.just-done > .check { animation: none; } .all-done { animation: none; } }
+
+/* ══ lists-v44 (premium stap 3): skeletons ══ */
+#loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
+#loading[hidden] { display: none; }
+#loading > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#loading.off > strong { position: static; width: auto; height: auto; clip: auto; text-align: center; color: var(--muted); font-weight: 500; padding: 24px 12px; }
+#loading.off .sk-list { display: none; }
+.sk-list { display: flex; flex-direction: column; gap: 8px; }
+.sk { display: block; border-radius: 8px; background: linear-gradient(90deg, rgba(220,201,166,.06) 0%, rgba(220,201,166,.15) 40%, rgba(220,201,166,.06) 80%);
+  background-size: 300% 100%; animation: skShine 1.4s ease-in-out infinite; }
+.sk-title { width: 42%; height: 26px; border-radius: 9px; } .sk-sub { width: 30%; height: 12px; margin: -2px 0 8px; }
+.sk-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; min-height: 46px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-line); }
+.sk-box { flex: none; width: 22px; height: 22px; border-radius: 7px; }
+.sk-lines { flex: 1; display: flex; flex-direction: column; gap: 9px; }
+.sk-l1 { height: 14px; width: 68%; } .sk-l1.w2 { width: 50%; } .sk-l1.w3 { width: 58%; } .sk-l2 { height: 18px; width: 34%; border-radius: 999px; }
+:root[data-theme="light"] .sk { background-image: linear-gradient(90deg, rgba(44,62,80,.06) 0%, rgba(44,62,80,.13) 40%, rgba(44,62,80,.06) 80%); }
+@keyframes skShine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+body.not-loaded main.scroller > section:not(#viewLogin) { display: none !important; }
+body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,.72,0,1) both; }
+@keyframes skIn { from { opacity: 0; transform: translateY(6px); } }
+@media (min-width: 721px) { #loading { max-width: 760px; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } body.just-loaded main.scroller > section { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1268,7 +1290,9 @@ li.card.just-done { transition: opacity .3s ease .3s; opacity: .72; }
     <div class="actions"><button class="btn" id="btnAccept" type="button">Accepteren</button><button class="btn ghost" id="btnDecline" type="button">Weigeren</button></div>
   </div>
 
-  <div class="empty" id="loading" role="status"><strong id="loadingText">Laden…</strong></div>
+  <!-- lists-v44: skeletons tijdens het laden (vorm van je lijst met een zachte glans) in plaats van "Laden…" -->
+  <div id="loading" role="status"><strong id="loadingText">Laden…</strong>
+    <div class="sk-list" aria-hidden="true"><div class="sk sk-title"></div><div class="sk sk-sub"></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1 w2"></i><i class="sk sk-l2"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1 w3"></i><i class="sk sk-l2"></i></div></div></div></div>
 
   <section id="viewTask">
     <div class="pl-bar">
@@ -1720,7 +1744,9 @@ let loaded = false;
 function render() {
   if (dragging || animHold) { renderLater = true; if (animHold) setTimeout(() => { if (!animHold && renderLater) { renderLater = false; render(); } }, 620); return; }
   const focused = document.activeElement?.dataset?.grip;
-  loaded = tables.every(t => t.ready); $("loading").hidden = loaded;
+  const was = loaded; loaded = tables.every(t => t.ready); $("loading").hidden = loaded;
+  document.body.classList.toggle("not-loaded", !loaded && !!userId); // inlogscherm nooit verbergen
+  if (loaded && !was && userId) { document.body.classList.add("just-loaded"); setTimeout(() => document.body.classList.remove("just-loaded"), 700); }
   renderTasks(); renderShopping(); renderChallenges(); renderBuys();
   if (focused) document.querySelector(`[data-grip="${focused}"]`)?.focus();
 }
@@ -3650,6 +3676,7 @@ function showStatus() {
   $("syncText").textContent = n ? (offline ? `Offline · ${n} ${n === 1 ? "wijziging wacht" : "wijzigingen wachten"}` : "Opslaan…")
     : ok ? "Gesynchroniseerd" : offline ? "Offline" : "Verbinden…";
   $("loadingText").textContent = offline ? "Geen verbinding. Je lijsten verschijnen zodra er bereik is." : "Laden…";
+  $("loading").classList.toggle("off", offline);
 }
 
 function disconnect() {
