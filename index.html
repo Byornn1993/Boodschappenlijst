@@ -1310,12 +1310,12 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 .sp-logo { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 24px; display: grid; place-items: center;
   background: linear-gradient(180deg, #2C3E50, #101418); box-shadow: 0 0 0 1px rgba(220,201,166,.2), 0 20px 50px rgba(0,0,0,.5), 0 0 60px rgba(176,141,87,.18); }
 .sp-logo svg { width: 52px; height: 52px; }
-.sp-logo path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: spDraw .55s .15s cubic-bezier(.65,0,.35,1) both; }
+.sp-logo path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: spDraw .85s .25s cubic-bezier(.65,0,.35,1) both; }
 .sp-txt { position: absolute; left: 0; right: 0; top: calc(50% + 64px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.sp-word { font: 700 34px 'Inter', system-ui, sans-serif; letter-spacing: -.035em; color: #FBF6EE; opacity: 0; animation: spUp .5s .45s cubic-bezier(.32,.72,0,1) both; }
-.sp-tag { font: 500 13px 'Inter', system-ui, sans-serif; color: #CBB994; letter-spacing: .02em; opacity: 0; animation: spUp .5s .6s cubic-bezier(.32,.72,0,1) both; }
-.sp-bar { width: 64px; height: 2px; margin-top: 14px; border-radius: 2px; background: rgba(220,201,166,.15); overflow: hidden; opacity: 0; animation: spFade .3s .85s both; }
-.sp-bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: #B08D57; animation: spSlide 1.1s .9s ease-in-out infinite; }
+.sp-word { font: 700 34px 'Inter', system-ui, sans-serif; letter-spacing: -.035em; color: #FBF6EE; opacity: 0; animation: spUp .7s 1s cubic-bezier(.32,.72,0,1) both; }
+.sp-tag { font: 500 13px 'Inter', system-ui, sans-serif; color: #CBB994; letter-spacing: .02em; opacity: 0; animation: spUp .7s 1.22s cubic-bezier(.32,.72,0,1) both; }
+.sp-bar { width: 64px; height: 2px; margin-top: 14px; border-radius: 2px; background: rgba(220,201,166,.15); overflow: hidden; opacity: 0; animation: spFade .4s 1.5s both; }
+.sp-bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: #B08D57; animation: spSlide 1.4s 1.55s ease-in-out infinite; }
 @keyframes spDraw { 0% { stroke-dashoffset: 60; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes spUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes spFade { to { opacity: 1; } }
@@ -1689,12 +1689,12 @@ body.qdrag .qbox { border-style: dashed; }
 // zodat het wegvagen niet samenvalt met de eerste zware tekenbeurt; alleen doorzichtigheid (geen vergroting).
 function hideSplash() {
   const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1200;
+  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2000; // lists-v62: trager, zodat logo en animatie duidelijk zijn
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     sp.classList.add("out"); setTimeout(() => sp.remove(), 450);
   })), Math.max(0, min - performance.now()));
 }
-setTimeout(hideSplash, 4000); // nooit langer dan 4 s
+setTimeout(hideSplash, 4500); // nooit langer dan ± 4,5 s
 let items = [], challenges = [], buys = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
 const $ = id => document.getElementById(id);
 // Instellingen en bewaarde gegevens op dit toestel. localStorage kan ontbreken (privévenster): dan gewoon niets bewaren.
