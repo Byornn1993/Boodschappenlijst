@@ -1067,6 +1067,9 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .tl-block.rep:hover, .tl-block.rep:focus-visible { opacity: .9; }
 .r-row { border-style: dashed; opacity: .8; }
 .tl-chip.rep { border-style: dashed; opacity: .75; }
+.sh-gnote { display: flex; gap: 8px; align-items: flex-start; font-size: .82rem; line-height: 1.4; color: var(--muted); padding: 8px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--gc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 35%, transparent); }
+.sh-gnote::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--gc); }
 .rep-hint { color: var(--muted); font-size: .78rem; line-height: 1.4; }
 .g-unhide { align-self: flex-start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--accent); font: 600 .78rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .g-err { color: var(--neg) !important; margin: 0; font-size: .85rem; }
@@ -2187,7 +2190,7 @@ function renderTasks(force) {
   if (!force && document.activeElement?.classList.contains("tl-input")) return;
   const t0 = today();
   $("cntTask").textContent = groupOf(t0).length || "";
-  if (sheet && !tasks.some(t => t.id === sheet.id)) closeSheet();
+  if (sheet && sheet.id && !tasks.some(t => t.id === sheet.id)) closeSheet();
   const doneN = tasks.filter(clearable).length;
   $("plClear").hidden = !doneN; $("plClearN").textContent = `· ${doneN}`; $("plClear").setAttribute("aria-label", `Opruimen: ${doneN} afgevinkte taken wissen`);
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
@@ -2608,17 +2611,56 @@ function hideSheet() {
   b.classList.add("closing");
   setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 280);
 }
+// lists-v40: elke wijziging in het taakblad wordt meteen uitgevoerd (de kalender erachter verandert mee).
+// Tekstvelden na een korte pauze in het typen, knoppen en keuzelijsten meteen. Sluiten bewaart wat nog wachtte.
+let sheetTimer = null;
+function sheetSave() {
+  clearTimeout(sheetTimer); sheetTimer = null;
+  const s = sheet; if (!s) return;
+  const d = sheetData(), cur = JSON.stringify(d);
+  if (cur === s.orig) return;
+  const { place, ...patch } = d;
+  if (!s.id && s.gev) { // Google-afspraak: eerste wijziging maakt er een Ordo-taak van en verbergt deze keer in Ordo
+    const ev = s.gev, f = gFeed(ev.feed), id = crypto.randomUUID();
+    if (!patch.name) patch.name = ev.title.trim().slice(0, 200) || "Afspraak";
+    taskCol.add({ ...patch, ...placeFor(place), done: false, doneAt: null, sortOrder: nextOrder(groupOf(place), "sortOrder"), created: Date.now() }, id);
+    if (f && !f.hidden.includes(ev.uid)) feedCol.doc(f.id).update({ hidden: [...f.hidden, ev.uid].slice(-2000) });
+    s.id = id; s.fromGoogle = { id, feed: ev.feed, uid: ev.uid };
+    const n = document.querySelector("#sheet .sh-gnote"); if (n) n.textContent = "Nu een Ordo-taak. In Google is niets veranderd.";
+  } else {
+    const t = tasks.find(x => x.id === s.id); if (!t) return;
+    if (!patch.name) patch.name = t.name;
+    if (place !== where(t)) Object.assign(patch, placeFor(place), { sortOrder: nextOrder(groupOf(place), "sortOrder") });
+    taskCol.doc(t.id).update(patch);
+  }
+  s.orig = cur; s.changed = true; s.lastPlace = place;
+}
+const sheetSoon = () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSave, 400); };
 function closeSheet(save) {
   if (!sheet) return;
-  const s = sheet, t = tasks.find(x => x.id === s.id), d = sheetData();
-  sheet = null; hideSheet();
-  if (!save || !t || JSON.stringify(d) === s.orig) return;
-  const { place, ...patch } = d;
-  if (!patch.name) patch.name = t.name;
-  const from = where(t);
-  if (place !== from) Object.assign(patch, placeFor(place), { sortOrder: nextOrder(groupOf(place), "sortOrder") });
-  taskCol.doc(t.id).update(patch);
-  say(place === from ? "Opgeslagen." : place === "dump" ? "Opgeslagen, staat in je Brain dump." : `Opgeslagen, staat op ${dayLong(place)}.`);
+  if (save) sheetSave(); else clearTimeout(sheetTimer);
+  const s = sheet; sheet = null; hideSheet();
+  if (!s.changed) return;
+  if (s.fromGoogle) {
+    const g = s.fromGoogle;
+    say(`Nu een Ordo-taak. In Google is niets veranderd.`, () => {
+      taskCol.doc(g.id).delete(); const f = gFeed(g.feed); if (f) feedCol.doc(f.id).update({ hidden: f.hidden.filter(k => k !== g.uid) }); say("Teruggezet.");
+    });
+    return;
+  }
+  const place = s.lastPlace;
+  say(place === "dump" ? "Opgeslagen, staat in je Brain dump." : place && place !== today() ? `Opgeslagen, staat op ${dayLong(place)}.` : "Opgeslagen.");
+}
+// Linkerklik op een Google-afspraak: hetzelfde taakblad. Pas je iets aan, dan wordt het een Ordo-taak (Google verandert niet).
+function openGSheet(ev) {
+  if (Date.now() < dragSuppress || Date.now() < swipedUntil) return;
+  closeCtx();
+  const s0 = new Date(ev.start), e0 = new Date(ev.end);
+  sheet = { id: null, gev: ev, name: ev.title, place: ev.allDay ? ev.start : dkey(s0), startTime: ev.allDay ? "" : hm(s0.getHours() * 60 + s0.getMinutes()),
+    minutes: ev.allDay ? null : Math.max(15, Math.min(720, Math.round((e0 - s0) / 60000))), label: "", repeat: "", link: "",
+    notes: ev.location ? `Plaats: ${ev.location}` : "", subtasks: [] };
+  sheet.orig = JSON.stringify(sheetData());
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open");
 }
 $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(true); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) closeSheet(true); });
@@ -2631,7 +2673,7 @@ function drawSheet(focusId) {
 
   const top = el("div", "sh-top"), nm = el("textarea"); nm.id = "sh-name"; nm.rows = 1; nm.maxLength = 200; nm.value = s.name;
   nm.setAttribute("aria-label", "Naam van de taak");
-  nm.oninput = () => s.name = nm.value.replace(/\n/g, " ");
+  nm.oninput = () => { s.name = nm.value.replace(/\n/g, " "); sheetSoon(); };
   nm.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); closeSheet(true); } };
   top.append(nm, btn("", "✕", "Sluiten", () => closeSheet(true)));
 
@@ -2641,12 +2683,12 @@ function drawSheet(focusId) {
     tog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
 
   const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Begintijd");
-  time.onchange = () => { s.startTime = time.value; };
+  time.onchange = time.oninput = () => { if (time.value) { s.startTime = time.value; sheetSoon(); } }; // half getypt uur negeren; leegmaken = knop Geen uur
   const durs = [15, 30, 45, 60, 90, 120].map(m => tog(dur(m), s.minutes === m, () => s.minutes = s.minutes === m ? null : m));
   const timeSec = sec("Tijd en duur", rowOf(time, ...(s.startTime ? [tog("Geen uur", false, () => s.startTime = "")] : [])), rowOf(...durs));
 
   const lab = el("input", "txt"); lab.value = s.label; lab.maxLength = 40; lab.placeholder = "bv. Huis, Admin, Samen";
-  lab.setAttribute("list", "plLabels"); lab.setAttribute("aria-label", "Label"); lab.oninput = () => s.label = lab.value;
+  lab.setAttribute("list", "plLabels"); lab.setAttribute("aria-label", "Label"); lab.oninput = () => { s.label = lab.value; sheetSoon(); };
   const used = [...new Set(tasks.map(x => x.label).filter(Boolean))].slice(0, 8);
   const labSec = sec("Label", lab, ...(used.length ? [rowOf(...used.map(l => tog(l, s.label === l, () => s.label = s.label === l ? "" : l)))] : []));
 
@@ -2655,31 +2697,37 @@ function drawSheet(focusId) {
   rep.onchange = () => { s.repeat = rep.value; drawSheet(); };
   const lnk = el("select"); lnk.setAttribute("aria-label", "Gekoppeld aan een lijst");
   for (const [v, txt] of [["", "Geen lijst"], ...Object.entries(LINKS)]) lnk.add(new Option(txt, v, false, v === s.link));
-  lnk.onchange = () => s.link = lnk.value;
+  lnk.onchange = () => { s.link = lnk.value; sheetSave(); };
 
   const subs = el("ul", "sh-subs");
   s.subtasks.forEach((x, i) => {
     const li = el("li", x.done ? "done" : ""), cb = checkbox("sh-s" + i, x.done, "Subtaak klaar", v => { x.done = v; drawSheet(); });
     const inp = el("input", "txt"); inp.id = "sh-si" + i; inp.value = x.name; inp.maxLength = 200; inp.setAttribute("aria-label", "Subtaak");
-    inp.oninput = () => x.name = inp.value;
+    inp.oninput = () => { x.name = inp.value; sheetSoon(); };
     li.append(cb, inp, btn("", "✕", "Subtaak weghalen", () => { s.subtasks.splice(i, 1); drawSheet(); })); subs.append(li);
   });
   const addSub = el("input", "txt"); addSub.id = "sh-addsub"; addSub.placeholder = "+ Subtaak toevoegen"; addSub.enterKeyHint = "done"; addSub.maxLength = 200;
   addSub.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const v = addSub.value.trim(); if (v && s.subtasks.length < 50) { s.subtasks.push({ id: crypto.randomUUID(), name: v, done: false }); drawSheet("sh-addsub"); } } };
 
   const notes = el("textarea"); notes.value = s.notes; notes.maxLength = 4000; notes.placeholder = "Details, adres, wat je niet mag vergeten…";
-  notes.setAttribute("aria-label", "Notities"); notes.oninput = () => s.notes = notes.value;
+  notes.setAttribute("aria-label", "Notities"); notes.oninput = () => { s.notes = notes.value; sheetSoon(); };
 
   const del = el("button", "btn danger", "Verwijderen"); del.type = "button";
-  del.onclick = () => { const t = tasks.find(x => x.id === s.id); sheet = null; hideSheet();
+  del.onclick = () => {
+    clearTimeout(sheetTimer);
+    if (s.gev && !s.id) { sheet = null; hideSheet(); if (gSeries(s.gev) !== s.gev.uid) gRecur(s.gev); else gHide(s.gev, "one"); return; }
+    const t = tasks.find(x => x.id === s.id); sheet = null; hideSheet();
     if (t) removeWithUndo(taskCol, [t], null, "Taak verwijderd."); };
   const ok = el("button", "btn", "Klaar"); ok.type = "button"; ok.onclick = () => closeSheet(true);
   const foot = el("div", "sh-foot"); foot.append(del, ok);
 
-  box.replaceChildren(top, when, timeSec, labSec, sec("Subtaken", subs, addSub), sec("Notities", notes),
+  const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
+  if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
+  box.replaceChildren(top, ...gNote, when, timeSec, labSec, sec("Subtaken", subs, addSub), sec("Notities", notes),
     sec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     sec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
+  sheetSave(); // knop of keuze veranderd: meteen uitvoeren (doet niets als er niets veranderde)
 }
 
 let editCh = null; // concept van de challenge die je nu aanpast: { id, name, goal, count }
@@ -3395,7 +3443,7 @@ function gBlock(it) {
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, gTime(ev))); else b.classList.add("short");
   b.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
   b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.g = gKey(ev);
-  b.onclick = e => { e.stopPropagation(); if (Date.now() >= dragSuppress) gInfo(ev, e.clientX, e.clientY, b); };
+  b.onclick = e => { e.stopPropagation(); if (Date.now() >= dragSuppress) openGSheet(ev); };
   b.onkeydown = e => { if (e.key === "Enter") { const r = b.getBoundingClientRect(); gInfo(ev, r.left, r.bottom, b); } };
   b.addEventListener("pointerdown", e => gBlockDrag(e, b, ev));
   return b;
@@ -3449,7 +3497,7 @@ function gChip(ev, cls = "g-chip", tag = "button") {
   c.style.setProperty("--gc", f?.color || G_COLORS[0]); c.dataset.g = gKey(ev);
   c.append(el("i"), el("span", null, (ev.allDay ? "" : gTime(ev).slice(0, 5) + " ") + ev.title));
   c.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
-  c.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, c); };
+  c.onclick = e => { e.stopPropagation(); openGSheet(ev); };
   return c;
 }
 // Dagkolom (Taken, paneel rechts, gsm): eerst de afspraken van die dag
