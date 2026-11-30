@@ -29,6 +29,11 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v60 (30/11, Bjorns keuze na voorbeeld + melding opstartscherm):**
+- **Vast op de gsm (≤ 720 px) eenvoudig** (`drawStdPhone`, `#stdPhone`): bovenaan één winkel kiezen (Lidl · Action · Overal, cijfer = nog niet op je lijst; keuze bewaard in `lists-stdshop`); per item **+ Lijst / ✓ Op lijst** en **⋯** → glazen paneel onderaan (`openVSheet`): naam aanpassen, winkel kiezen, Verwijderen (met Ongedaan maken). Daaronder "Eerder gekocht" voor die winkel, en "Alle n vaste items op lijst". Een nieuw vast item krijgt de gekozen winkel. Geen kopjes, vakken of lang indrukken meer op de gsm; verslepen in Vast kan op de gsm niet meer (laptop wel). Laptop-Vast blijft zoals v58.
+- **Opstartscherm hapert:** "Ordo" en "Orde uit chaos." nu in de systeemletter (Inter van Google kwam later binnen en deed de tekst verspringen); vinkje verschijnt met transform/opacity i.p.v. stroke-tekenen (loopt op de grafische kaart terwijl de app opstart); wegvagen alleen doorzichtigheid (geen scale) en pas twee beeldjes nadat de app eronder getekend is; de inschuif-animatie van de lijsten wordt overgeslagen als het opstartscherm er nog over ligt. Niet op een echte iPhone getest.
+- Getest 393×852 touch: winkel kiezen, + Lijst, ⋯ → Action, Verwijderen, opstartscherm verdwijnt; geen JS-fouten. CACHE `lists-v60`.
+
 **lists-v59 (30/11, Bjorns vraag):** muis over een chipje in Snel toevoegen (en over elke winkelpil) opent meteen het glazen winkelmenuutje (`hoverPop`, 0,14 s), nu met een **vuilbakje** achteraan (`openShopPop(it, anker, trash)`): chipje vast = vast item verwijderen, chipje eerder gekocht = vergeten, pil op de boodschappenlijst = van de lijst halen, pil in Vast = vast item verwijderen; altijd met Ongedaan maken. Klik op het chipje zelf = nog steeds op je lijst (menuutje sluit). Op de gsm: lang indrukken (chipje) of tik (pil), ook met vuilbakje. Slepen sluit het menuutje. Getest 1600×950 met muis, geen JS-fouten. CACHE `lists-v59`.
 
 **lists-v58 (30/11, Bjorns vraag): Snel toevoegen en Vast per winkel.**
