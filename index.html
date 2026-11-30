@@ -1005,6 +1005,95 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .card.ctx-on, .tl-block.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
+/* ══ lists-v33 (30/11, Bjorns keuze A): premium glas voor alle panelen en menu's ══
+   Taakblad (gsm: blad van onderen met greepje; laptop en gsm liggend: zwevend paneel rechts), ⋮-menu, Verplaats naar…,
+   Analytics, Delen en de melding onderaan: doorschijnend glas, dunne gouden rand, lichtrand, gouden accenten. */
+:root { --gl-line: color-mix(in srgb, var(--glass-gold, #D4B47F) 34%, transparent); --gl-soft: color-mix(in srgb, var(--fg) 8%, transparent);
+  --gl-tile: color-mix(in srgb, var(--fg) 4%, transparent); --gl-field: color-mix(in srgb, var(--bg) 45%, transparent);
+  --gl-gold: linear-gradient(180deg, #C9A46A, #A88550); --gl-gold-shadow: 0 4px 16px rgba(176,141,87,.38), inset 0 1px 0 rgba(255,255,255,.35); }
+/* Achtergrond achter een paneel: donkerder en licht wazig */
+#sheet, #analytics { background: rgba(8,10,12,.38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ── Taakblad ── */
+.sheet { background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--gl-line); gap: 12px; padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 -20px 60px rgba(0,0,0,.45);
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 40%, transparent) transparent; }
+.sh-top { position: sticky; top: 0; z-index: 2; padding: 30px 20px 14px; margin-bottom: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--gl-line); }
+.sh-top::before { content: "TAAK"; position: absolute; left: 24px; top: 14px; font: 700 10px var(--font-body); letter-spacing: .16em; color: var(--accent); }
+.sh-top textarea { font-size: 22px; background: transparent !important; border-color: transparent !important; padding-left: 4px; }
+.sh-top textarea:focus { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 8px 8px 0 0; }
+.sh-top .icon { width: 38px; height: 38px; min-height: 38px; min-width: 38px; border-radius: 50%; border: 1px solid var(--gl-line);
+  background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); }
+.sh-sec { margin: 0 16px; padding: 14px; border-radius: 18px; gap: 10px; background: var(--gl-tile); border: 1px solid var(--gl-soft);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-hi) 60%, transparent); }
+.sh-sec > span { color: var(--accent); font-size: 10.5px; letter-spacing: .14em; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.sh-sec > span::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gl-line), transparent); }
+.sh-row .toggle { min-height: 36px; padding: 4px 14px; border-color: color-mix(in srgb, var(--fg) 14%, transparent);
+  background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--fg); transition: border-color .18s, background .18s, box-shadow .18s; }
+.sh-row .toggle:hover { border-color: var(--accent); }
+.sh-row .toggle.on { background: var(--gl-gold); color: #101418; border-color: transparent; box-shadow: var(--gl-gold-shadow); }
+.sh-row input[type=date], .sh-row input[type=time], .sh-sec input.txt, .sh-sec select, .sh-sec textarea {
+  background: var(--gl-field); border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); border-radius: 12px; }
+.sh-sec input:focus, .sh-sec select:focus, .sh-sec textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+.sh-subs li input.txt { background: var(--gl-field); border-color: color-mix(in srgb, var(--fg) 8%, transparent); }
+.sh-foot { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 4px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 97%, transparent), color-mix(in srgb, var(--bg) 90%, transparent));
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--gl-line); }
+.sh-foot .btn:not(.danger) { background: var(--gl-gold); color: #101418; border: 0; padding: 0 28px; box-shadow: var(--gl-gold-shadow); }
+.sh-foot .btn.danger { border-color: transparent; background: color-mix(in srgb, var(--neg) 10%, transparent); }
+/* Gsm rechtop: blad met greepje */
+@media (max-width: 720px) {
+  .sheet { border-radius: 28px 28px 0 0; border-bottom: 0; }
+  .sh-top { padding-top: 36px; border-radius: 28px 28px 0 0; }
+  .sh-top::before { top: 22px; }
+  .sh-top::after { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 28%, transparent); }
+}
+/* Laptop: zwevend paneel rechts (keuze A) */
+@media (min-width: 721px) {
+  .sheet { width: 480px; height: calc(100% - 32px); margin: 16px max(16px, env(safe-area-inset-right, 0px)) 16px 16px; border-radius: 26px; padding-bottom: 16px;
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); }
+  .sh-top { border-radius: 26px 26px 0 0; }
+  .sh-foot { bottom: -16px; padding-bottom: 16px; border-radius: 0 0 26px 26px; }
+}
+/* Gsm liggend: zelfde zwevend paneel, compacter */
+@media (min-width: 721px) and (max-height: 500px) {
+  .sheet { width: min(440px, 58vw); height: calc(100% - 16px); margin: 8px max(8px, env(safe-area-inset-right, 0px)) 8px 8px; border-radius: 22px; gap: 8px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .sh-top { padding: 22px 14px 8px; border-radius: 22px 22px 0 0; }
+  .sh-top::before { top: 9px; left: 18px; }
+  .sh-top textarea { font-size: 18px; }
+  .sh-top .icon { width: 34px; height: 34px; min-height: 34px; min-width: 34px; }
+  .sh-sec { margin: 0 10px; padding: 10px 12px; gap: 8px; border-radius: 14px; }
+  .sh-foot { bottom: calc(-1 * max(10px, env(safe-area-inset-bottom, 0px))); padding: 8px 10px max(10px, env(safe-area-inset-bottom, 0px)); border-radius: 0 0 22px 22px; }
+}
+
+/* ── Menu's: ⋮ en Verplaats naar… ── */
+.appmenu { background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--gl-line); border-radius: 20px; padding: 8px; gap: 2px; min-width: 230px;
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px rgba(0,0,0,.5); animation: ctxIn .16s ease-out; transform-origin: var(--ox, 100%) var(--oy, 0); }
+.appmenu button { border-radius: 12px; font-weight: 600; transition: background .15s; }
+.appmenu button:hover, .appmenu button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px var(--gl-line); }
+.appmenu hr { border-top-color: var(--gl-line); margin: 6px 8px; }
+.ctxmenu .ctx-ttl { padding: 8px 12px 2px; font: 700 .95rem var(--font-display); }
+.ctxmenu .ctx-sub { display: flex; align-items: center; gap: 8px; padding: 4px 12px 6px; font-size: .64rem; letter-spacing: .14em; font-weight: 700; }
+.ctxmenu .ctx-sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gl-line), transparent); }
+.ctxmenu button.neg:hover { background: color-mix(in srgb, var(--neg) 12%, transparent); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .appmenu { animation: none; } }
+
+/* ── Analytics: zwevend glaspaneel ── */
+.an-panel { background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); }
+@media (min-width: 721px) { .an-panel { border-radius: 26px; border-color: var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); } }
+.an-top .icon { border-radius: 50%; border: 1px solid var(--gl-line); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+
+/* ── Delen (Planner, zwevend) en de melding onderaan ── */
+body.plan #shareBox:not([hidden]) { background: var(--glass); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--gl-line); border-radius: 22px; box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px rgba(0,0,0,.5); }
+.toast { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--gl-line); border-radius: 18px; box-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 40px rgba(0,0,0,.4); }
+.toast button { border-color: var(--gl-line); border-radius: 999px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
