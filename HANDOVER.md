@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v53 (30/11, Bjorns keuze B):** wazige kop op de iPhone verholpen. Oorzaak: iOS 26 legt bij `apple-mobile-web-app-status-bar-style` = `black-translucent` een vervaging (Liquid Glass, randeffect) onder de statusbalk die ±30 pt in de pagina loopt; Aurum gebruikt `default` en heeft er geen last van. Op de gsm (≤ 720 px) krijgt `.wrap` nu `padding-top: max(14px, safe-area + min(30px, safe-area))` (in de browser zonder veilige zone blijft het 14 px), en ⋮ (`#btnMenu`) staat absoluut naast het zonnetje (`right: 48px`), sync-regel op een eigen rij. Ook de Planner zakt mee. Getest met nagebootste veilige zone van 62 px op 440×956: Boodschappen, Later kopen, Planner en het menu. Nog bevestigen op de iPhone. (De wijziging in v52 was dus niet de oorzaak; die blijft staan, ze is onschadelijk.)
+
 **lists-v52 (30/11):** geen scale()-animaties meer in het thema-icoon (Bjorns screenshot: titel en knop bovenaan wazig op de iPhone; waarschijnlijk tekende Safari de kop op de laagste schaal van de animatie). Stralen krimpen nu via `stroke-dasharray` (8 losse stralen met `pathLength="1"`, getekend van binnen naar buiten), sterretjes groeien via `stroke-width` en draaien; maan blijft wiegen (alleen rotatie). Nog te bevestigen op de iPhone.
 
 **lists-v51 (30/11, Bjorn: "maan niet duidelijk"):** maan wiegt sterker en sneller (−18° tot +14°, 3 s) en deint 1,8 px op en neer; sterretjes ploppen op (schaal 0 → 1,35 → 1 met kwartdraai), om de 0,4 s een ander, cyclus 2 s.
