@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v61 (30/11, Bjorn):** het vinkje op het opstartscherm wordt weer getekend (stroke, zoals v45); de veer-versie uit v60 is weg. Systeemletter en rustiger wegvagen uit v60 blijven. CACHE `lists-v61`.
+
 **lists-v60 (30/11, Bjorns keuze na voorbeeld + melding opstartscherm):**
 - **Vast op de gsm (≤ 720 px) eenvoudig** (`drawStdPhone`, `#stdPhone`): bovenaan één winkel kiezen (Lidl · Action · Overal, cijfer = nog niet op je lijst; keuze bewaard in `lists-stdshop`); per item **+ Lijst / ✓ Op lijst** en **⋯** → glazen paneel onderaan (`openVSheet`): naam aanpassen, winkel kiezen, Verwijderen (met Ongedaan maken). Daaronder "Eerder gekocht" voor die winkel, en "Alle n vaste items op lijst". Een nieuw vast item krijgt de gekozen winkel. Geen kopjes, vakken of lang indrukken meer op de gsm; verslepen in Vast kan op de gsm niet meer (laptop wel). Laptop-Vast blijft zoals v58.
 - **Opstartscherm hapert:** "Ordo" en "Orde uit chaos." nu in de systeemletter (Inter van Google kwam later binnen en deed de tekst verspringen); vinkje verschijnt met transform/opacity i.p.v. stroke-tekenen (loopt op de grafische kaart terwijl de app opstart); wegvagen alleen doorzichtigheid (geen scale) en pas twee beeldjes nadat de app eronder getekend is; de inschuif-animatie van de lijsten wordt overgeslagen als het opstartscherm er nog over ligt. Niet op een echte iPhone getest.

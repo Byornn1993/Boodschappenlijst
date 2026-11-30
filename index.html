@@ -1443,14 +1443,10 @@ body.qdrag .qbox { border-style: dashed; }
 .vdel { min-height: 48px; margin-top: 4px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--neg) 45%, transparent);
   background: color-mix(in srgb, var(--neg) 10%, transparent); color: var(--neg); font: 600 .95rem var(--font-body); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .vsheet, .vsheet-back { transition: none; } }
-/* lists-v60: opstartscherm zonder haperen. Tekst in de systeemletter (Inter van Google komt later binnen en deed "Ordo" verspringen);
-   vinkje en tekst bewegen alleen met transform/opacity (loopt op de grafische kaart, ook als de app ondertussen opstart). */
+/* lists-v60/61: opstartscherm zonder haperen. Tekst in de systeemletter (Inter van Google komt later binnen en deed "Ordo" verspringen). */
 .sp-word, .sp-tag { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; will-change: transform, opacity; }
-.sp-logo path { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
-.sp-logo svg { transform-origin: 30% 70%; animation: spCheck .5s .12s cubic-bezier(.34,1.4,.64,1) both; will-change: transform, opacity; }
-@keyframes spCheck { from { opacity: 0; transform: scale(.55) rotate(-12deg); } to { opacity: 1; transform: none; } }
+/* Vinkje: weer getekend (Bjorn vond dat mooier dan de veer-versie); de tekenanimatie zelf is licht, het haperen kwam van letter + wegvagen. */
 .sp-bar i { will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .sp-logo svg { animation: none; } }
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
