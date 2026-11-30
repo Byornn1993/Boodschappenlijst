@@ -1238,6 +1238,10 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .list li.done .name .nm, .list li.just-done .name .nm { background-size: 100% 1.5px; color: var(--muted); }
 .list li.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
 .list li.just-done { transition: opacity .3s ease .3s; opacity: .72; }
+/* omgekeerd (lists-v47): streep terug van rechts naar links, tekst weer helder, vakje veert */
+.list li.done.just-undone .name .nm { background-size: 0% 1.5px; color: var(--fg); transition: background-size .5s cubic-bezier(.65,0,.35,1), color .3s .15s; }
+.list li.done.just-undone { opacity: 1; transition: opacity .3s; }
+.list li.just-undone > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1); }
 @keyframes ckPop { 0% { transform: scale(1); } 35% { transform: scale(.8); } 70% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @keyframes ckRing { from { box-shadow: 0 0 0 0 rgba(176,141,87,.75); } to { box-shadow: 0 0 0 13px rgba(176,141,87,0); } }
 .all-done { position: fixed; z-index: 45; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
@@ -1245,7 +1249,7 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
   background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
   border: 1px solid var(--gl-line); box-shadow: 0 0 40px rgba(176,141,87,.25), 0 18px 50px rgba(0,0,0,.45); animation: allDone 2.2s cubic-bezier(.32,.72,0,1) both; }
 @keyframes allDone { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%); } }
-@media (prefers-reduced-motion: reduce) { .list li .name .nm { transition: none; } .list li.just-done > .check { animation: none; } .all-done { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .list li .name .nm, .list li.done.just-undone .name .nm { transition: none; } .list li.just-undone > .check { animation: none; } .list li.just-done > .check { animation: none; } .all-done { animation: none; } }
 
 /* ══ lists-v44 (premium stap 3): skeletons ══ */
 #loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
@@ -1869,7 +1873,7 @@ function renderShopping(force) {
     if (it.head) { const h = document.createElement("li"); h.className = "aisle"; h.textContent = it.head; ul.append(h); continue; }
     if (editItem && editItem.where === "list" && editItem.id === it.id) { ul.append(itemEditLi(it)); continue; }
     const li = document.createElement("li"); if (it.done) li.className = "done";
-    const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? col.doc(it.id).update({ done: false }) : withFlair(li, () => {
+    const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
       col.doc(it.id).update({ done: true });
       if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
     }));
@@ -2075,7 +2079,7 @@ function column(key) {
 
 function card(t, group) {
   const li = el("li", "card" + (t.done ? " done" : "") + (t.startTime && !t.done ? " timed" : "")); li.dataset.id = t.id;
-  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => v ? doneWithFlair(li, t) : setDone(t, false));
+  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => v ? doneWithFlair(li, t) : undoWithFlair(li, () => setDone(t, false)));
   const body = el("div", "card-body"), chips = el("div", "chips"), nm = el("span", "name");
   nm.append(el("span", "nm", t.name)); body.append(nm, chips);
   if (t.startTime) chips.append(chip("time", "clock", t.minutes ? `${t.startTime}–${endTime(t.startTime, t.minutes)}` : t.startTime));
@@ -2129,6 +2133,12 @@ function flourish(text) {
   $("allDone")?.remove();
   const d = el("div", "all-done", text); d.id = "allDone"; d.setAttribute("role", "status");
   document.body.append(d); setTimeout(() => d.remove(), 2200);
+}
+// lists-v47: terug openzetten speelt de animatie omgekeerd (streep trekt zich terug van rechts naar links, vakje veert), dan pas opslaan.
+function undoWithFlair(li, fn) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { fn(); return; }
+  li.classList.add("just-undone"); animHold = true;
+  setTimeout(() => { animHold = false; fn(); }, 560);
 }
 function doneWithFlair(li, t) { withFlair(li, () => { setDone(t, true); allDoneCheck(t); }); }
 function allDoneCheck(t) {
@@ -2939,7 +2949,7 @@ function chLi(c, group) {
     }
   } else {
     const cb = checkbox("ch-" + c.id, c.done, "Gehaald: " + c.name,
-      v => !v ? chCol.doc(c.id).update({ done: false, doneAt: null }) : withFlair(li, () => chCol.doc(c.id).update({ done: true, doneAt: Date.now() })));
+      v => !v ? undoWithFlair(li, () => chCol.doc(c.id).update({ done: false, doneAt: null })) : withFlair(li, () => chCol.doc(c.id).update({ done: true, doneAt: Date.now() })));
     li.append(cb, nameLabel(cb.id, c.name));
   }
   if (!c.done) li.append(btn("", "✎", "Challenge aanpassen", () => startEdit(c)));
@@ -3024,7 +3034,7 @@ function buyLi(b, group) {
   if (editBuy && editBuy.id === b.id) return buyEditLi(b);
   const li = document.createElement("li"); if (b.bought) li.className = "done";
   const cb = checkbox("b-" + b.id, b.bought, "Gekocht: " + b.name,
-    v => !v ? buyCol.doc(b.id).update({ bought: false, boughtAt: null }) : withFlair(li, () => buyCol.doc(b.id).update({ bought: true, boughtAt: Date.now() })));
+    v => !v ? undoWithFlair(li, () => buyCol.doc(b.id).update({ bought: false, boughtAt: null })) : withFlair(li, () => buyCol.doc(b.id).update({ bought: true, boughtAt: Date.now() })));
   // Prijs onder de naam, zodat de naam ook op een smal scherm ruimte houdt naast de knoppen
   const box = document.createElement("div"); box.className = "task";
   box.append(nameLabel(cb.id, b.name));

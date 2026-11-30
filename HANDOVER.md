@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v47 (30/11, Bjorns vraag): ook terug openzetten is geanimeerd.** Een afgevinkt item/taak opnieuw aanvinken (`undoWithFlair`): de streep trekt zich terug van rechts naar links (0,5 s), de tekst wordt weer helder, het vakje veert; pas na 0,56 s wordt opgeslagen en schuift het terug naar de open lijst. Geldt in Planner, Boodschappen, Challenges en Later kopen. Getest: streep 100% → 0% in 0,5 s, daarna echt open. CACHE `lists-v47`.
+
 **lists-v46 (30/11, Bjorns vraag "trek dit door de hele app"):** de bevestiging bij afvinken nu ook in Boodschappen, Challenges (Persoonlijk/Sales, met vinkje) en Later kopen: `withFlair(li, fn)` speelt eerst de animatie (vakje veert, gouden ring, streep links→rechts via `.name .nm` in `nameLabel`) en slaat pas na 0,56 s op. Laatste item op de boodschappenlijst afgevinkt → "✦ Alles in je mandje ✦" (`flourish`). Typografie, skeletons en opstartscherm gelden al voor de hele app. Getest (393×852), geen JS-fouten. CACHE `lists-v46`.
 
 **lists-v42 t/m v45 (30/11): premium, stap per stap** (ontwerp goedgekeurd door Bjorn; voorbeeld: `Claude outputs`/chat `ordo-premium-ontwerp.html`).
