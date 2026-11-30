@@ -556,6 +556,22 @@ li.card.pl-lifted { opacity: .3; }
   .sheet { width: 440px; max-height: none; height: 100%; border-radius: 0; border: 0; border-left: 1px solid var(--line); padding: 20px 22px; }
 }
 body.sheet-open { overflow: hidden; }
+/* lists-v32: blad schuift rustig omhoog (gsm) of van rechts in (laptop), en weer weg bij sluiten */
+#sheet:not([hidden]) { animation: shFade .32s ease-out both; }
+#sheet:not([hidden]) .sheet { animation: shUp .46s cubic-bezier(.32,.72,0,1) both; }
+#sheet.closing { animation: shFadeOut .28s ease-in both; pointer-events: none; }
+#sheet.closing .sheet { animation: shDown .28s cubic-bezier(.4,0,1,1) both; }
+@media (min-width: 721px) {
+  #sheet:not([hidden]) .sheet { animation-name: shIn; }
+  #sheet.closing .sheet { animation-name: shOut; }
+}
+@keyframes shFade { from { opacity: 0; } }
+@keyframes shFadeOut { to { opacity: 0; } }
+@keyframes shUp { from { transform: translateY(100%); } }
+@keyframes shDown { to { transform: translateY(100%); } }
+@keyframes shIn { from { transform: translateX(100%); } }
+@keyframes shOut { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { #sheet, #sheet .sheet, #sheet.closing, #sheet.closing .sheet { animation: none !important; } }
 body.sheet-open .tabs { display: none; }
 .sh-top { display: flex; align-items: flex-start; gap: 10px; }
 .sh-top textarea { flex: 1; min-width: 0; resize: none; font: 700 19px/1.3 var(--font-display); letter-spacing: -.015em; color: var(--fg);
@@ -2324,7 +2340,7 @@ function openSheet(t) {
   sheet = { id: t.id, name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
     repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
   sheet.orig = JSON.stringify(sheetData());
-  drawSheet(); $("sheet").hidden = false; document.body.classList.add("sheet-open");
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open");
   if (!matchMedia("(pointer: coarse)").matches) $("sh-name")?.focus();
 }
 function sheetData() {
@@ -2333,10 +2349,18 @@ function sheetData() {
     label: s.label.trim().slice(0, 40) || null, repeat: s.repeat || null, link: s.link || null, notes: s.notes.trim() || null,
     subtasks: s.subtasks.map(x => ({ ...x, name: x.name.trim() })).filter(x => x.name) };
 }
+// Blad wegschuiven; pas daarna echt verbergen (tenzij intussen een andere taak geopend is)
+function hideSheet() {
+  const b = $("sheet"); document.body.classList.remove("sheet-open");
+  if (b.hidden || b.classList.contains("closing")) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { b.hidden = true; return; }
+  b.classList.add("closing");
+  setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 280);
+}
 function closeSheet(save) {
   if (!sheet) return;
   const s = sheet, t = tasks.find(x => x.id === s.id), d = sheetData();
-  sheet = null; $("sheet").hidden = true; document.body.classList.remove("sheet-open");
+  sheet = null; hideSheet();
   if (!save || !t || JSON.stringify(d) === s.orig) return;
   const { place, ...patch } = d;
   if (!patch.name) patch.name = t.name;
@@ -2396,7 +2420,7 @@ function drawSheet(focusId) {
   notes.setAttribute("aria-label", "Notities"); notes.oninput = () => s.notes = notes.value;
 
   const del = el("button", "btn danger", "Verwijderen"); del.type = "button";
-  del.onclick = () => { const t = tasks.find(x => x.id === s.id); sheet = null; $("sheet").hidden = true; document.body.classList.remove("sheet-open");
+  del.onclick = () => { const t = tasks.find(x => x.id === s.id); sheet = null; hideSheet();
     if (t) removeWithUndo(taskCol, [t], null, "Taak verwijderd."); };
   const ok = el("button", "btn", "Klaar"); ok.type = "button"; ok.onclick = () => closeSheet(true);
   const foot = el("div", "sh-foot"); foot.append(del, ok);
