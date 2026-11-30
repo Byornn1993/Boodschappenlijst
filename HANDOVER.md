@@ -29,6 +29,13 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v42 t/m v45 (30/11): premium, stap per stap** (ontwerp goedgekeurd door Bjorn; voorbeeld: `Claude outputs`/chat `ordo-premium-ontwerp.html`).
+- **v42 typografie:** Inter variabel met optische maat (`opsz`), titel 30/700 (gsm 28), kop 20/650, sectiekopjes 11/700 goud in hoofdletters, kaartnaam 15.5/500, klein 12.5; vaste cijferbreedte (tabular-nums) op tijden, aantallen, bedragen, tijdlijn.
+- **v43 bevestiging:** afvinken in de Planner (`doneWithFlair`): vakje veert in met gouden ring (`ckPop`, `ckRing`), streep trekt zich links→rechts door de naam (achtergrondlijn op `.name .nm`, 0,55 s), na 0,56 s pas `setDone` (render wacht via `animHold`). Laatste open taak van vandaag → kort "✦ Alles klaar voor vandaag ✦" (`allDoneCheck`). Respecteert 'beperk beweging'. Alleen Planner-kaarten (lijsten zoals Boodschappen niet).
+- **v44 skeletons:** `#loading` = gouden glans-skelet (titel + 4 kaarten) i.p.v. "Laden…"; tekst blijft voor schermlezers en wordt zichtbaar bij offline. `body.not-loaded` verbergt de lijsten tot alles er is (inlogscherm nooit), daarna schuiven ze in (`just-loaded`). Zie je alleen bij eerste keer laden/zonder cache.
+- **v45 opstartscherm:** `#splash` bovenaan `<body>`: donker vlak, logovlak precies in het midden, vinkje tekent zich, "Ordo" + "Orde uit chaos." + gouden laadlijntje; minstens 1,2 s, weg zodra lijsten of inlogscherm klaar zijn (`hideSplash`, max 4 s). iOS-opstartbeelden `splash/splash-<w>x<h>.png` (11 iPhone-formaten, alleen het lege logovlak op #101418, zodat de animatie naadloos aansluit) via `apple-touch-startup-image`. Werkt pas na opnieuw toevoegen aan beginscherm? Nee: iOS leest ze bij elke start, maar soms pas na het verwijderen en opnieuw toevoegen van de app.
+- Getest in Chromium (393×852, 1440×900): typografie, afvinken (animatie, daarna echt klaar, terugzetten), Alles klaar, skeletons met trage nep-database, opstartscherm (login en met sessie), geen JS-fouten. CACHE `lists-v45`.
+
 **lists-v41 (30/11, Bjorns vraag): gsm rechtop tot onderaan.** Sinds de zwevende glazen balk (v29) hield de pagina twee keer ruimte vrij (`.wrap` padding-bottom 108 px + `.scroller` 96 px): onderaan ~2 cm leeg. Nu `.wrap` zonder ruimte onderaan; in de Planner lopen dagkolom en kalender door tot de onderrand en schuiven onder de glazen balk door (`.pl-body` en `.tl-scroll` krijgen onderaan `--tabs-h` ruimte). Getest 393×852 en 430×932. CACHE `lists-v41`.
 
 **lists-v40 (30/11, Bjorns vraag): taakblad slaat meteen op + linkerklik op Google = taakblad.**
