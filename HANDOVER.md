@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v49 (30/11, Bjorns keuze uit voorbeeld):** themaknop rechtsboven leeft. Zon (donker thema) = variant B: de 4 straalparen worden om beurten korter en vager (2,4 s, telkens 0,6 s later). Maan (licht thema) = variant C: wiegt ±9° (4 s) met twee sterretjes die om beurten twinkelen. SVG in `applyTheme()` (`.ry`, `.mn`, `.st`), CSS onder `.themebtn` (`thRay`, `thRock`, `thTwinkle`); staat stil bij "minder beweging". Getest op 393×852 en 1440×900 met nep-Supabase, geen JS-fouten.
+
 **lists-v48 (30/11, Bjorn: "voelt te snel"):** na het afvinken blijft het doorstreepte item 1,15 s staan (`FLAIR_DONE_MS`, was 0,56 s); de laatste 0,22 s vaagt het zacht weg (`.leaving`) en schuift dan naar Klaar. Terug openzetten: 0,6 s (`FLAIR_UNDO_MS`). CACHE `lists-v48`.
 
 **lists-v47 (30/11, Bjorns vraag): ook terug openzetten is geanimeerd.** Een afgevinkt item/taak opnieuw aanvinken (`undoWithFlair`): de streep trekt zich terug van rechts naar links (0,5 s), de tekst wordt weer helder, het vakje veert; pas na 0,56 s wordt opgeslagen en schuift het terug naar de open lijst. Geldt in Planner, Boodschappen, Challenges en Later kopen. Getest: streep 100% → 0% in 0,5 s, daarna echt open. CACHE `lists-v47`.
