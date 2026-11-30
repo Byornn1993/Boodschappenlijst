@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v35 (30/11, Bjorns vraag): taakblad compact.** Glas, gouden pillen en doorschijnende velden blijven, maar de indeling is weer die van vroeger (geen tegels per sectie, geen "TAAK"-label/greepje, kop en voet niet meer vast, sectienamen klein): alles in één oogopslag. CSS-blok "lists-v35" overschrijft het taakblad-deel van v33. CACHE `lists-v35`.
+
 **lists-v34 (30/11, Bjorns vraag): Google Agenda in de Planner (alleen lezen). NOG NIET LIVE: wacht op Bjorns "ja" voor migratie 010 + edge function.** Bjorns keuzes: koppelen via het **geheime iCal-adres** (geen Google-login), afspraken als **aparte laag** (geen taken, geen dubbels), agenda's **Hoofdagenda en Schat** (niet BEZET).
 - Database: migratie `010_agenda.sql` = tabel `lists_calendar_feeds` (naam, url, kleur, enabled, sort_order; RLS eigen rijen; url moet beginnen met `https://calendar.google.com/calendar/ical/`; in realtime). Getest: `node tests/db/migratie-010.mjs` (PGlite, alles OK).
 - Edge function `lists-gcal` (`supabase/functions/lists-gcal/index.ts` + `expand.js`): POST `{from,to}` met de login van de gebruiker, leest de adressen met RLS (nooit service key), haalt ze bij Google op (alleen calendar.google.com, timeout 10 s), klapt herhalingen uit met ical.js 2.2.1 (EXDATE, verplaatste/geschrapte keren, tijdzones), geeft `{events, errors}`; het adres komt nooit terug in het antwoord. Max 400 dagen. Uitklappen getest met `tests/agenda-expand.mjs` (vraagt ical.js, zie bovenaan het bestand).
