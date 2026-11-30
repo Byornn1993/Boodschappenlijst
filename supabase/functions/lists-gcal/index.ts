@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
   if (fe) return json({ error: "Agenda's niet gevonden" }, 500);
 
   const events: unknown[] = [], errors: unknown[] = [];
-  await Promise.all((feeds || []).map(async (f) => {
+  // Na elkaar (niet tegelijk), zodat er maar één grote agenda tegelijk in het geheugen zit
+  for (const f of feeds || []) await (async () => {
     if (!ALLOWED.test(f.url)) { errors.push({ feed: f.id, name: f.name, message: "Geen Google Agenda-adres" }); return; }
     try {
       const res = await fetch(f.url, { signal: AbortSignal.timeout(10000), headers: { accept: "text/calendar" } });
@@ -48,6 +49,6 @@ Deno.serve(async (req) => {
     } catch (e) {
       errors.push({ feed: f.id, name: f.name, message: e instanceof Error && e.name === "TimeoutError" ? "Google antwoordt niet" : "Kon de agenda niet lezen" });
     }
-  }));
+  })();
   return json({ events, errors });
 });
