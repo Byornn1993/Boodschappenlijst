@@ -1,10 +1,11 @@
 // Nagebootste Supabase in het geheugen, alleen voor de UI-test.
 (() => {
-  const db = { lists_items: [], lists_challenges: [], lists_wishlist: [], lists_tasks: [] };
+  const db = { lists_items: [], lists_challenges: [], lists_wishlist: [], lists_tasks: [], lists_calendar_feeds: [] };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
     lists_challenges: { goal: null, count: 0, done: false, done_at: null, sort_order: null },
     lists_wishlist: { price: null, priority: false, bought: false, bought_at: null, sort_order: null },
+    lists_calendar_feeds: { color: null, enabled: true, sort_order: null },
     lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
   try { const saved = sessionStorage.getItem('stub-db'); if (saved) Object.assign(db, JSON.parse(saved)); } catch (e) {}
@@ -49,6 +50,27 @@
       const fire = (ev) => cb && cb(ev, session);
       return {
         from: (t) => new Q(t),
+        // Nep-edge function lists-gcal: per ingeschakelde agenda een paar afspraken rond vandaag (T.gcalFail = fout)
+        functions: {
+          async invoke(name, { body }) {
+            await wait(); T.invokes = (T.invokes || 0) + 1;
+            if (name !== 'lists-gcal' || T.gcalFail) return { data: null, error: { message: 'kapot' } };
+            const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x; };
+            const at = (n, h, m) => { const x = d(n); x.setHours(h, m, 0, 0); return x.toISOString(); };
+            const ymd = (n) => { const x = d(n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+            const events = [];
+            db.lists_calendar_feeds.filter((f) => f.enabled !== false).forEach((f, i) => {
+              if (i === 0) events.push(
+                { feed: f.id, uid: 'a', title: 'Tandarts', location: 'Genk', allDay: false, start: at(0, 10, 0), end: at(0, 10, 45) },
+                { feed: f.id, uid: 'b', title: 'DIGID code halen Maastricht', location: 'Maastricht', allDay: false, start: at(4, 11, 0), end: at(4, 12, 0) },
+                { feed: f.id, uid: 'c', title: 'Kerstmarkt', location: null, allDay: true, start: ymd(5), end: ymd(7) });
+              else events.push(
+                { feed: f.id, uid: 'd', title: 'Etentje met Stephanie', location: 'Hasselt', allDay: false, start: at(0, 9, 30), end: at(0, 11, 0) },
+                { feed: f.id, uid: 'e', title: 'Verjaardag mama', location: null, allDay: true, start: ymd(1), end: ymd(2) });
+            });
+            return { data: { events, errors: [] }, error: null };
+          },
+        },
         auth: {
           onAuthStateChange(f) { cb = f; setTimeout(() => fire('INITIAL_SESSION')); return { data: { subscription: { unsubscribe() {} } } }; },
           async signInWithPassword({ email, password }) {

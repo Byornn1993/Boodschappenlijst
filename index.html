@@ -1005,6 +1005,62 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .card.ctx-on, .tl-block.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
+/* ══ lists-v34 (30/11): Google Agenda als eigen laag ══ */
+.tl-block.g-block { background: color-mix(in srgb, var(--gc) 20%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
+  border-left: 3px solid var(--gc); box-shadow: none; z-index: 1;
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--gc) 9%, transparent) 7px 8px); }
+.tl-block.g-block:hover, .tl-block.g-block:focus-visible { outline: 1px solid var(--gc); }
+.g-chip, .g-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; cursor: pointer;
+  font: 600 .74rem var(--font-body); color: var(--fg); border-radius: 999px; padding: 2px 8px 2px 6px;
+  background: color-mix(in srgb, var(--gc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 40%, transparent); }
+.g-chip i, .g-row i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 6px var(--gc); }
+.g-chip span, .g-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-chip.g-chip { min-height: 34px; padding: 0 12px; font-size: .86rem; }
+.tl-day .g-allday { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; justify-content: center; margin-top: 4px; }
+.tl-day .g-allday .g-chip { font-size: .68rem; padding: 1px 6px 1px 5px; max-width: 100%; }
+.tl-day .g-more { font-size: 10px; color: var(--muted); align-self: center; }
+.g-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.g-row { border-radius: 10px; padding: 6px 10px; font-size: .8rem; justify-content: flex-start; }
+/* Details-venster */
+.ctxmenu .g-cal { display: flex; align-items: center; gap: 8px; }
+.ctxmenu .g-cal::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 8px var(--gc); }
+.ctxmenu .g-ttl { white-space: normal; max-width: 280px; }
+.g-info-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 12px; font-size: .88rem; color: var(--fg); max-width: 280px; }
+.g-info-row svg.i { flex: none; color: var(--accent); margin-top: 1px; }
+.g-open { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 12px; color: var(--fg); text-decoration: none; font: 600 .92rem var(--font-body); }
+.g-open svg.i { color: var(--accent); }
+.g-open:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* Instellingen */
+.g-back { align-items: center; }
+.g-panel { width: min(560px, 100%); }
+@media (min-width: 721px) { .g-panel { height: auto; } }
+.g-intro { margin: -4px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+#gcalBody { display: flex; flex-direction: column; gap: 14px; }
+.g-feeds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.g-feeds li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--gl-tile); border: 1px solid var(--gl-soft); }
+.g-feeds li.off { opacity: .6; }
+.g-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fg) 20%, transparent); background: var(--gc); cursor: pointer;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 60%, transparent); }
+.g-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.g-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-name small { color: var(--muted); font-size: .78rem; }
+.g-err { color: var(--neg) !important; margin: 0; font-size: .85rem; }
+.g-switch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 1px solid var(--gl-soft); cursor: pointer;
+  background: color-mix(in srgb, var(--fg) 12%, transparent); transition: background .2s; }
+.g-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--fg); transition: transform .2s; }
+.g-switch.on { background: var(--gl-gold); border-color: transparent; }
+.g-switch.on::after { transform: translateX(18px); background: #101418; }
+.g-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .85rem; }
+.g-status .toggle { min-height: 32px; padding: 2px 12px; }
+.g-add { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--gl-tile); border: 1px solid var(--gl-soft); }
+.g-add b { font: 700 10.5px var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.g-add input { height: 44px; padding: 0 12px; border-radius: 12px; background: var(--gl-field); border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); font: 16px var(--font-body); }
+.g-add input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+.g-add .btn { align-self: flex-end; background: var(--gl-gold); color: #101418; border: 0; box-shadow: var(--gl-gold-shadow); min-height: 44px; }
+.g-help { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.g-help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.g-help ol { padding-left: 20px; margin: 8px 0; }
+.g-help p { margin: 0; }
 /* ══ lists-v33 (30/11, Bjorns keuze A): premium glas voor alle panelen en menu's ══
    Taakblad (gsm: blad van onderen met greepje; laptop en gsm liggend: zwevend paneel rechts), ⋮-menu, Verplaats naar…,
    Analytics, Delen en de melding onderaan: doorschijnend glas, dunne gouden rand, lichtrand, gouden accenten. */
@@ -1266,12 +1322,20 @@ body.plan #shareBox:not([hidden]) { background: var(--glass); -webkit-backdrop-f
 </div>
 <datalist id="plLabels"></datalist>
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
+  <button type="button" role="menuitem" id="mnGcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Google Agenda</span></button>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
   <hr>
   <button type="button" role="menuitem" id="mnShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Delen</span></button>
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
 </div>
 <div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
+<div class="sheet-back an-back g-back" id="gcalDlg" hidden>
+  <div class="an-panel g-panel" role="dialog" aria-modal="true" aria-labelledby="gcalTitle">
+    <div class="an-top"><h2 id="gcalTitle">Google Agenda</h2><button class="icon" id="gcalClose" type="button" aria-label="Sluiten">✕</button></div>
+    <p class="g-intro">Je afspraken uit Google verschijnen in de Planner, in de kleur van hun agenda. Ordo leest alleen: wijzigen doe je in Google.</p>
+    <div id="gcalBody"></div>
+  </div>
+</div>
 <div class="sheet-back an-back" id="analytics" hidden>
   <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="anTitle">
     <div class="an-top"><h2 id="anTitle">Analytics</h2><button class="icon" id="anClose" type="button" aria-label="Sluiten">✕</button></div>
@@ -1792,6 +1856,7 @@ function column(key) {
   head.append(row, meta);
   if (!isDump && plMode === "tasks" && !narrow.matches) { row.title = "Toon deze dag in de tijdlijn"; row.classList.add("pick"); row.onclick = () => { plSel = key; renderTasks(); }; }
   if (!isDump && all) { const bar = el("div", "bar"), s = el("span"); s.style.width = Math.round(done.length / all * 100) + "%"; bar.append(s); head.append(bar); }
+  if (!isDump) { gCheckRange(key); const gl = gList(key); if (gl) head.append(gl); }
   const f = el("form", "pl-add"), inp = el("input");
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
   inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : "+ Taak toevoegen";
@@ -2022,6 +2087,8 @@ function fillCal(wrap, at) {
     const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
     h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
     { const st = shiftTag(k); if (st) h.append(st); }
+    { const ga = gDay(k).all; if (ga.length) { const w = el("span", "g-allday"); w.append(...ga.slice(0, 2).map(ev => gChip(ev, "g-chip", "span")));
+      if (ga.length > 2) w.append(el("small", "g-more", `+${ga.length - 2}`)); h.append(w); } }
     if (d.getDate() === 1) h.append(el("small", null, fmtDay(k).replace(/^\d+\s*/, "")));
     h.title = `Taken van ${dayLong(k)} rechts tonen`; h.onclick = () => { plSel = k; renderTasks(); };
     h.style.width = calW + "px"; heads.push(h);
@@ -2126,7 +2193,8 @@ function side(title, content) {
 function allDay(key) {
   const box = el("div", "tl-allday"), open = groupOf(key).filter(t => !t.startTime);
   box.append(el("span", null, "Zonder uur"));
-  if (!open.length) box.append(el("em", null, "niets"));
+  const gall = gDay(key).all; box.append(...gall.map(ev => gChip(ev, "tl-chip g-chip")));
+  if (!open.length && !gall.length) box.append(el("em", null, "niets"));
   for (const t of open) { const b = el("button", "tl-chip", t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
   return box;
 }
@@ -2185,8 +2253,11 @@ function tlCol(key, isToday) {
     d.append(el("span", null, `${b.more ? "Nacht (vervolg)" : SHIFTS[b.c].name} · ${hm(b.s)}–${hm(b.e % 1440)}`));
     col.append(d);
   }
+  gCheckRange(key);
   const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
-    .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })).sort((x, y) => x.s - y.s || y.e - x.e);
+    .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) }))
+    .concat(gDay(key).timed.map(x => ({ ev: x.ev, g: true, s: x.s, e: Math.min(1440, x.e) }))) // Google-afspraken in dezelfde rijen
+    .sort((x, y) => x.s - y.s || y.e - x.e);
   // Overlappende blokken naast elkaar
   let cluster = null, end = -1;
   for (const it of timed) {
@@ -2194,7 +2265,7 @@ function tlCol(key, isToday) {
     let l = cluster.lanes.findIndex(e => e <= it.s); if (l < 0) l = cluster.lanes.length;
     cluster.lanes[l] = it.e; it.l = l; it.c = cluster; end = Math.max(end, it.e);
   }
-  for (const it of timed) col.append(block(it));
+  for (const it of timed) col.append(it.g ? gBlock(it) : block(it));
   if (isToday) { const n = el("div", "tl-now"); const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; col.append(n); }
   // Klik op een lege plek: meteen een taak op dat uur typen
   col.onclick = e => {
@@ -2315,6 +2386,10 @@ $("btnMenu").onclick = e => { e.stopPropagation(); $("appMenu").hidden ? openMen
 document.addEventListener("click", e => { if (!$("appMenu").hidden && !e.target.closest("#appMenu")) closeMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("appMenu").hidden) closeMenu(); else if (!$("analytics").hidden) closeAnalytics(); } });
 $("mnAnalytics").onclick = () => { closeMenu(); openAnalytics(); };
+$("mnGcal").onclick = () => openGcal();
+$("gcalClose").onclick = closeGcal;
+$("gcalDlg").onclick = e => { if (e.target === $("gcalDlg")) closeGcal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("gcalDlg").hidden) closeGcal(); });
 $("mnShare").onclick = () => { closeMenu(); $("btnShare").click(); };
 $("mnLogout").onclick = () => { closeMenu(); $("btnLogout").click(); };
 
@@ -3061,7 +3136,163 @@ const taskCol = collection("lists_tasks", r => {
   tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
   if (!$("analytics").hidden) drawAnalytics();
 });
-const tables = [taskCol, col, chCol, buyCol];
+// ── Google Agenda (lists-v34, Bjorns vraag 30/11): afspraken alleen lezen, als eigen laag in de Planner ─────────────
+// De geheime iCal-adressen staan per gebruiker in lists_calendar_feeds (RLS). De edge function lists-gcal haalt ze op bij Google,
+// klapt herhalingen uit en geeft de afspraken van een periode terug. Ordo bewaart niets in Google en kopieert niets naar taken:
+// wijzig of wis je iets in Google, dan volgt Ordo bij de volgende verversing (bij openen, terugkomen na 5 min, elke 10 min).
+const G_COLORS = ["#5B8DEF", "#E07A9B", "#4FB38F", "#9B7BE0", "#E0A050", "#4FB3C8"];
+let feeds = [], gEvents = [], gIdx = new Map(), gWin = null, gAt = 0, gErrors = [], gBusy = false, gSig = "";
+const feedCol = collection("lists_calendar_feeds", r => {
+  feeds = r.map(f => ({ ...f, enabled: f.enabled !== false, color: /^#[0-9a-f]{6}$/i.test(f.color || "") ? f.color : G_COLORS[0] }))
+    .sort((a, b) => ord(a, b, "sortOrder"));
+  const sig = feeds.filter(f => f.enabled).map(f => f.id + f.url?.length).join();
+  gIndex();
+  if (sig !== gSig) { gSig = sig; clearTimeout(gTimer); gTimer = setTimeout(() => gFetch(true), 300); }
+  if (!$("gcalDlg").hidden) drawGcal();
+});
+let gTimer = null;
+const gFeed = id => feeds.find(f => f.id === id);
+// Afspraken per dag: { all: [ev], timed: [{ ev, s, e }] } (minuten 0–1440, een afspraak over middernacht staat op beide dagen)
+function gIndex() {
+  const m = new Map(), at = k => m.get(k) || (m.set(k, { all: [], timed: [] }), m.get(k));
+  for (const ev of gEvents) {
+    const f = gFeed(ev.feed); if (!f || !f.enabled) continue;
+    if (ev.allDay) { for (let k = ev.start, n = 0; k < ev.end && n < 60; k = addDays(k, 1), n++) at(k).all.push(ev); continue; }
+    const s = new Date(ev.start), e = new Date(ev.end), sk = dkey(s), ek = dkey(new Date(e - 1));
+    for (let k = sk, n = 0; k <= ek && n < 14; k = addDays(k, 1), n++) {
+      const a = k === sk ? s.getHours() * 60 + s.getMinutes() : 0, b = k === dkey(e) ? e.getHours() * 60 + e.getMinutes() : 1440;
+      at(k).timed.push({ ev, s: a, e: Math.max(a + 15, b) });
+    }
+  }
+  gIdx = m;
+}
+const gDay = k => gIdx.get(k) || { all: [], timed: [] };
+const gTime = ev => ev.allDay ? "Hele dag" : `${hm(new Date(ev.start).getHours() * 60 + new Date(ev.start).getMinutes())}–${hm(new Date(ev.end).getHours() * 60 + new Date(ev.end).getMinutes())}`;
+// Venster van 2 maanden terug tot 6 maanden vooruit rond de dag die je bekijkt
+function gWant() {
+  const k = view === "task" ? (narrow.matches ? plDay : plStart) : today();
+  return { from: addDays(k < today() ? k : today(), -60), to: addDays(k > today() ? k : today(), 180) };
+}
+function gCheckRange(k) { if (gWin && feeds.some(f => f.enabled) && (k < gWin.from || k > gWin.to) && !gBusy) { clearTimeout(gTimer); gTimer = setTimeout(() => gFetch(true), 400); } }
+async function gFetch(force) {
+  if (!userId || !sb || gBusy) return;
+  if (!feeds.some(f => f.enabled)) { gEvents = []; gErrors = []; gIndex(); renderTasks(); return; }
+  if (!force && Date.now() - gAt < 5 * 60e3) return;
+  if (!navigator.onLine) return;
+  const win = gWant(); gBusy = true; if (!$("gcalDlg").hidden) drawGcal();
+  try {
+    const { data, error } = await sb.functions.invoke("lists-gcal", { body: win });
+    if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
+    gEvents = data.events; gErrors = Array.isArray(data.errors) ? data.errors : []; gWin = win; gAt = Date.now();
+    keep.set("lists-gcal-" + userId, { events: gEvents, errors: gErrors, win, at: gAt });
+    gIndex(); renderTasks();
+  } catch (e) {
+    gErrors = [{ name: "Google Agenda", message: "Ophalen lukte niet. Ordo toont de laatst bekende afspraken." }];
+  } finally { gBusy = false; if (!$("gcalDlg").hidden) drawGcal(); }
+}
+function gSeed() {
+  const c = userId && keep.get("lists-gcal-" + userId);
+  gEvents = c?.events || []; gErrors = c?.errors || []; gWin = c?.win || null; gAt = c?.at || 0; gIndex();
+}
+setInterval(() => { if (!document.hidden) gFetch(false); }, 10 * 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) gFetch(false); });
+
+// Blok op de tijdlijn (niet versleepbaar), chip in een dagkop, regel in een dagkolom
+function gBlock(it) {
+  const ev = it.ev, f = gFeed(ev.feed), w = 100 / it.c.lanes.length, b = el("div", "tl-block g-block");
+  b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
+  b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
+  b.style.setProperty("--gc", f?.color || G_COLORS[0]);
+  b.append(el("b", null, ev.title));
+  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, gTime(ev))); else b.classList.add("short");
+  b.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
+  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.g = ev.uid;
+  b.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, b); };
+  b.onkeydown = e => { if (e.key === "Enter") { const r = b.getBoundingClientRect(); gInfo(ev, r.left, r.bottom, b); } };
+  return b;
+}
+function gChip(ev, cls = "g-chip", tag = "button") {
+  const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
+  c.style.setProperty("--gc", f?.color || G_COLORS[0]);
+  c.append(el("i"), el("span", null, (ev.allDay ? "" : gTime(ev).slice(0, 5) + " ") + ev.title));
+  c.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
+  c.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, c); };
+  return c;
+}
+// Dagkolom (Taken, paneel rechts, gsm): eerst de afspraken van die dag
+function gList(k) {
+  const d = gDay(k), list = [...d.all, ...d.timed.slice().sort((x, y) => x.s - y.s).map(x => x.ev).filter((v, i, a) => a.indexOf(v) === i)];
+  if (!list.length) return null;
+  const box = el("div", "g-list"); box.setAttribute("aria-label", "Afspraken uit Google Agenda");
+  box.append(...list.map(ev => gChip(ev, "g-row")));
+  return box;
+}
+// Klein venster met de details (zelfde glas als Verplaats naar…)
+function gInfo(ev, x, y, host) {
+  closeMenu(); closeCtx(); ctxTask = { id: "g:" + ev.uid };
+  const m = $("ctxMenu"), f = gFeed(ev.feed), d = ev.allDay ? ev.start : dkey(new Date(ev.start));
+  const row = (icon, text) => { const r = el("div", "g-info-row"); r.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`; r.append(el("span", null, text)); return r; };
+  const cal = el("div", "ctx-sub", f?.name || "Google Agenda"); cal.style.setProperty("--gc", f?.color || G_COLORS[0]); cal.classList.add("g-cal");
+  const open = document.createElement("a"); open.className = "g-open"; open.target = "_blank"; open.rel = "noopener";
+  open.href = `https://calendar.google.com/calendar/r/day/${d.replaceAll("-", "/")}`;
+  open.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+  open.append(el("span", null, "Openen in Google Agenda"));
+  open.onclick = () => closeCtx();
+  m.replaceChildren(cal, el("div", "ctx-ttl g-ttl", ev.title),
+    row('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', `${cap(dayLong(d))} · ${gTime(ev)}`),
+    ...(ev.location ? [row('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>', ev.location)] : []),
+    document.createElement("hr"), open);
+  host?.classList.add("ctx-on");
+  m.hidden = false;
+  const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y + 8)));
+  m.style.left = left + "px"; m.style.top = top + "px"; m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
+}
+
+// Instellingen: ⋮ → Google Agenda
+function openGcal() { closeMenu(); drawGcal(); $("gcalDlg").hidden = false; gFetch(false); }
+function closeGcal() { $("gcalDlg").hidden = true; }
+function drawGcal() {
+  const box = $("gcalBody"), list = el("ul", "g-feeds");
+  for (const f of feeds) {
+    const li = el("li", f.enabled ? "" : "off"), dot = el("button", "g-dot"); dot.type = "button"; dot.style.setProperty("--gc", f.color);
+    dot.title = dot.ariaLabel = `Kleur van ${f.name} wisselen`;
+    dot.onclick = () => feedCol.doc(f.id).update({ color: G_COLORS[(G_COLORS.indexOf(f.color) + 1) % G_COLORS.length] });
+    const nm = el("div", "g-name"); nm.append(el("b", null, f.name));
+    const err = gErrors.find(x => x.feed === f.id); if (err) nm.append(el("small", "g-err", err.message));
+    else if (f.enabled) nm.append(el("small", null, `${gEvents.filter(e => e.feed === f.id).length} afspraken`));
+    else nm.append(el("small", null, "Verborgen"));
+    const sw = el("button", "g-switch" + (f.enabled ? " on" : "")); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", f.enabled);
+    sw.setAttribute("aria-label", `${f.name} tonen`); sw.onclick = () => feedCol.doc(f.id).update({ enabled: !f.enabled });
+    li.append(dot, nm, sw, btn("", "🗑", `${f.name} loskoppelen`, () => removeWithUndo(feedCol, [f], null, `${f.name} losgekoppeld.`)));
+    list.append(li);
+  }
+  const st = el("div", "g-status");
+  st.append(el("span", null, !feeds.length ? "Nog geen agenda gekoppeld." : gBusy ? "Bezig met ophalen…" : gAt ? `Bijgewerkt om ${hm(new Date(gAt).getHours() * 60 + new Date(gAt).getMinutes())} · ${gEvents.length} afspraken` : "Nog niet opgehaald."));
+  if (feeds.length) { const r = el("button", "toggle", "Nu verversen"); r.type = "button"; r.disabled = gBusy; r.onclick = () => gFetch(true); st.append(r); }
+  const general = gErrors.filter(x => !x.feed).map(x => el("p", "g-err", x.message));
+  const form = el("form", "g-add"), name = el("input"), url = el("input"), go = el("button", "btn", "Koppelen");
+  name.placeholder = "Naam, bv. Hoofdagenda"; name.maxLength = 60; name.required = true; name.autocomplete = "off"; name.setAttribute("aria-label", "Naam van de agenda");
+  url.type = "url"; url.placeholder = "Geheim adres in iCal-indeling"; url.required = true; url.autocomplete = "off"; url.spellcheck = false; url.setAttribute("autocapitalize", "off");
+  url.setAttribute("aria-label", "Geheim adres in iCal-indeling");
+  go.type = "submit";
+  form.append(el("b", null, "Agenda koppelen"), name, url, go);
+  form.onsubmit = e => {
+    e.preventDefault();
+    const u = url.value.trim(), n = name.value.trim().slice(0, 60);
+    if (!/^https:\/\/calendar\.google\.com\/calendar\/ical\/.+\.ics$/.test(u)) { say("Plak het geheime adres van Google Agenda (begint met https://calendar.google.com/calendar/ical/ en eindigt op .ics)."); return; }
+    if (feeds.some(f => f.url === u)) { say("Die agenda is al gekoppeld."); return; }
+    feedCol.add({ name: n, url: u, color: G_COLORS.find(c => !feeds.some(f => f.color === c)) || G_COLORS[0], enabled: true,
+      sortOrder: nextOrder(feeds, "sortOrder"), created: Date.now() });
+    name.value = url.value = ""; say(`${n} gekoppeld. De afspraken verschijnen zo in de Planner.`);
+  };
+  const help = el("details", "g-help"); help.append(el("summary", null, "Waar vind ik het geheime adres?"));
+  const ol = el("ol"); ["Open Google Agenda op de laptop (calendar.google.com).", "Tandwiel → Instellingen → klik links onder 'Instellingen voor mijn agenda's' op de agenda.",
+    "Scrol naar 'Agenda integreren' en kopieer 'Geheim adres in iCal-indeling'.", "Plak het hier. Herhaal voor elke agenda (bv. Hoofdagenda en Schat)."].forEach(t => ol.append(el("li", null, t)));
+  help.append(ol, el("p", null, "Wie dit adres heeft, kan je agenda lezen: deel het met niemand. Ordo leest alleen en verandert niets in Google."));
+  box.replaceChildren(...(feeds.length ? [list] : []), st, ...general, form, help);
+}
+
+const tables = [taskCol, col, chCol, buyCol, feedCol];
 const loadAll = () => tables.forEach(t => t.load());
 
 // Status rechtsboven: groen als de database bereikbaar is, de live verbinding open staat en niets meer wacht.
@@ -3198,9 +3429,10 @@ function onSession(session) {
   tables.forEach(t => t.clear());
   if (id) {
     const cache = keep.get("lists-cache-" + id) || {};
+    gSeed(); // laatst bekende Google-afspraken meteen tonen
     tables.forEach(t => t.seed(cache[t.table])); tables.forEach(t => t.show());
     reachable = true; connect(); flush(); loadShare();
-  } else disconnect();
+  } else { disconnect(); gEvents = []; gErrors = []; gWin = null; gAt = 0; gSig = ""; gIndex(); }
 }
 
 function loginError(e) {
