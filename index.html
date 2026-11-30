@@ -1002,7 +1002,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .ctxmenu .ctx-sub { padding: 2px 12px 4px; font: 600 .68rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .ctxmenu button.neg, .ctxmenu button.neg svg.i { color: var(--neg); }
 @media (pointer: coarse) { .ctxmenu button { min-height: 46px; font-size: 1rem; } }
-.card.ctx-on, .tl-block.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.card.ctx-on, .tl-block.ctx-on, .g-chip.ctx-on, .g-row.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
 /* ══ lists-v34 (30/11): Google Agenda als eigen laag ══ */
@@ -2907,8 +2907,8 @@ const MOVE_TO = [
   { k: "ch", tab: "tabCh", label: "Challenges · Persoonlijk" },
   { k: "sales", tab: "tabCh", label: "Challenges · Sales" },
 ];
-function moveToList(t, k) {
-  const name = t.name.trim(); if (!name) return;
+// Een regel met deze naam in een andere lijst zetten; geeft een functie terug die het ongedaan maakt.
+function copyToList(name, k) {
   let undoNew;
   if (k === "list") {
     const ex = exists(name);
@@ -2930,6 +2930,11 @@ function moveToList(t, k) {
       sortOrder: nextOrder(challenges.filter(c => !!c.sales === sales), "sortOrder"), created: Date.now() }, id);
     undoNew = () => chCol.doc(id).delete();
   }
+  return undoNew;
+}
+function moveToList(t, k) {
+  const name = t.name.trim(); if (!name) return;
+  const undoNew = copyToList(name, k);
   taskCol.doc(t.id).delete();
   const lost = [(t.subtasks || []).length && "subtaken", t.notes && "notitie"].filter(Boolean);
   const to = MOVE_TO.find(m => m.k === k).label;
@@ -2966,14 +2971,55 @@ function openCtx(t, x, y, host) {
   m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
   if (!matchMedia("(pointer: coarse)").matches) m.querySelector("button")?.focus();
 }
-const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id]");
-const ctxTaskOf = host => host && tasks.find(x => x.id === host.dataset.id);
+const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id], [data-g]");
+const ctxTaskOf = host => host && host.dataset.id && tasks.find(x => x.id === host.dataset.id);
+// Taak of Google-afspraak: het juiste menu openen
+function ctxOpen(host, x, y) {
+  const t = ctxTaskOf(host); if (t) { openCtx(t, x, y, host); return true; }
+  const ev = host?.dataset.g && gByKey(host.dataset.g); if (ev) { openGCtx(ev, x, y, host); return true; }
+  return false;
+}
+// Google-afspraak: zelfde menu, maar kopiëren (de afspraak blijft in Google staan)
+function openGCtx(ev, x, y, host) {
+  if (ctxTask?.id === "gm:" + gKey(ev) && !$("ctxMenu").hidden) return;
+  closeMenu(); closeCtx(); ctxTask = { id: "gm:" + gKey(ev) };
+  const m = $("ctxMenu"), f = gFeed(ev.feed), svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const tabIcon = id => $(id)?.querySelector("svg")?.outerHTML || svg(ICONS["→"]);
+  const item = (icon, label, fn) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem");
+    b.innerHTML = icon; b.append(el("span", null, label)); b.onclick = e => { e.stopPropagation(); closeCtx(); fn(); }; return b;
+  };
+  const name = ev.title.trim().slice(0, 200), d = ev.allDay ? ev.start : dkey(new Date(ev.start));
+  const toPlanner = () => {
+    const s = new Date(ev.start), e = new Date(ev.end), id = crypto.randomUUID();
+    const startTime = ev.allDay ? null : hm(s.getHours() * 60 + s.getMinutes());
+    const minutes = ev.allDay ? null : Math.max(15, Math.min(720, Math.round((e - s) / 60000)));
+    taskCol.add({ name, link: null, later: false, day: d, startTime, minutes, subtasks: [], done: false, doneAt: null,
+      sortOrder: nextOrder(groupOf(d), "sortOrder"), created: Date.now() }, id);
+    say(`${name} staat nu ook als taak op ${dayLong(d)}. De afspraak blijft in Google.`, () => { taskCol.doc(id).delete(); say("Taak weggehaald."); });
+  };
+  const toList = k => { const undo = copyToList(name, k); const to = MOVE_TO.find(o => o.k === k).label;
+    say(`${name} staat nu ook bij ${to}. De afspraak blijft in Google.`, () => { undo(); say("Weggehaald."); }); };
+  const cal = el("div", "ctx-sub g-cal", f?.name || "Google Agenda"); cal.style.setProperty("--gc", f?.color || G_COLORS[0]);
+  m.replaceChildren(el("div", "ctx-ttl", ev.title), cal, el("div", "ctx-sub", "Kopieer naar"),
+    item(tabIcon("tabTask"), "Planner (taak op die dag)", toPlanner),
+    ...MOVE_TO.map(o => item(tabIcon(o.tab), o.label, () => toList(o.k))),
+    document.createElement("hr"),
+    item(svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'), "Details", () => gInfo(ev, x, y, host)),
+    item(svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'), "Openen in Google Agenda",
+      () => window.open(`https://calendar.google.com/calendar/r/day/${d.replaceAll("-", "/")}`, "_blank", "noopener")));
+  host?.classList.add("ctx-on");
+  m.hidden = false;
+  const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)));
+  m.style.left = left + "px"; m.style.top = top + "px"; m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
+  if (!matchMedia("(pointer: coarse)").matches) m.querySelector("button")?.focus();
+}
 // Laptop: rechtermuisklik
 document.addEventListener("contextmenu", e => {
-  const host = ctxHost(e.target), t = ctxTaskOf(host);
-  if (!t) { closeCtx(); return; }
+  const host = ctxHost(e.target);
+  if (!host) { closeCtx(); return; }
   e.preventDefault();
-  openCtx(t, e.clientX, e.clientY, host);
+  if (!ctxOpen(host, e.clientX, e.clientY)) closeCtx();
 });
 // Na het loslaten komt er nog een tik op de taak: die opvangen (anders opent de taak), een tik in het menu wel doorlaten.
 function eatClick() {
@@ -2992,9 +3038,9 @@ document.addEventListener("pointerdown", e => {
   const move = ev => { if (ev.pointerId === e.pointerId && !fired && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) stop(); };
   const up = ev => { if (ev.pointerId !== e.pointerId) return; stop(); if (fired) eatClick(); }; // loslaten = geen tik op de taak
   const timer = setTimeout(() => {
-    const t = ctxTaskOf(host); if (!t || dragging) return stop();
+    if (dragging || !(ctxTaskOf(host) || host.dataset.g)) return stop();
     fired = true; navigator.vibrate?.(12);
-    openCtx(t, x0, y0 + 12, host);
+    ctxOpen(host, x0, y0 + 12);
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
@@ -3166,6 +3212,7 @@ const feedCol = collection("lists_calendar_feeds", r => {
 });
 let gTimer = null;
 const gFeed = id => feeds.find(f => f.id === id);
+const gKey = ev => ev.feed + "|" + ev.uid, gByKey = k => gEvents.find(ev => gKey(ev) === k);
 // Afspraken per dag: { all: [ev], timed: [{ ev, s, e }] } (minuten 0–1440, een afspraak over middernacht staat op beide dagen)
 function gIndex() {
   const m = new Map(), at = k => m.get(k) || (m.set(k, { all: [], timed: [] }), m.get(k));
@@ -3220,14 +3267,14 @@ function gBlock(it) {
   b.append(el("b", null, ev.title));
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, gTime(ev))); else b.classList.add("short");
   b.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
-  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.g = ev.uid;
+  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.g = gKey(ev);
   b.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, b); };
   b.onkeydown = e => { if (e.key === "Enter") { const r = b.getBoundingClientRect(); gInfo(ev, r.left, r.bottom, b); } };
   return b;
 }
 function gChip(ev, cls = "g-chip", tag = "button") {
   const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
-  c.style.setProperty("--gc", f?.color || G_COLORS[0]);
+  c.style.setProperty("--gc", f?.color || G_COLORS[0]); c.dataset.g = gKey(ev);
   c.append(el("i"), el("span", null, (ev.allDay ? "" : gTime(ev).slice(0, 5) + " ") + ev.title));
   c.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
   c.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, c); };

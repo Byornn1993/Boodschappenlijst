@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v36 (30/11, Bjorns vraag): menu ook op Google-afspraken.** Rechtermuisklik (laptop) of lang indrukken (gsm) op een Google-blok, -chip of -regel opent hetzelfde glazen menu, maar met **Kopieer naar**: Planner (taak op die dag, met uur en duur), Boodschappen, Later kopen, Challenges · Persoonlijk / Sales; daaronder Details en Openen in Google Agenda. De afspraak blijft in Google staan (alleen lezen); Ongedaan maken haalt de kopie weg. `copyToList()` is afgesplitst uit `moveToList()`; `ctxOpen()` kiest taak- of Google-menu; Google-elementen hebben `data-g` = feed|uid. Getest (1440×900 muis, 390×844 touch), geen JS-fouten. CACHE `lists-v36`.
+
 **lists-v35 (30/11, Bjorns vraag): taakblad compact.** Glas, gouden pillen en doorschijnende velden blijven, maar de indeling is weer die van vroeger (geen tegels per sectie, geen "TAAK"-label/greepje, kop en voet niet meer vast, sectienamen klein): alles in één oogopslag. CSS-blok "lists-v35" overschrijft het taakblad-deel van v33. CACHE `lists-v35`.
 
 **lists-v34 (30/11, Bjorns vraag): Google Agenda in de Planner (alleen lezen). Migratie 010 + edge function `lists-gcal` uitgevoerd op 30/11 (Bjorns ja); app live na `Push Ordo.cmd`.** Bjorns keuzes: koppelen via het **geheime iCal-adres** (geen Google-login), afspraken als **aparte laag** (geen taken, geen dubbels), agenda's **Hoofdagenda en Schat** (niet BEZET).
