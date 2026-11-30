@@ -1061,6 +1061,12 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-recur-foot .btn { min-height: 42px; padding: 0 18px; }
 .g-recur-foot .btn:not(.ghost) { background: var(--gl-gold); color: #101418; border: 0; box-shadow: var(--gl-gold-shadow); }
 .g-recur-foot .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--gl-line); }
+.tl-block.rep { opacity: .6; box-shadow: none; border: 1px dashed color-mix(in srgb, var(--lc) 70%, transparent); border-left: 3px dashed var(--lc);
+  background: color-mix(in srgb, var(--lc) 14%, transparent); }
+.tl-block.rep:hover, .tl-block.rep:focus-visible { opacity: .9; }
+.r-row { border-style: dashed; opacity: .8; }
+.tl-chip.rep { border-style: dashed; opacity: .75; }
+.rep-hint { color: var(--muted); font-size: .78rem; line-height: 1.4; }
 .g-unhide { align-self: flex-start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--accent); font: 600 .78rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .g-err { color: var(--neg) !important; margin: 0; font-size: .85rem; }
 .g-switch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 1px solid var(--gl-soft); cursor: pointer;
@@ -1822,6 +1828,45 @@ function nextDay(k, r) {
   const d = dparse(k), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1);
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dkey(d);
 }
+// ── Herhalingen vooruit tonen (lists-v38, Bjorns melding "herhalen doet niets"). Een herhalende taak bestaat in de database één keer;
+// de volgende keer wordt echt zodra je deze afvinkt (setDone). Tot dan tonen kalender, tijdlijn en dagkolommen de komende keren als voorbeeld.
+let rIdx = null;
+function repIndex() {
+  if (rIdx) return rIdx;
+  const m = new Map(), end = typeof RANGE_END === "string" ? RANGE_END : "2028-12-31";
+  for (const t of tasks) {
+    if (!t.repeat || t.done || t.later) continue;
+    let k = where(t);
+    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat); if (k > end) break; (m.get(k) || m.set(k, []).get(k)).push(t); }
+  }
+  return rIdx = m;
+}
+const repOn = k => repIndex().get(k) || [];
+function repBlock(it) {
+  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block rep");
+  b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
+  b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
+  b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
+  b.append(el("b", null, "↻ " + t.name));
+  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); else b.classList.add("short");
+  b.title = `${t.name} · herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`;
+  b.tabIndex = 0; b.setAttribute("role", "button");
+  b.onclick = e => { e.stopPropagation(); openSheet(t); };
+  b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
+  return b;
+}
+function repList(k) {
+  const list = repOn(k).slice().sort((a, b) => (a.startTime || "99") < (b.startTime || "99") ? -1 : 1);
+  if (!list.length) return null;
+  const box = el("div", "g-list r-list"); box.setAttribute("aria-label", "Herhalende taken (voorbeeld)");
+  for (const t of list) {
+    const r = el("button", "g-row r-row"); r.type = "button"; r.style.setProperty("--gc", t.label ? labelColor(t.label) : "var(--accent)");
+    r.append(el("i"), el("span", null, `↻ ${t.startTime ? t.startTime + " " : ""}${t.name}`));
+    r.title = `Herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`; r.onclick = e => { e.stopPropagation(); openSheet(t); };
+    box.append(r);
+  }
+  return box;
+}
 // Labels krijgen vanzelf een vaste kleur, afgeleid van de naam
 const LABEL_COLORS = ["#B08D57", "#7FA7C9", "#8DBF98", "#E0907E", "#B99BD6", "#D9AE63"];
 const labelColor = l => LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
@@ -1888,7 +1933,7 @@ function column(key) {
   head.append(row, meta);
   if (!isDump && plMode === "tasks" && !narrow.matches) { row.title = "Toon deze dag in de tijdlijn"; row.classList.add("pick"); row.onclick = () => { plSel = key; renderTasks(); }; }
   if (!isDump && all) { const bar = el("div", "bar"), s = el("span"); s.style.width = Math.round(done.length / all * 100) + "%"; bar.append(s); head.append(bar); }
-  if (!isDump) { gCheckRange(key); const gl = gList(key); if (gl) head.append(gl); }
+  if (!isDump) { gCheckRange(key); const gl = gList(key); if (gl) head.append(gl); const rl = repList(key); if (rl) head.append(rl); }
   const f = el("form", "pl-add"), inp = el("input");
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
   inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : "+ Taak toevoegen";
@@ -2136,6 +2181,7 @@ function fillCal(wrap, at) {
 }
 
 function renderTasks(force) {
+  rIdx = null; // herhalingen opnieuw uitrekenen
   // Midden in het typen van een taak op de tijdlijn: niet opnieuw tekenen
   if (!force && document.activeElement?.classList.contains("tl-input")) return;
   const t0 = today();
@@ -2226,7 +2272,9 @@ function allDay(key) {
   const box = el("div", "tl-allday"), open = groupOf(key).filter(t => !t.startTime);
   box.append(el("span", null, "Zonder uur"));
   const gall = gDay(key).all; box.append(...gall.map(ev => gChip(ev, "tl-chip g-chip")));
-  if (!open.length && !gall.length) box.append(el("em", null, "niets"));
+  const rall = repOn(key).filter(t => !t.startTime);
+  for (const t of rall) { const b = el("button", "tl-chip rep", "↻ " + t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
+  if (!open.length && !gall.length && !rall.length) box.append(el("em", null, "niets"));
   for (const t of open) { const b = el("button", "tl-chip", t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
   return box;
 }
@@ -2289,6 +2337,7 @@ function tlCol(key, isToday) {
   const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
     .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) }))
     .concat(gDay(key).timed.map(x => ({ ev: x.ev, g: true, s: x.s, e: Math.min(1440, x.e) }))) // Google-afspraken in dezelfde rijen
+    .concat(repOn(key).filter(t => t.startTime).map(t => ({ t, rep: true, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })))
     .sort((x, y) => x.s - y.s || y.e - x.e);
   // Overlappende blokken naast elkaar
   let cluster = null, end = -1;
@@ -2297,7 +2346,7 @@ function tlCol(key, isToday) {
     let l = cluster.lanes.findIndex(e => e <= it.s); if (l < 0) l = cluster.lanes.length;
     cluster.lanes[l] = it.e; it.l = l; it.c = cluster; end = Math.max(end, it.e);
   }
-  for (const it of timed) col.append(it.g ? gBlock(it) : block(it));
+  for (const it of timed) col.append(it.g ? gBlock(it) : it.rep ? repBlock(it) : block(it));
   if (isToday) { const n = el("div", "tl-now"); const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; col.append(n); }
   // Klik op een lege plek: meteen een taak op dat uur typen
   col.onclick = e => {
@@ -2602,7 +2651,7 @@ function drawSheet(focusId) {
 
   const rep = el("select"); rep.setAttribute("aria-label", "Herhalen");
   for (const [v, txt] of Object.entries(REPEATS)) rep.add(new Option(txt, v, false, v === s.repeat));
-  rep.onchange = () => s.repeat = rep.value;
+  rep.onchange = () => { s.repeat = rep.value; drawSheet(); };
   const lnk = el("select"); lnk.setAttribute("aria-label", "Gekoppeld aan een lijst");
   for (const [v, txt] of [["", "Geen lijst"], ...Object.entries(LINKS)]) lnk.add(new Option(txt, v, false, v === s.link));
   lnk.onchange = () => s.link = lnk.value;
@@ -2627,7 +2676,8 @@ function drawSheet(focusId) {
   const foot = el("div", "sh-foot"); foot.append(del, ok);
 
   box.replaceChildren(top, when, timeSec, labSec, sec("Subtaken", subs, addSub), sec("Notities", notes),
-    sec("Herhalen", rep), sec("Gekoppeld aan", lnk), foot);
+    sec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
+    sec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
 }
 

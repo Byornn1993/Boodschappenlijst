@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v38 (30/11, Bjorns melding "herhalen doet niets"): herhalingen vooruit tonen.** Opslaan van Herhalen werkte wel, maar een herhalende taak bestaat maar één keer in de database en de volgende kwam pas bij afvinken: in de kalender zag je dus niets. Nu rekent `repIndex()` de komende keren uit (tot `RANGE_END`) en tonen tijdlijn/kalender (gestreepte blokken `↻`, `repBlock`), dagkolommen (`repList`) en gsm "Zonder uur" ze als voorbeeld. Tik = de taak openen. Ze worden echt zoals vroeger: bij afvinken (setDone). In het taakblad staat een korte uitleg onder Herhalen. Geen databasewijziging. Getest: wekelijks + dagelijks, afvinken verschuift de voorbeelden, geen JS-fouten. CACHE `lists-v38`.
+
 **lists-v37 (30/11, Bjorns vraag): Google-afspraken verbergen + slepen met de vinger.**
 - Migratie `011_agenda_verborgen.sql` (uitgevoerd 30/11 na Bjorns keuze "verbergen, synct"; getest met `tests/db/migratie-011.mjs`): kolom `hidden text[]` (max 2000) op `lists_calendar_feeds`. Sleutels: uid van één keer, `s:<reeks>` = alle keren, `f:<reeks>|<begin>` = deze en volgende keren. Reeks = uid zonder `@<datum>` (`gSeries`).
 - Menu Google-afspraak: knop **Verwijderen** = verbergen in Ordo (in Google blijft alles). Bij een herhalende afspraak eerst een glazen keuzevenster zoals in Ellie (`gRecur`): Alleen deze keer / Deze en volgende keren / Alle keren in de reeks, Annuleren / Doorgaan. Ongedaan maken via de melding; alles terugzetten via ⋮ → Google Agenda ("N verborgen · terugzetten").
