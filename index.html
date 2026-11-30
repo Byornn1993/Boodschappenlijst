@@ -1218,6 +1218,22 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .chip, .chips > *, .pl-meta, .pl-sub, .tl-block small, .tl-day, .tl-gut span, .g-row, .g-chip, .r-row, .count, .price, .toast, #syncText, .an-panel { font-variant-numeric: tabular-nums; }
 .btn, .toggle { letter-spacing: -.005em; }
 @media (max-width: 720px) { h1 { font-size: 28px; } body.plan header h1 { font-size: 24px; } }
+
+/* ══ lists-v43 (premium stap 2): bevestiging bij afvinken ══ */
+.card-body .name .nm { background: linear-gradient(var(--champ), var(--champ)) no-repeat 0 62% / 0% 1.5px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .55s cubic-bezier(.65,0,.35,1) .1s, color .3s .3s; }
+li.card.done .name { text-decoration: none; }
+li.card.done .name .nm, li.card.just-done .name .nm { background-size: 100% 1.5px; color: var(--muted); }
+li.card.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
+li.card.just-done { transition: opacity .3s ease .3s; opacity: .72; }
+@keyframes ckPop { 0% { transform: scale(1); } 35% { transform: scale(.8); } 70% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes ckRing { from { box-shadow: 0 0 0 0 rgba(176,141,87,.75); } to { box-shadow: 0 0 0 13px rgba(176,141,87,0); } }
+.all-done { position: fixed; z-index: 45; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  padding: 12px 20px; border-radius: 999px; font: 700 13px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
+  background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  border: 1px solid var(--gl-line); box-shadow: 0 0 40px rgba(176,141,87,.25), 0 18px 50px rgba(0,0,0,.45); animation: allDone 2.2s cubic-bezier(.32,.72,0,1) both; }
+@keyframes allDone { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%); } }
+@media (prefers-reduced-motion: reduce) { .card-body .name .nm { transition: none; } li.card.just-done > .check { animation: none; } .all-done { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1702,7 +1718,7 @@ function dragStart(e, li, drop) {
 // Zolang nog niet alles is opgehaald staat er "Laden…" en geen "Je lijst is leeg".
 let loaded = false;
 function render() {
-  if (dragging) { renderLater = true; return; }
+  if (dragging || animHold) { renderLater = true; if (animHold) setTimeout(() => { if (!animHold && renderLater) { renderLater = false; render(); } }, 620); return; }
   const focused = document.activeElement?.dataset?.grip;
   loaded = tables.every(t => t.ready); $("loading").hidden = loaded;
   renderTasks(); renderShopping(); renderChallenges(); renderBuys();
@@ -1988,9 +2004,9 @@ function column(key) {
 
 function card(t, group) {
   const li = el("li", "card" + (t.done ? " done" : "") + (t.startTime && !t.done ? " timed" : "")); li.dataset.id = t.id;
-  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => setDone(t, v));
-  const body = el("div", "card-body"), chips = el("div", "chips");
-  body.append(el("span", "name", t.name), chips);
+  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => v ? doneWithFlair(li, t) : setDone(t, false));
+  const body = el("div", "card-body"), chips = el("div", "chips"), nm = el("span", "name");
+  nm.append(el("span", "nm", t.name)); body.append(nm, chips);
   if (t.startTime) chips.append(chip("time", "clock", t.minutes ? `${t.startTime}–${endTime(t.startTime, t.minutes)}` : t.startTime));
   else if (t.minutes) chips.append(chip("", "clock", dur(t.minutes)));
   if (t.label) { const l = chip("lbl", null, t.label); l.style.setProperty("--lc", labelColor(t.label)); chips.append(l); }
@@ -2028,6 +2044,23 @@ function addTask(key, raw) {
 
 // Afvinken. Een doorgeschoven taak telt voor de dag waarop je hem afvinkt.
 // Herhalende taak: de volgende staat meteen klaar op de volgende dag (en de afgevinkte herhaalt zelf niet meer).
+// lists-v43 (premium stap 2): afvinken met een bevestiging. Het vakje veert in met een gouden ring, een streep trekt zich
+// van links naar rechts door de naam; pas daarna (± een halve seconde) schuift de taak naar "Klaar".
+// Is daarmee alles van vandaag gedaan, dan verschijnt kort "Alles klaar voor vandaag".
+let animHold = false;
+function doneWithFlair(li, t) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setDone(t, true); allDoneCheck(t); return; }
+  li.classList.add("just-done"); animHold = true;
+  setTimeout(() => { animHold = false; setDone(t, true); allDoneCheck(t); }, 560);
+}
+function allDoneCheck(t) {
+  const k = t.later ? null : where(t), t0 = today();
+  if (k !== t0 || groupOf(t0).some(x => x.id !== t.id && !x.done)) return;
+  if (!tasks.some(x => x.done && where(x) === t0)) return;
+  $("allDone")?.remove();
+  const d = el("div", "all-done", "✦ Alles klaar voor vandaag ✦"); d.id = "allDone"; d.setAttribute("role", "status");
+  document.body.append(d); setTimeout(() => d.remove(), 2200);
+}
 function setDone(t, v) {
   const patch = { done: v, doneAt: v ? Date.now() : null };
   if (v && !t.later && where(t) !== t.day) patch.day = where(t);
