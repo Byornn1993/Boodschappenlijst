@@ -799,14 +799,15 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 .themebtn { border-radius: 12px; background: var(--card); border-color: var(--card-line); }
 /* lists-v49: themaknop leeft (Bjorns keuze 30/11): zon B = stralen om beurten korter/langer, maan C = wiegen + twinkelende sterretjes (v50: 5 sterretjes, langere stralen) */
 #thIcon { overflow: visible; }
-#thIcon .ry { transform-origin: 12px 12px; animation: thRay 2.4s ease-in-out infinite; }
+/* lists-v52: geen scale()-animaties (iOS tekende de kop dan wazig); stralen krimpen via stroke-dasharray, sterretjes groeien via stroke-width */
+#thIcon .ry { stroke-dasharray: 1 1; animation: thRay 2.4s ease-in-out infinite; }
 #thIcon .ry.r2 { animation-delay: .6s; } #thIcon .ry.r3 { animation-delay: 1.2s; } #thIcon .ry.r4 { animation-delay: 1.8s; }
-@keyframes thRay { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .45; } }
+@keyframes thRay { 0%, 100% { stroke-dasharray: 1 1; opacity: 1; } 50% { stroke-dasharray: .45 1; opacity: .45; } }
 #thIcon .mn { transform-origin: 12px 12px; animation: thRock 3s ease-in-out infinite; }
 @keyframes thRock { 0%, 100% { transform: rotate(-18deg) translateY(.6px); } 50% { transform: rotate(14deg) translateY(-1.2px); } }
-#thIcon .st { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: thTwinkle 2s ease-in-out infinite; }
+#thIcon .st { fill: currentColor; stroke: currentColor; stroke-width: 0; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; animation: thTwinkle 2s ease-in-out infinite; }
 #thIcon .st.s2 { animation-delay: .4s; } #thIcon .st.s3 { animation-delay: .8s; } #thIcon .st.s4 { animation-delay: 1.2s; } #thIcon .st.s5 { animation-delay: 1.6s; }
-@keyframes thTwinkle { 0%, 100% { opacity: 0; transform: scale(0) rotate(0); } 45% { opacity: 1; transform: scale(1.35) rotate(45deg); } 60% { opacity: 1; transform: scale(1) rotate(60deg); } }
+@keyframes thTwinkle { 0%, 100% { opacity: 0; stroke-width: 0; transform: rotate(0); } 45% { opacity: 1; stroke-width: 1.1; transform: rotate(45deg); } 60% { opacity: 1; stroke-width: .3; transform: rotate(60deg); } }
 @media (prefers-reduced-motion: reduce) { #thIcon .ry, #thIcon .mn, #thIcon .st { animation: none; } #thIcon .st { opacity: 1; } }
 /* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
 @media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { padding-right: 48px; } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
@@ -1627,7 +1628,7 @@ function applyTheme() {
   // lists-v49: geanimeerd (zon B: stralen per paar, maan C: wiegen + sterretjes); CSS onder .themebtn
   $("thIcon").innerHTML = light
     ? '<path class="mn" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path class="st s1" d="M19 2.50l0.60 1.40 1.40 0.60-1.40 0.60-0.60 1.40-0.60-1.40-1.40-0.60 1.40-0.60Z"/><path class="st s2" d="M22 7.50l0.39 0.91 0.91 0.39-0.91 0.39-0.39 0.91-0.39-0.91-0.91-0.39 0.91-0.39Z"/><path class="st s3" d="M15.6 0.50l0.33 0.77 0.77 0.33-0.77 0.33-0.33 0.77-0.33-0.77-0.77-0.33 0.77-0.33Z"/><path class="st s4" d="M23.2 2.20l0.30 0.70 0.70 0.30-0.70 0.30-0.30 0.70-0.30-0.70-0.70-0.30 0.70-0.30Z"/><path class="st s5" d="M16.6 6.50l0.27 0.63 0.63 0.27-0.63 0.27-0.27 0.63-0.27-0.63-0.63-0.27 0.63-0.27Z"/>'
-    : '<circle cx="12" cy="12" r="4"/><path class="ry" d="M12 .5V4M12 20v3.5"/><path class="ry r2" d="M3.87 3.87l2.47 2.47M17.66 17.66l2.47 2.47"/><path class="ry r3" d="M.5 12H4M20 12h3.5"/><path class="ry r4" d="M6.34 17.66l-2.47 2.47M20.13 3.87l-2.47 2.47"/>';
+    : '<circle cx="12" cy="12" r="4"/><path class="ry" pathLength="1" d="M12 4V.5"/><path class="ry" pathLength="1" d="M12 20v3.5"/><path class="ry r2" pathLength="1" d="M6.34 6.34L3.87 3.87"/><path class="ry r2" pathLength="1" d="M17.66 17.66l2.47 2.47"/><path class="ry r3" pathLength="1" d="M4 12H.5"/><path class="ry r3" pathLength="1" d="M20 12h3.5"/><path class="ry r4" pathLength="1" d="M6.34 17.66l-2.47 2.47"/><path class="ry r4" pathLength="1" d="M17.66 6.34l2.47-2.47"/>';
 }
 // Eén tik = licht <-> donker (Bjorns keuze, 28/11)
 $("btnThemeTgl").onclick = () => {

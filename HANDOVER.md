@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v52 (30/11):** geen scale()-animaties meer in het thema-icoon (Bjorns screenshot: titel en knop bovenaan wazig op de iPhone; waarschijnlijk tekende Safari de kop op de laagste schaal van de animatie). Stralen krimpen nu via `stroke-dasharray` (8 losse stralen met `pathLength="1"`, getekend van binnen naar buiten), sterretjes groeien via `stroke-width` en draaien; maan blijft wiegen (alleen rotatie). Nog te bevestigen op de iPhone.
+
 **lists-v51 (30/11, Bjorn: "maan niet duidelijk"):** maan wiegt sterker en sneller (−18° tot +14°, 3 s) en deint 1,8 px op en neer; sterretjes ploppen op (schaal 0 → 1,35 → 1 met kwartdraai), om de 0,4 s een ander, cyclus 2 s.
 
 **lists-v50 (30/11, Bjorns vraag):** zonnestralen langer (van 2 naar 3,5 eenheden, reiken tot de rand van het 24-vak) en de maan heeft 5 sterretjes in verschillende groottes (`.st.s1`–`.s5`, telkens ~0,5 s later twinkelend).
