@@ -1010,6 +1010,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   border-left: 3px solid var(--gc); box-shadow: none; z-index: 1;
   background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--gc) 9%, transparent) 7px 8px); }
 .tl-block.g-block:hover, .tl-block.g-block:focus-visible { outline: 1px solid var(--gc); }
+.tl-block.g-block { cursor: grab; }
 .g-chip, .g-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; cursor: pointer;
   font: 600 .74rem var(--font-body); color: var(--fg); border-radius: 999px; padding: 2px 8px 2px 6px;
   background: color-mix(in srgb, var(--gc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 40%, transparent); }
@@ -3143,6 +3144,7 @@ document.addEventListener("pointerdown", e => {
     ctxOpen(host, x0, y0 + 12);
     // Blok op de tijdlijn: blijf je vinger houden en schuif je, dan verplaats je het (zoals met de muis)
     if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t && !t.done) blockDrag(e, host, t, true); }
+    else if (host.matches(".g-block")) { const ev = gByKey(host.dataset.g); if (ev) gBlockDrag(e, host, ev, true); }
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
@@ -3393,9 +3395,54 @@ function gBlock(it) {
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, gTime(ev))); else b.classList.add("short");
   b.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
   b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.g = gKey(ev);
-  b.onclick = e => { e.stopPropagation(); gInfo(ev, e.clientX, e.clientY, b); };
+  b.onclick = e => { e.stopPropagation(); if (Date.now() >= dragSuppress) gInfo(ev, e.clientX, e.clientY, b); };
   b.onkeydown = e => { if (e.key === "Enter") { const r = b.getBoundingClientRect(); gInfo(ev, r.left, r.bottom, b); } };
+  b.addEventListener("pointerdown", e => gBlockDrag(e, b, ev));
   return b;
+}
+// Google-blok verslepen (lists-v39): Google zelf verandert niet (alleen lezen). Ordo maakt een eigen taak op het nieuwe uur
+// en verbergt deze keer van de Google-afspraak, zodat hij in Ordo verschoven lijkt. Ongedaan maken zet alles terug.
+function gBlockDrag(e, b, ev, touch) {
+  if (touch ? dragging : e.pointerType !== "mouse" || e.button !== 0 || dragging) return;
+  if (!touch) e.preventDefault(); else touchDragging = true;
+  const x0 = e.clientX, y0 = e.clientY, grab = y0 - b.getBoundingClientRect().top;
+  const s = new Date(ev.start), en = new Date(ev.end), m0 = ev.allDay ? 60 : Math.max(15, Math.min(720, Math.round((en - s) / 60000)));
+  let on = false, drop = null, ghost = null;
+  const move = x => {
+    if (x.pointerId !== e.pointerId) return;
+    if (!on) {
+      if (Math.hypot(x.clientX - x0, x.clientY - y0) < (touch ? 8 : 4)) return;
+      on = true; dragging = true; document.body.classList.add("drag-active"); if (touch) closeCtx();
+      b.classList.add("pl-lifted"); ghost = el("div", "tl-ghost"); ghost.style.height = m0 * HPX / 60 + "px";
+    }
+    x.preventDefault();
+    const col = document.elementFromPoint(x.clientX, x.clientY)?.closest(".tl-col");
+    if (!col) { ghost.remove(); drop = null; return; }
+    const st = clampStart(snap((x.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
+    ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${ev.title}`; col.append(ghost);
+    drop = { day: col.dataset.day, start: st }; tlAutoScroll(x);
+  };
+  const end = x => {
+    if (x.pointerId !== e.pointerId) return;
+    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+    touchDragging = false;
+    if (!on) return;
+    ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
+    dragging = false; dragSuppress = Date.now() + 300;
+    const same = drop && !ev.allDay && drop.day === dkey(s) && drop.start === s.getHours() * 60 + s.getMinutes();
+    if (x.type === "pointerup" && drop && !same) {
+      const f = gFeed(ev.feed), id = crypto.randomUUID(), name = ev.title.trim().slice(0, 200) || "Afspraak";
+      taskCol.add({ name, link: null, later: false, day: drop.day, startTime: hm(drop.start), minutes: m0, subtasks: [], done: false, doneAt: null,
+        sortOrder: nextOrder(groupOf(drop.day), "sortOrder"), created: Date.now() }, id);
+      if (f && !f.hidden.includes(ev.uid)) feedCol.doc(f.id).update({ hidden: [...f.hidden, ev.uid].slice(-2000) });
+      say(`${name} staat in Ordo nu op ${dayLong(drop.day)} om ${hm(drop.start)}. In Google is niets veranderd.`, () => {
+        taskCol.doc(id).delete(); const g = f && gFeed(f.id); if (g) feedCol.doc(g.id).update({ hidden: g.hidden.filter(k => k !== ev.uid) });
+        say("Teruggezet.");
+      });
+    }
+    renderLater = false; render();
+  };
+  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function gChip(ev, cls = "g-chip", tag = "button") {
   const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }

@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v39 (30/11, Bjorns vraag): Google-blokken verslepen (muis + vinger).** Gekopieerde afspraken (gewone taken) konden al verslepen; nu ook het Google-blok zelf. `gBlockDrag()`: laptop slepen met de muis, gsm lang indrukken en schuiven. Bij loslaten: nieuwe Ordo-taak op dat uur/die dag (zelfde duur) + deze keer van de Google-afspraak verborgen in Ordo (`hidden`). Google verandert niet (alleen lezen); melding zegt dat. Ongedaan maken haalt de taak weg en zet de afspraak terug. Gewone klik = details zoals voordien. Getest op 1440×900 en 390×844, geen JS-fouten. CACHE `lists-v39`.
+
 **lists-v38 (30/11, Bjorns melding "herhalen doet niets"): herhalingen vooruit tonen.** Opslaan van Herhalen werkte wel, maar een herhalende taak bestaat maar één keer in de database en de volgende kwam pas bij afvinken: in de kalender zag je dus niets. Nu rekent `repIndex()` de komende keren uit (tot `RANGE_END`) en tonen tijdlijn/kalender (gestreepte blokken `↻`, `repBlock`), dagkolommen (`repList`) en gsm "Zonder uur" ze als voorbeeld. Tik = de taak openen. Ze worden echt zoals vroeger: bij afvinken (setDone). In het taakblad staat een korte uitleg onder Herhalen. Geen databasewijziging. Getest: wekelijks + dagelijks, afvinken verschuift de voorbeelden, geen JS-fouten. CACHE `lists-v38`.
 
 **lists-v37 (30/11, Bjorns vraag): Google-afspraken verbergen + slepen met de vinger.**
