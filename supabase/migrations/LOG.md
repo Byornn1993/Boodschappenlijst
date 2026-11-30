@@ -13,3 +13,4 @@ Noteer hier de datum nadat een bestand is uitgevoerd in de SQL Editor van het Su
 | `007_challenges_sales.sql` | 2026-11-18 | Claude, via Chrome |
 | `008_planner.sql` | 2026-11-27 | Claude, via Supabase-connector (15 taken voor en na, inhoud gelijk) |
 | `009_taken_archief.sql` | 2026-11-28 | Claude, via Supabase-connector (19 taken voor en na, inhoud gelijk, 0 gearchiveerd) |
+| `010_agenda.sql` | 2026-11-30 | Claude, via Supabase-connector (taken 27, items 54, challenges 9, wensen 4: voor en na gelijk; nieuwe tabel leeg, RLS aan, 4 policies, in realtime). Edge function `lists-gcal` v1 gedeployd (verify_jwt aan) |
