@@ -1325,6 +1325,44 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @keyframes spFade { to { opacity: 1; } }
 @keyframes spSlide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .sp-logo path { animation: none; stroke-dashoffset: 0; } .sp-word, .sp-tag, .sp-bar { animation: none; opacity: 1; } .sp-bar i { animation: none; } #splash { transition: none; } }
+/* Winkelmenuutje (lists-v55): klein, glas, onder of boven de pil */
+.shoppop { position: fixed; z-index: 40; display: flex; gap: 4px; padding: 5px; border-radius: 16px;
+  background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-hi, transparent), 0 14px 34px -8px rgba(0,0,0,.5); transform-origin: var(--ox, 50%) var(--oy, 0); animation: ctxIn .14s ease-out; }
+.shoppop button { min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--fg);
+  font: 600 .8rem var(--font-body); letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
+.shoppop button:hover, .shoppop button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+.shoppop button.on { color: var(--glass-gold, var(--accent)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+@media (pointer: coarse) { .shoppop button { min-height: 44px; font-size: .9rem; } }
+.icon.shop-pill.pop-on span { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@media (prefers-reduced-motion: reduce) { .shoppop { animation: none; } }
+/* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
+   Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
+   (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
+@media (min-width: 900px) and (min-height: 501px) and (hover: hover) and (pointer: fine) {
+  body.plan .tabs { overflow: hidden; z-index: 30; transition: width .26s cubic-bezier(.22,.8,.24,1) .08s, box-shadow .26s, background .26s; }
+  body.plan .tabs button { justify-content: flex-start; padding: 0 0 0 16px; gap: 14px; white-space: nowrap; }
+  body.plan .tabs button .lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; opacity: 0; transform: translateX(-6px);
+    transition: opacity .16s, transform .2s; }
+  body.plan .tabs:hover, body.plan .tabs:has(:focus-visible) { width: 236px;
+    background: linear-gradient(180deg, rgba(44,62,80,.42), rgba(16,20,24,.46));
+    -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px -10px rgba(0,0,0,.55), 0 0 0 1px var(--glass-line); }
+  :root[data-theme="light"] body.plan .tabs:hover, :root[data-theme="light"] body.plan .tabs:has(:focus-visible) { background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(251,246,238,.5));
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px -14px rgba(44,62,80,.35), 0 0 0 1px var(--glass-line); }
+  body.plan .tabs:hover button .lbl, body.plan .tabs:has(:focus-visible) button .lbl { opacity: 1; transform: none; transition-delay: .12s; }
+  body.plan .tabs:hover button[aria-selected="true"], body.plan .tabs:has(:focus-visible) button[aria-selected="true"] { background: linear-gradient(90deg, var(--glass-glow), transparent 85%); }
+  body.plan .tabs:hover button[aria-selected="true"]::after, body.plan .tabs:has(:focus-visible) button[aria-selected="true"]::after { right: 16px; }
+  /* Logo bovenaan schuift mee open met naam */
+  body.plan .side-brand { z-index: 31; transition: width .26s cubic-bezier(.22,.8,.24,1) .08s; justify-content: flex-start; padding-left: 15px; overflow: hidden; }
+  body.plan .side-brand span { display: block; opacity: 0; white-space: nowrap; transition: opacity .16s; }
+  body.plan:has(.tabs:hover) .side-brand, body.plan:has(.tabs :focus-visible) .side-brand { width: 236px; }
+  body.plan:has(.tabs:hover) .side-brand span, body.plan:has(.tabs :focus-visible) .side-brand span { opacity: 1; transition-delay: .12s; }
+}
+@media (min-width: 900px) and (min-height: 501px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  body.plan .tabs, body.plan .side-brand, body.plan .tabs button .lbl, body.plan .side-brand span { transition: none; }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1866,15 +1904,47 @@ const shopOf = it => SHOPS.includes(it.shop) ? it.shop : null;
 const shopName = s => s || "Overal";
 let shopView = pref.get("lists-shop") || ""; if (!SHOPS.includes(shopView)) shopView = "";
 const inShopView = it => !shopView || shopOf(it) === shopView || shopOf(it) === null;
-function cycleShop(it) {
-  const next = SHOP_ORDER[(SHOP_ORDER.indexOf(shopOf(it)) + 1) % SHOP_ORDER.length];
+// Klein glazen menuutje met de winkels (lists-v55, Bjorns vraag): muis erover op de laptop, tik op de gsm. Eén klik = winkel gekozen.
+let shopPopTimer = null;
+function closeShopPop() { clearTimeout(shopPopTimer); $("shopPop")?.remove(); document.querySelector(".shop-pill.pop-on")?.classList.remove("pop-on"); }
+function setShop(it, next) {
+  closeShopPop(); if (next === shopOf(it)) return;
   col.doc(it.id).update({ shop: next });
   say(`${it.name}: ${shopName(next)}${shopView && next && next !== shopView ? " (staat nu bij " + next + ")" : ""}.`);
 }
-function shopPill(it) {
-  const s = shopOf(it), b = btn("shop-pill" + (s ? "" : " none"), "", `Winkel: ${shopName(s)}. Tik om te wisselen`, () => cycleShop(it));
-  b.replaceChildren(el("span", null, shopName(s))); return b;
+function openShopPop(it, pill) {
+  if ($("shopPop")?.dataset.id === it.id) return;
+  closeShopPop();
+  const pop = el("div", "shoppop"); pop.id = "shopPop"; pop.dataset.id = it.id; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Winkel voor " + it.name);
+  for (const s of SHOP_ORDER) {
+    const b = el("button", shopOf(it) === s ? "on" : "", shopName(s)); b.type = "button"; b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", shopOf(it) === s); b.onclick = e => { e.stopPropagation(); setShop(it, s); };
+    pop.append(b);
+  }
+  pop.onmouseenter = () => clearTimeout(shopPopTimer);
+  pop.onmouseleave = () => { shopPopTimer = setTimeout(closeShopPop, 220); };
+  document.body.append(pop); pill.classList.add("pop-on");
+  const r = pill.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  const below = r.bottom + 6 + h < innerHeight - 90;
+  pop.style.left = left + "px"; pop.style.top = (below ? r.bottom + 4 : r.top - h - 4) + "px";
+  pop.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px"); pop.style.setProperty("--oy", below ? "0px" : h + "px");
+  if (!matchMedia("(hover: hover)").matches) pop.querySelector("button.on, button")?.focus({ preventScroll: true });
 }
+function shopPill(it) {
+  const s = shopOf(it), b = btn("shop-pill" + (s ? "" : " none"), "", `Winkel: ${shopName(s)}. Kies een winkel`, e => {
+    e.stopPropagation(); $("shopPop")?.dataset.id === it.id && !matchMedia("(hover: hover)").matches ? closeShopPop() : openShopPop(it, b); });
+  b.replaceChildren(el("span", null, shopName(s)));
+  b.setAttribute("aria-haspopup", "menu");
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    b.onmouseenter = () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b), 120); };
+    b.onmouseleave = () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => { if (!$("shopPop")?.matches(":hover")) closeShopPop(); }, 220); };
+  }
+  return b;
+}
+document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill")) closeShopPop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeShopPop(); });
+document.addEventListener("scroll", closeShopPop, true);
 function drawShopBar(onList) {
   const bar = $("shopBar"), open = onList.filter(i => !i.done);
   bar.hidden = !onList.length && !shopView;
