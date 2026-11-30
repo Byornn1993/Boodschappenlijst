@@ -977,6 +977,18 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 @keyframes pgInL { from { transform: translateX(-100%); } }
 @keyframes pgOutL { to { transform: translateX(-100%); } }
 @keyframes pgOutR { to { transform: translateX(100%); } }
+/* lists-v31: Verplaats naar… (rechtermuisklik op de laptop, lang indrukken op de gsm) */
+.card, .tl-block { -webkit-touch-callout: none; }
+@media (pointer: coarse) { .card, .tl-block { -webkit-user-select: none; user-select: none; } }
+.ctxmenu { min-width: 240px; max-width: calc(100vw - 16px); background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  border-color: color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent); animation: ctxIn .14s ease-out; transform-origin: var(--ox, 0) var(--oy, 0); }
+.ctxmenu .ctx-ttl { padding: 8px 12px 4px; font: 600 .82rem var(--font-body); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.ctxmenu .ctx-sub { padding: 2px 12px 4px; font: 600 .68rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.ctxmenu button.neg, .ctxmenu button.neg svg.i { color: var(--neg); }
+@media (pointer: coarse) { .ctxmenu button { min-height: 46px; font-size: 1rem; } }
+.card.ctx-on, .tl-block.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
+@keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1154,6 +1166,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   <button type="button" role="menuitem" id="mnShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Delen</span></button>
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
 </div>
+<div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
 <div class="sheet-back an-back" id="analytics" hidden>
   <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="anTitle">
     <div class="an-top"><h2 id="anTitle">Analytics</h2><button class="icon" id="anClose" type="button" aria-label="Sluiten">✕</button></div>
@@ -1340,6 +1353,7 @@ document.addEventListener("pointerdown", e => {
     if (!on) {
       if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return stop(); // omhoog/omlaag = gewoon scrollen
       if (Math.abs(mx) < 12) return;
+      if (!$("ctxMenu").hidden) return stop(); // lang ingedrukt: het menu staat open, niet vegen
       on = true; dragging = true; li.classList.add("swiping");
       under = document.createElement("div"); under.className = "swipe-under"; under.setAttribute("aria-hidden", "true");
       under.style.top = li.offsetTop + "px"; under.style.height = li.offsetHeight + "px"; ul.append(under);
@@ -2109,7 +2123,7 @@ function block(it) {
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
   else b.classList.add("short"); // kort blok: naam op één regel
   b.title = `${t.name} · ${t.startTime}–${hm(it.e)}`;
-  b.tabIndex = 0; b.setAttribute("role", "button");
+  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.id = t.id;
   b.onclick = () => { if (Date.now() >= dragSuppress) openSheet(t); };
   b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
   if (!t.done) { const r = el("div", "tl-resize"); r.title = "Sleep om de duur te veranderen"; b.append(r); }
@@ -2681,6 +2695,112 @@ function removeWithUndo(store, list, patchFor, doneMsg) {
   bulk(steps, s => s.patch ? store.doc(s.row.id).update(s.patch) : store.doc(s.row.id).delete(), doneMsg,
     () => bulk(steps, s => s.patch ? store.doc(s.row.id).update(back(s)) : store.restore(s.row.id), "Teruggezet."));
 }
+// ── Verplaats naar… (lists-v31, Bjorns vraag 30/11) ─────────────────────────────────────────────
+// Laptop: rechtermuisklik op een taak (kaart of blok in de kalender). Gsm: taak lang indrukken.
+// Een taak verhuist naar Boodschappen, Later kopen of Challenges (Persoonlijk/Sales): daar komt een nieuwe regel
+// met dezelfde naam, de taak verdwijnt uit de planner. "Ongedaan maken" zet alles terug.
+const MOVE_TO = [
+  { k: "list", tab: "tabList", label: "Boodschappen" },
+  { k: "buy", tab: "tabBuy", label: "Later kopen" },
+  { k: "ch", tab: "tabCh", label: "Challenges · Persoonlijk" },
+  { k: "sales", tab: "tabCh", label: "Challenges · Sales" },
+];
+function moveToList(t, k) {
+  const name = t.name.trim(); if (!name) return;
+  let undoNew;
+  if (k === "list") {
+    const ex = exists(name);
+    if (ex) {
+      const prev = { onList: ex.onList, done: ex.done, listOrder: ex.listOrder ?? null };
+      addToList(name); undoNew = () => col.doc(ex.id).update(prev);
+    } else {
+      const id = crypto.randomUUID();
+      col.add({ name, standard: false, onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder"), created: Date.now() }, id);
+      undoNew = () => col.doc(id).delete();
+    }
+  } else if (k === "buy") {
+    const id = crypto.randomUUID();
+    buyCol.add({ name, price: null, priority: false, bought: false, boughtAt: null, sortOrder: nextOrder(buys, "sortOrder"), created: Date.now() }, id);
+    undoNew = () => buyCol.doc(id).delete();
+  } else {
+    const sales = k === "sales", id = crypto.randomUUID();
+    chCol.add({ name, goal: null, count: 0, sales, done: false, doneAt: null,
+      sortOrder: nextOrder(challenges.filter(c => !!c.sales === sales), "sortOrder"), created: Date.now() }, id);
+    undoNew = () => chCol.doc(id).delete();
+  }
+  taskCol.doc(t.id).delete();
+  const lost = [(t.subtasks || []).length && "subtaken", t.notes && "notitie"].filter(Boolean);
+  const to = MOVE_TO.find(m => m.k === k).label;
+  say(`${name} staat nu bij ${to}.` + (lost.length ? ` (${lost.join(" en ")} niet meegenomen)` : ""),
+    () => { undoNew(); taskCol.restore(t.id); say("Teruggezet in de planner."); });
+}
+
+let ctxTask = null;
+function closeCtx() {
+  if ($("ctxMenu").hidden) return;
+  $("ctxMenu").hidden = true; ctxTask = null;
+  document.querySelectorAll(".ctx-on").forEach(x => x.classList.remove("ctx-on"));
+}
+function openCtx(t, x, y, host) {
+  if (ctxTask?.id === t.id && !$("ctxMenu").hidden) return;
+  closeMenu(); closeCtx(); ctxTask = t;
+  const m = $("ctxMenu"), item = (icon, label, fn, cls) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (cls) b.className = cls;
+    b.innerHTML = icon; b.append(el("span", null, label));
+    b.onclick = e => { e.stopPropagation(); closeCtx(); fn(); }; return b;
+  };
+  const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const tabIcon = id => $(id)?.querySelector("svg")?.outerHTML || svg(ICONS["→"]);
+  m.replaceChildren(el("div", "ctx-ttl", t.name), el("div", "ctx-sub", "Verplaats naar"),
+    ...MOVE_TO.map(o => item(tabIcon(o.tab), o.label, () => moveToList(t, o.k))),
+    document.createElement("hr"),
+    item(svg(ICONS["✎"]), "Openen", () => openSheet(t)),
+    item(svg(ICONS["🗑"]), "Verwijderen", () => removeWithUndo(taskCol, [t], null, "Taak verwijderd."), "neg"));
+  host?.classList.add("ctx-on");
+  m.hidden = false;
+  const w = m.offsetWidth, h = m.offsetHeight;
+  const left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)));
+  m.style.left = left + "px"; m.style.top = top + "px";
+  m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
+  if (!matchMedia("(pointer: coarse)").matches) m.querySelector("button")?.focus();
+}
+const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id]");
+const ctxTaskOf = host => host && tasks.find(x => x.id === host.dataset.id);
+// Laptop: rechtermuisklik
+document.addEventListener("contextmenu", e => {
+  const host = ctxHost(e.target), t = ctxTaskOf(host);
+  if (!t) { closeCtx(); return; }
+  e.preventDefault();
+  openCtx(t, e.clientX, e.clientY, host);
+});
+// Na het loslaten komt er nog een tik op de taak: die opvangen (anders opent de taak), een tik in het menu wel doorlaten.
+function eatClick() {
+  const eat = ev => { if (!ev.target.closest("#ctxMenu")) { ev.preventDefault(); ev.stopPropagation(); } done(); };
+  const done = () => { clearTimeout(tm); removeEventListener("click", eat, true); };
+  const tm = setTimeout(done, 500); addEventListener("click", eat, true);
+}
+// Gsm: lang indrukken (± een halve seconde, zonder te bewegen)
+document.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" || dragging) return;
+  const host = ctxHost(e.target);
+  if (!host || e.target.closest(".grip, .check, input, select, form, .peek, .tl-resize")) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  let fired = false;
+  const stop = () => { clearTimeout(timer); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  const move = ev => { if (ev.pointerId === e.pointerId && !fired && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) stop(); };
+  const up = ev => { if (ev.pointerId !== e.pointerId) return; stop(); if (fired) eatClick(); }; // loslaten = geen tik op de taak
+  const timer = setTimeout(() => {
+    const t = ctxTaskOf(host); if (!t || dragging) return stop();
+    fired = true; navigator.vibrate?.(12);
+    openCtx(t, x0, y0 + 12, host);
+  }, 480);
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+});
+document.addEventListener("click", e => { if (!e.target.closest("#ctxMenu")) closeCtx(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
+document.addEventListener("scroll", closeCtx, true);
+addEventListener("resize", closeCtx);
+
 // Van de boodschappenlijst halen: het item blijft bewaard, als vast item of als suggestie voor de volgende keer.
 const offList = () => ({ onList: false, done: false });
 $("btnFill").onclick = () => {
