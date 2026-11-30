@@ -802,11 +802,11 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 #thIcon .ry { transform-origin: 12px 12px; animation: thRay 2.4s ease-in-out infinite; }
 #thIcon .ry.r2 { animation-delay: .6s; } #thIcon .ry.r3 { animation-delay: 1.2s; } #thIcon .ry.r4 { animation-delay: 1.8s; }
 @keyframes thRay { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .45; } }
-#thIcon .mn { transform-origin: 12px 12px; animation: thRock 4s ease-in-out infinite; }
-@keyframes thRock { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
-#thIcon .st { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: thTwinkle 2.6s ease-in-out infinite; }
-#thIcon .st.s2 { animation-delay: .5s; } #thIcon .st.s3 { animation-delay: 1.05s; } #thIcon .st.s4 { animation-delay: 1.6s; } #thIcon .st.s5 { animation-delay: 2.1s; }
-@keyframes thTwinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1); } }
+#thIcon .mn { transform-origin: 12px 12px; animation: thRock 3s ease-in-out infinite; }
+@keyframes thRock { 0%, 100% { transform: rotate(-18deg) translateY(.6px); } 50% { transform: rotate(14deg) translateY(-1.2px); } }
+#thIcon .st { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; animation: thTwinkle 2s ease-in-out infinite; }
+#thIcon .st.s2 { animation-delay: .4s; } #thIcon .st.s3 { animation-delay: .8s; } #thIcon .st.s4 { animation-delay: 1.2s; } #thIcon .st.s5 { animation-delay: 1.6s; }
+@keyframes thTwinkle { 0%, 100% { opacity: 0; transform: scale(0) rotate(0); } 45% { opacity: 1; transform: scale(1.35) rotate(45deg); } 60% { opacity: 1; transform: scale(1) rotate(60deg); } }
 @media (prefers-reduced-motion: reduce) { #thIcon .ry, #thIcon .mn, #thIcon .st { animation: none; } #thIcon .st { opacity: 1; } }
 /* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
 @media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { padding-right: 48px; } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
