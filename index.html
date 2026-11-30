@@ -1044,6 +1044,24 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .g-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-name small { color: var(--muted); font-size: .78rem; }
+.g-recur-back { z-index: 40; align-items: center; justify-content: center; padding: 16px; background: rgba(8,10,12,.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.g-recur { width: min(440px, 100%); box-sizing: border-box; padding: 20px; border-radius: 22px; color: var(--fg);
+  background: var(--glass), color-mix(in srgb, var(--bg) 60%, transparent); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); animation: ctxIn .16s ease-out; }
+.g-recur h2 { margin: 0 0 4px; font: 700 18px var(--font-display); }
+.g-recur > p { margin: 0 0 14px; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.g-recur-opts { display: flex; flex-direction: column; gap: 4px; }
+.g-recur-opt { display: flex; gap: 12px; align-items: flex-start; padding: 10px 10px; border-radius: 14px; cursor: pointer; }
+.g-recur-opt:hover, .g-recur-opt:has(input:checked) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.g-recur-opt input { accent-color: var(--accent); width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
+.g-recur-opt span { display: flex; flex-direction: column; gap: 2px; }
+.g-recur-opt b { font-weight: 600; }
+.g-recur-opt small { color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.g-recur-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.g-recur-foot .btn { min-height: 42px; padding: 0 18px; }
+.g-recur-foot .btn:not(.ghost) { background: var(--gl-gold); color: #101418; border: 0; box-shadow: var(--gl-gold-shadow); }
+.g-recur-foot .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--gl-line); }
+.g-unhide { align-self: flex-start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--accent); font: 600 .78rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .g-err { color: var(--neg) !important; margin: 0; font-size: .85rem; }
 .g-switch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 1px solid var(--gl-soft); cursor: pointer;
   background: color-mix(in srgb, var(--fg) 12%, transparent); transition: background .2s; }
@@ -2322,17 +2340,21 @@ function block(it) {
 }
 
 // Laptop: een blok verslepen naar een ander uur of een andere dag, of aan de onderrand trekken voor de duur.
-function blockDrag(e, b, t) {
-  if (e.pointerType !== "mouse" || e.button !== 0 || dragging || t.done) return;
-  e.preventDefault();
-  const resize = e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
+// Gsm (lists-v37): na lang indrukken kun je het blok met je vinger verschuiven (touch = true, opgeroepen vanuit lang indrukken).
+let touchDragging = false;
+document.addEventListener("touchmove", e => { if (touchDragging) e.preventDefault(); }, { passive: false });
+function blockDrag(e, b, t, touch) {
+  if (touch ? dragging || t.done : e.pointerType !== "mouse" || e.button !== 0 || dragging || t.done) return;
+  if (!touch) e.preventDefault(); else touchDragging = true;
+  const resize = !touch && e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
   const s0 = mins(t.startTime), m0 = t.minutes || 30, grab = y0 - b.getBoundingClientRect().top;
   let on = false, drop = null, ghost = null;
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;
     if (!on) {
-      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < (touch ? 8 : 4)) return;
       on = true; dragging = true; document.body.classList.add("drag-active");
+      if (touch) closeCtx(); // menu weg zodra je begint te schuiven
       if (!resize) { b.classList.add("pl-lifted"); ghost = el("div", "tl-ghost"); ghost.style.height = m0 * HPX / 60 + "px"; }
     }
     ev.preventDefault();
@@ -2350,6 +2372,7 @@ function blockDrag(e, b, t) {
   const end = ev => {
     if (ev.pointerId !== e.pointerId) return;
     removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+    touchDragging = false;
     if (!on) return;
     ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
     dragging = false; dragSuppress = Date.now() + 300;
@@ -2979,6 +3002,31 @@ function ctxOpen(host, x, y) {
   const ev = host?.dataset.g && gByKey(host.dataset.g); if (ev) { openGCtx(ev, x, y, host); return true; }
   return false;
 }
+// Herhalende Google-afspraak verwijderen: kiezen zoals in Ellie (deze keer / deze en volgende / alle keren)
+function gRecur(ev) {
+  $("gRecur")?.remove();
+  const back = el("div", "sheet-back g-recur-back"); back.id = "gRecur";
+  const box = el("div", "g-recur"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "gRecurT");
+  const h = el("h2", null, "Herhalende afspraak verwijderen"); h.id = "gRecurT";
+  const opts = [["one", "Alleen deze keer", `Alleen ${dayLong(ev.allDay ? ev.start : dkey(new Date(ev.start)))} verdwijnt uit Ordo.`],
+    ["next", "Deze en volgende keren", "Deze keer en alle keren daarna verdwijnen uit Ordo."],
+    ["all", "Alle keren in de reeks", "Alle vorige en volgende keren verdwijnen uit Ordo."]];
+  const list = el("div", "g-recur-opts");
+  for (const [v, t, d] of opts) {
+    const l = el("label", "g-recur-opt"), r = el("input"); r.type = "radio"; r.name = "gRecurPick"; r.value = v; r.checked = v === "one";
+    const txt = el("span"); txt.append(el("b", null, t), el("small", null, d)); l.append(r, txt); list.append(l);
+  }
+  const foot = el("div", "g-recur-foot"), no = el("button", "btn ghost", "Annuleren"), go = el("button", "btn", "Doorgaan");
+  no.type = go.type = "button";
+  const close = () => { back.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  no.onclick = close; back.onclick = e => { if (e.target === back) close(); };
+  go.onclick = () => { const v = list.querySelector("input:checked")?.value || "one"; close(); gHide(ev, v); };
+  foot.append(no, go);
+  box.append(h, el("p", null, `${ev.title} komt uit Google Agenda en herhaalt. Wat wil je verbergen in Ordo? In Google blijft alles staan.`), list, foot);
+  back.append(box); document.body.append(back); document.addEventListener("keydown", key, true);
+  go.focus();
+}
 // Google-afspraak: zelfde menu, maar kopiëren (de afspraak blijft in Google staan)
 function openGCtx(ev, x, y, host) {
   if (ctxTask?.id === "gm:" + gKey(ev) && !$("ctxMenu").hidden) return;
@@ -3007,7 +3055,9 @@ function openGCtx(ev, x, y, host) {
     document.createElement("hr"),
     item(svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'), "Details", () => gInfo(ev, x, y, host)),
     item(svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'), "Openen in Google Agenda",
-      () => window.open(`https://calendar.google.com/calendar/r/day/${d.replaceAll("-", "/")}`, "_blank", "noopener")));
+      () => window.open(`https://calendar.google.com/calendar/r/day/${d.replaceAll("-", "/")}`, "_blank", "noopener")),
+    item(svg(ICONS["🗑"]), "Verwijderen", () => gSeries(ev) !== ev.uid ? gRecur(ev) : gHide(ev, "one")));
+  m.querySelectorAll("button").forEach(b => { if (/^Verwijderen/.test(b.textContent)) { b.classList.add("neg"); b.title = "Alleen in Ordo verbergen; in Google blijft de afspraak staan"; } });
   host?.classList.add("ctx-on");
   m.hidden = false;
   const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)));
@@ -3041,6 +3091,8 @@ document.addEventListener("pointerdown", e => {
     if (dragging || !(ctxTaskOf(host) || host.dataset.g)) return stop();
     fired = true; navigator.vibrate?.(12);
     ctxOpen(host, x0, y0 + 12);
+    // Blok op de tijdlijn: blijf je vinger houden en schuif je, dan verplaats je het (zoals met de muis)
+    if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t && !t.done) blockDrag(e, host, t, true); }
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
@@ -3203,7 +3255,7 @@ const taskCol = collection("lists_tasks", r => {
 const G_COLORS = ["#5B8DEF", "#E07A9B", "#4FB38F", "#9B7BE0", "#E0A050", "#4FB3C8"];
 let feeds = [], gEvents = [], gIdx = new Map(), gWin = null, gAt = 0, gErrors = [], gBusy = false, gSig = "";
 const feedCol = collection("lists_calendar_feeds", r => {
-  feeds = r.map(f => ({ ...f, enabled: f.enabled !== false, color: /^#[0-9a-f]{6}$/i.test(f.color || "") ? f.color : G_COLORS[0] }))
+  feeds = r.map(f => ({ ...f, enabled: f.enabled !== false, hidden: Array.isArray(f.hidden) ? f.hidden : [], color: /^#[0-9a-f]{6}$/i.test(f.color || "") ? f.color : G_COLORS[0] }))
     .sort((a, b) => ord(a, b, "sortOrder"));
   const sig = feeds.filter(f => f.enabled).map(f => f.id + f.url?.length).join();
   gIndex();
@@ -3213,11 +3265,34 @@ const feedCol = collection("lists_calendar_feeds", r => {
 let gTimer = null;
 const gFeed = id => feeds.find(f => f.id === id);
 const gKey = ev => ev.feed + "|" + ev.uid, gByKey = k => gEvents.find(ev => gKey(ev) === k);
+// Verbergen in Ordo (lists-v37): per agenda een lijst sleutels; één keer = uid, hele reeks = "s:" + uid zonder datum
+const gSeries = ev => ev.uid.replace(/@\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z?)?$/, "");
+// "f:<reeks>|<begin>" = deze en volgende keren
+function gHideInfo(f) {
+  if (f._hk === f.hidden) return f._hi;
+  const set = new Set(), from = new Map();
+  for (const k of f.hidden) {
+    if (!k.startsWith("f:")) { set.add(k); continue; }
+    const i = k.lastIndexOf("|"), sr = k.slice(2, i), d = k.slice(i + 1);
+    if (!from.has(sr) || d < from.get(sr)) from.set(sr, d);
+  }
+  f._hk = f.hidden; f._hi = { set, from }; return f._hi;
+}
+const gHidden = (f, ev) => { const h = gHideInfo(f), sr = gSeries(ev);
+  return h.set.has(ev.uid) || h.set.has("s:" + sr) || (h.from.has(sr) && ev.start >= h.from.get(sr)); };
+function gHide(ev, mode = "one") {
+  const f = gFeed(ev.feed); if (!f) return;
+  const key = mode === "all" ? "s:" + gSeries(ev) : mode === "next" ? `f:${gSeries(ev)}|${ev.start}` : ev.uid; closeCtx();
+  if (!f.hidden.includes(key)) feedCol.doc(f.id).update({ hidden: [...f.hidden, key].slice(-2000) });
+  const what = mode === "all" ? " (alle keren)" : mode === "next" ? " (deze en volgende keren)" : "";
+  say(`${ev.title}${what} verborgen in Ordo. In Google blijft hij staan.`,
+    () => { const g = gFeed(f.id); if (g) feedCol.doc(g.id).update({ hidden: g.hidden.filter(k => k !== key) }); });
+}
 // Afspraken per dag: { all: [ev], timed: [{ ev, s, e }] } (minuten 0–1440, een afspraak over middernacht staat op beide dagen)
 function gIndex() {
   const m = new Map(), at = k => m.get(k) || (m.set(k, { all: [], timed: [] }), m.get(k));
   for (const ev of gEvents) {
-    const f = gFeed(ev.feed); if (!f || !f.enabled) continue;
+    const f = gFeed(ev.feed); if (!f || !f.enabled || gHidden(f, ev)) continue;
     if (ev.allDay) { for (let k = ev.start, n = 0; k < ev.end && n < 60; k = addDays(k, 1), n++) at(k).all.push(ev); continue; }
     const s = new Date(ev.start), e = new Date(ev.end), sk = dkey(s), ek = dkey(new Date(e - 1));
     for (let k = sk, n = 0; k <= ek && n < 14; k = addDays(k, 1), n++) {
@@ -3320,10 +3395,16 @@ function drawGcal() {
     dot.onclick = () => feedCol.doc(f.id).update({ color: G_COLORS[(G_COLORS.indexOf(f.color) + 1) % G_COLORS.length] });
     const nm = el("div", "g-name"); nm.append(el("b", null, f.name));
     const err = gErrors.find(x => x.feed === f.id); if (err) nm.append(el("small", "g-err", err.message));
-    else if (f.enabled) nm.append(el("small", null, `${gEvents.filter(e => e.feed === f.id).length} afspraken`));
+    else if (f.enabled) nm.append(el("small", null, `${gEvents.filter(e => e.feed === f.id && !gHidden(f, e)).length} afspraken`));
     else nm.append(el("small", null, "Verborgen"));
     const sw = el("button", "g-switch" + (f.enabled ? " on" : "")); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", f.enabled);
     sw.setAttribute("aria-label", `${f.name} tonen`); sw.onclick = () => feedCol.doc(f.id).update({ enabled: !f.enabled });
+    if (f.hidden.length) {
+      const back = el("button", "g-unhide", `${f.hidden.length} verborgen · terugzetten`); back.type = "button";
+      back.onclick = () => { const prev = f.hidden; feedCol.doc(f.id).update({ hidden: [] });
+        say(`Verborgen afspraken van ${f.name} staan terug.`, () => feedCol.doc(f.id).update({ hidden: prev })); };
+      nm.append(back);
+    }
     li.append(dot, nm, sw, btn("", "🗑", `${f.name} loskoppelen`, () => removeWithUndo(feedCol, [f], null, `${f.name} losgekoppeld.`)));
     list.append(li);
   }

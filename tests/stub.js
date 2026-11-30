@@ -5,7 +5,7 @@
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
     lists_challenges: { goal: null, count: 0, done: false, done_at: null, sort_order: null },
     lists_wishlist: { price: null, priority: false, bought: false, bought_at: null, sort_order: null },
-    lists_calendar_feeds: { color: null, enabled: true, sort_order: null },
+    lists_calendar_feeds: { color: null, enabled: true, sort_order: null, hidden: [] },
     lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
   try { const saved = sessionStorage.getItem('stub-db'); if (saved) Object.assign(db, JSON.parse(saved)); } catch (e) {}
@@ -61,6 +61,8 @@
             const events = [];
             db.lists_calendar_feeds.filter((f) => f.enabled !== false).forEach((f, i) => {
               if (i === 0) events.push(
+                { feed: f.id, uid: 'gym@google.com@2026-12-01T11:00:00', title: 'GYM: UPPER', location: null, allDay: false, start: at(1, 11, 0), end: at(1, 12, 30) },
+                { feed: f.id, uid: 'gym@google.com@2026-12-08T11:00:00', title: 'GYM: UPPER', location: null, allDay: false, start: at(8, 11, 0), end: at(8, 12, 30) },
                 { feed: f.id, uid: 'a', title: 'Tandarts', location: 'Genk', allDay: false, start: at(0, 10, 0), end: at(0, 10, 45) },
                 { feed: f.id, uid: 'b', title: 'DIGID code halen Maastricht', location: 'Maastricht', allDay: false, start: at(4, 11, 0), end: at(4, 12, 0) },
                 { feed: f.id, uid: 'c', title: 'Kerstmarkt', location: null, allDay: true, start: ymd(5), end: ymd(7) });

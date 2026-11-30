@@ -29,6 +29,13 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v37 (30/11, Bjorns vraag): Google-afspraken verbergen + slepen met de vinger.**
+- Migratie `011_agenda_verborgen.sql` (uitgevoerd 30/11 na Bjorns keuze "verbergen, synct"; getest met `tests/db/migratie-011.mjs`): kolom `hidden text[]` (max 2000) op `lists_calendar_feeds`. Sleutels: uid van één keer, `s:<reeks>` = alle keren, `f:<reeks>|<begin>` = deze en volgende keren. Reeks = uid zonder `@<datum>` (`gSeries`).
+- Menu Google-afspraak: knop **Verwijderen** = verbergen in Ordo (in Google blijft alles). Bij een herhalende afspraak eerst een glazen keuzevenster zoals in Ellie (`gRecur`): Alleen deze keer / Deze en volgende keren / Alle keren in de reeks, Annuleren / Doorgaan. Ongedaan maken via de melding; alles terugzetten via ⋮ → Google Agenda ("N verborgen · terugzetten").
+- Verplaatsen van Google-afspraken zelf kan niet (alleen lezen); kopieën in de Planner zijn gewone taken.
+- **Slepen met de vinger** (gsm, Kalender/tijdlijn): taakblok lang indrukken → menu verschijnt; blijf je vinger houden en schuif je, dan verdwijnt het menu en verplaats je het blok naar een ander uur (zelfde logica als de muis, `blockDrag(e, b, t, true)`; `touchmove` geblokkeerd tijdens het slepen zodat de pagina niet scrolt). Duur aanpassen blijft alleen met de muis.
+- Getest: keuzevenster (laptop), verbergen deze/volgende/alle + annuleren, vinger-slepen 10:00 → 12:15 (390×844), kort tikken opent nog de taak, geen JS-fouten. CACHE `lists-v37`.
+
 **lists-v36 (30/11, Bjorns vraag): menu ook op Google-afspraken.** Rechtermuisklik (laptop) of lang indrukken (gsm) op een Google-blok, -chip of -regel opent hetzelfde glazen menu, maar met **Kopieer naar**: Planner (taak op die dag, met uur en duur), Boodschappen, Later kopen, Challenges · Persoonlijk / Sales; daaronder Details en Openen in Google Agenda. De afspraak blijft in Google staan (alleen lezen); Ongedaan maken haalt de kopie weg. `copyToList()` is afgesplitst uit `moveToList()`; `ctxOpen()` kiest taak- of Google-menu; Google-elementen hebben `data-g` = feed|uid. Getest (1440×900 muis, 390×844 touch), geen JS-fouten. CACHE `lists-v36`.
 
 **lists-v35 (30/11, Bjorns vraag): taakblad compact.** Glas, gouden pillen en doorschijnende velden blijven, maar de indeling is weer die van vroeger (geen tegels per sectie, geen "TAAK"-label/greepje, kop en voet niet meer vast, sectienamen klein): alles in één oogopslag. CSS-blok "lists-v35" overschrijft het taakblad-deel van v33. CACHE `lists-v35`.
