@@ -1005,6 +1005,17 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .card.ctx-on, .tl-block.ctx-on, .g-chip.ctx-on, .g-row.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
+/* ══ lists-v41 (30/11, Bjorns vraag): gsm rechtop, inhoud tot onderaan het scherm ══
+   De pagina hield twee keer ruimte vrij voor de zwevende menubalk (onderaan .wrap én in het middenstuk): bijna 2 cm leeg.
+   Nu loopt alles door tot de onderrand en schuift het onder de glazen balk door; alleen het scrollende deel houdt onderaan ruimte vrij. */
+@media (max-width: 720px) and (min-height: 541px) {
+  .wrap { padding-bottom: 0; }
+  body.plan .scroller { padding-bottom: 0; }
+  body.plan .pl-board > .pl-col { padding-bottom: 0; }
+  body.plan .pl-board > .pl-col > .pl-body { padding-bottom: var(--tabs-h); }
+  body.plan .pl-board > .tl { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+  body.plan .pl-board .tl-scroll { padding-bottom: var(--tabs-h); }
+}
 /* ══ lists-v34 (30/11): Google Agenda als eigen laag ══ */
 .tl-block.g-block { background: color-mix(in srgb, var(--gc) 20%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
   border-left: 3px solid var(--gc); box-shadow: none; z-index: 1;

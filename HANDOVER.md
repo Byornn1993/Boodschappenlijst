@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v41 (30/11, Bjorns vraag): gsm rechtop tot onderaan.** Sinds de zwevende glazen balk (v29) hield de pagina twee keer ruimte vrij (`.wrap` padding-bottom 108 px + `.scroller` 96 px): onderaan ~2 cm leeg. Nu `.wrap` zonder ruimte onderaan; in de Planner lopen dagkolom en kalender door tot de onderrand en schuiven onder de glazen balk door (`.pl-body` en `.tl-scroll` krijgen onderaan `--tabs-h` ruimte). Getest 393×852 en 430×932. CACHE `lists-v41`.
+
 **lists-v40 (30/11, Bjorns vraag): taakblad slaat meteen op + linkerklik op Google = taakblad.**
 - Elke wijziging in het taakblad wordt meteen uitgevoerd (`sheetSave()`): knoppen en keuzelijsten direct (aan het eind van `drawSheet`), tekstvelden na 400 ms pauze (`sheetSoon`), begintijd alleen als het uur volledig is (leegmaken = Geen uur). Sluiten (Klaar, ✕, naast het blad, Escape) bewaart wat nog wachtte; één melding bij sluiten.
 - Linkerklik op een Google-blok, -chip of -regel opent hetzelfde taakblad (`openGSheet`), ingevuld met naam, dag, uur, duur en plaats (in notities), met een gekleurde uitleg bovenaan. Eerste wijziging = nieuwe Ordo-taak + deze keer verborgen in Ordo (Google ongewijzigd); volgende wijzigingen passen die taak aan. Openen zonder te wijzigen doet niets. Verwijderen = verbergen (bij herhaling eerst het keuzevenster). Details blijft via rechtermuisklik.
