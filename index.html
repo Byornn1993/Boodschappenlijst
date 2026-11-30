@@ -1363,6 +1363,18 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
   #viewStd > div > #stdRecent { grid-area: 2 / 2; }
   #viewStd:has(#suggStd:not([hidden])) #stdRecent { display: none; }
 }
+/* ══ lists-v57: lampje in de Brain dump (optie A: stralen pulseren om en om, gloeidraad gloeit mee) ══ */
+.pl-col.dump .pl-head .row { align-items: center; }
+.idea-bulb { display: inline-flex; width: 32px; height: 32px; margin: -6px -4px -6px auto; color: var(--glass-gold, var(--accent)); flex: none; }
+.idea-bulb svg { width: 100%; height: 100%; overflow: visible; }
+.idea-bulb .ib-glass { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.idea-bulb .ib-fil { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; animation: ibGlow 1.6s ease-in-out infinite; animation-delay: var(--ib-t, 0s); }
+.idea-bulb .ib-rays line { stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; transform-box: view-box; transform-origin: 24px 21px;
+  animation: ibPulse 1.6s ease-in-out infinite; animation-delay: var(--ib-t, 0s); }
+.idea-bulb .ib-rays line:nth-child(even) { animation-delay: calc(var(--ib-t, 0s) - .8s); }
+@keyframes ibPulse { 0%, 100% { transform: scale(.82); opacity: .35; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes ibGlow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .idea-bulb .ib-rays line, .idea-bulb .ib-fil { animation: none; opacity: 1; transform: none; } }
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
@@ -2269,6 +2281,18 @@ function renderWeek() {
   $("plWeek").replaceChildren(...btns, dump);
 }
 
+// Brain dump: geanimeerd lampje i.p.v. "zonder dag" (lists-v57, Bjorns keuze A met 5 stralen). De Planner tekent vaak opnieuw;
+// een negatieve vertraging volgens de klok laat de animatie doorlopen in plaats van telkens opnieuw te beginnen.
+function ideaBulb() {
+  const w = el("span", "idea-bulb"); w.title = "Ideeën zonder dag"; w.setAttribute("role", "img"); w.setAttribute("aria-label", "Ideeën zonder dag");
+  w.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="ib-rays"><line x1="24" y1="5.5" x2="24" y2="1.5"/><line x1="13.5" y1="9.5" x2="10.8" y2="6.8"/>`
+    + `<line x1="34.5" y1="9.5" x2="37.2" y2="6.8"/><line x1="9" y1="19.5" x2="5.2" y2="19"/><line x1="39" y1="19.5" x2="42.8" y2="19"/></g>`
+    + `<path class="ib-glass" d="M18.5 33c0-3-1.6-4.6-3.3-6.6A10.6 10.6 0 0 1 24 10.6a10.6 10.6 0 0 1 8.8 15.8c-1.7 2-3.3 3.6-3.3 6.6z"/>`
+    + `<path class="ib-fil" d="M21 32.5V26l-1.6-3.3 2 1.3 1.3-2.3 1.3 2.3 1.4-2.3 1.2 2.3 2-1.3L27 26v6.5"/>`
+    + `<path class="ib-glass" d="M18.6 35.5h10.8M19 38.6h10M20.4 41.6h7.2M22.4 44.4h3.2"/></svg>`;
+  w.style.setProperty("--ib-t", -(Date.now() % 1600) + "ms");
+  return w;
+}
 function column(key) {
   const t0 = today(), isDump = key === "dump";
   const c = el("div", "pl-col" + (isDump ? " dump" : key === t0 ? " today" : key < t0 ? " past" : "")); c.dataset.key = key;
@@ -2276,7 +2300,7 @@ function column(key) {
   if (!isDump && plMode === "tasks" && !narrow.matches) { if (key === plSel) c.classList.add("sel"); }
   const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
-  row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), el("span", "pl-sub", isDump ? "zonder dag" : fmtDay(key)));
+  row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), isDump ? ideaBulb() : el("span", "pl-sub", fmtDay(key)));
   if (!isDump) { const st = shiftTag(key, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(key)); row.querySelector("h2").after(st); } }
   const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
