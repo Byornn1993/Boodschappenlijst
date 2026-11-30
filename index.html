@@ -944,12 +944,8 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   #viewList > div, #viewStd > div, #viewBuy > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start;
     grid-template-columns: minmax(0, 760px) minmax(0, 760px); max-width: none; }
   #viewList > div > *, #viewStd > div > *, #viewBuy > div > * { grid-column: 1; min-width: 0; }
-  #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; }
+  #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; } /* kolommen: zie lists-v56 */
   /* Boodschappen: links wat op je lijst staat, rechts het mandje */
-  #viewList #lblListOpen { grid-area: 3 / 1; } #viewList #ulList, #viewList #emptyList { grid-area: 4 / 1 / span 3; }
-  #viewList #lblListDone { grid-area: 3 / 2; } #viewList #ulListDone { grid-area: 4 / 2; }
-  #viewList .actions { grid-area: 5 / 2; justify-self: start; }
-  #viewList:not(:has(#lblListDone:not([hidden]))) .actions { grid-area: 4 / 2; }
   /* Vast: links de lijst, rechts het invoerveld */
   #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
   #viewStd form.add { grid-area: 1 / 2; } #viewStd #suggStd { grid-area: 2 / 2; }
@@ -1337,6 +1333,36 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @media (pointer: coarse) { .shoppop button { min-height: 44px; font-size: .9rem; } }
 .icon.shop-pill.pop-on span { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @media (prefers-reduced-motion: reduce) { .shoppop { animation: none; } }
+/* ══ lists-v56: Snel toevoegen (laptop rechts) en slimme Vast-lijst ══ */
+.lcol { display: contents; }
+.quick-wrap { display: none; }
+.quick, .quick-std { display: flex; flex-direction: column; gap: 14px; }
+.quick { padding: 14px; border-radius: var(--r); border: 1px solid var(--card-line); background: var(--card); }
+.qgroup { display: flex; flex-direction: column; gap: 8px; }
+.qtitle { font: 600 11.5px var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+.qchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.qchip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 100%; padding: 0 13px 0 10px; border-radius: 999px;
+  border: 1px solid var(--card-line); background: transparent; color: var(--fg); font: 500 .9rem var(--font-body); cursor: pointer; transition: border-color .15s, background .15s; }
+.qchip:hover, .qchip:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
+.qchip .qp { color: var(--accent); font-weight: 700; }
+.qchip .qn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qchip small { font: 600 10px var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.qfill { align-self: flex-start; min-height: 42px; padding: 0 16px; }
+.qempty { margin: 0; color: var(--muted); font-size: .9rem; }
+@media (pointer: coarse) { .qchip { min-height: 44px; } }
+.list li.aisle.std-head.on { color: var(--muted); }
+#ulStd li .name { min-width: 5em; overflow-wrap: break-word; }
+@media (max-width: 720px) { #ulStd li .toggle { padding: 0 11px; white-space: nowrap; } #ulStd .icon.shop-pill { padding: 0 4px; } }
+@media (min-width: 1240px) and (min-height: 501px) {
+  #viewList > div > form.add, #viewList > div > #suggList, #viewList > div > #shopBar { grid-column: 1 / -1; max-width: 760px; }
+  #viewList > div > #listMain, #viewList > div > #listSide { display: flex; flex-direction: column; gap: 16px; grid-row: 4; min-width: 0; }
+  #viewList > div > #listMain { grid-column: 1; }
+  #viewList > div > #listSide { grid-column: 2; }
+  #viewList .quick-wrap { display: flex; flex-direction: column; gap: 16px; }
+  #viewList #listSide > .actions { display: none; }
+  #viewStd > div > #stdRecent { grid-area: 2 / 2; }
+  #viewStd:has(#suggStd:not([hidden])) #stdRecent { display: none; }
+}
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
@@ -1434,13 +1460,21 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
       </form>
       <div class="sugg" id="suggList" aria-label="Eerder gebruikt" hidden></div>
       <div class="shopbar" id="shopBar" role="group" aria-label="Toon boodschappen voor winkel" hidden></div>
+      <div class="lcol" id="listMain">
       <div class="section-label done-head" id="lblListOpen" hidden><span>Op je lijst</span><button class="toggle" id="btnAisle" type="button" aria-pressed="false">Per afdeling</button></div>
       <ul class="list" id="ulList"></ul>
       <div class="empty" id="emptyList" hidden><strong>Je boodschappenlijst is leeg</strong>Typ hierboven iets, of zet je vaste items in één keer op de lijst.</div>
+      </div>
+      <div class="lcol" id="listSide">
+      <div class="quick-wrap" id="quickWrap">
+        <div class="section-label"><span>Snel toevoegen</span></div>
+        <div class="quick" id="quick"></div>
+      </div>
       <div class="section-label done-head" id="lblListDone" hidden><span id="lblListDoneText">In mandje</span><button class="toggle" id="btnClear" type="button">Opruimen</button></div>
       <ul class="list" id="ulListDone" hidden></ul>
       <div class="actions">
         <button class="btn ghost" id="btnFill">Vaste items op lijst</button>
+      </div>
       </div>
     </div>
   </section>
@@ -1452,6 +1486,7 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
         <button type="submit">Voeg toe</button>
       </form>
       <div class="sugg" id="suggStd" aria-label="Eerder gebruikt" hidden></div>
+      <div class="quick-std" id="stdRecent" hidden></div>
       <ul class="list" id="ulStd"></ul>
       <div class="empty" id="emptyStd" hidden><strong>Nog geen vaste items</strong>Dingen die je elke week koopt zet je hier. Met één knop staan ze dan op je boodschappenlijst.</div>
     </div>
@@ -1945,6 +1980,32 @@ function shopPill(it) {
 document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill")) closeShopPop(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeShopPop(); });
 document.addEventListener("scroll", closeShopPop, true);
+// ── Snel toevoegen (lists-v56, Bjorns keuze): laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
+// Vast = vaste items die nog niet op je lijst staan. Eerder gekocht = andere items die al eens op je lijst stonden, laatst gebruikt eerst.
+// Bij een winkelfilter alleen wat bij die winkel of Overal hoort. Eén tik = op je lijst (met de winkel die het item al heeft).
+const recentItems = n => items.filter(i => !i.standard && !i.onList && inShopView(i)).sort((a, b) => (updAt.get(b.id) || b.created || 0) - (updAt.get(a.id) || a.created || 0)).slice(0, n);
+function quickChip(it) {
+  const b = el("button", "qchip"); b.type = "button"; b.setAttribute("aria-label", `Op je lijst: ${it.name}`);
+  b.append(el("span", "qp", "+"), el("span", "qn", it.name)); if (shopOf(it)) b.append(el("small", null, shopOf(it)));
+  b.onclick = () => { addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
+  return b;
+}
+function quickGroup(title, list, more) {
+  const g = el("div", "qgroup"); g.append(el("div", "qtitle", title));
+  const row = el("div", "qchips"); row.append(...list.map(quickChip)); g.append(row);
+  if (more) g.append(more); return g;
+}
+function drawQuick() {
+  const box = $("quick"); if (!box) return;
+  const vast = items.filter(i => i.standard && !i.onList && inShopView(i)).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
+  const recent = recentItems(10), parts = [];
+  if (vast.length) parts.push(quickGroup(`Vast, nog niet op je lijst · ${vast.length}`, vast));
+  if (recent.length) parts.push(quickGroup("Eerder gekocht", recent));
+  const fill = el("button", "btn ghost qfill", "Alle vaste items op lijst"); fill.type = "button"; fill.onclick = () => $("btnFill").click();
+  if (items.some(i => i.standard && (!i.onList || i.done))) parts.push(fill);
+  if (!parts.length) parts.push(el("p", "qempty", items.some(i => i.standard) ? "Al je vaste items staan op je lijst." : "Zet items bij Vast, dan staan ze hier klaar om met één tik toe te voegen."));
+  box.replaceChildren(...parts);
+}
 function drawShopBar(onList) {
   const bar = $("shopBar"), open = onList.filter(i => !i.done);
   bar.hidden = !onList.length && !shopView;
@@ -1992,7 +2053,7 @@ function renderShopping(force) {
   const shown = onList.filter(inShopView);
   const openGroup = shown.filter(i => !i.done), doneGroup = shown.filter(i => i.done);
   const open = onList.filter(i => !i.done).length;
-  drawShopBar(onList);
+  drawShopBar(onList); drawQuick();
   $("cntList").textContent = open || "";
   $("cntStd").textContent = std.length || "";
   if (editItem && !(editItem.where === "list" ? openGroup : std).some(i => i.id === editItem.id)) editItem = null;
@@ -2049,19 +2110,33 @@ function renderShopping(force) {
   $("lblListDoneText").textContent = `In mandje · ${doneGroup.length}`;
 
   const us = $("ulStd"); us.replaceChildren();
-  for (const it of std) {
+  // Slimme Vast-lijst (lists-v56): eerst wat nog niet op je lijst staat, daarna wat er al op staat. Verslepen binnen elke groep.
+  const stdOff = std.filter(i => !i.onList), stdOn = std.filter(i => i.onList), stdSeq = [];
+  const splitStd = stdOff.length && stdOn.length;
+  if (splitStd) {
+    stdSeq.push({ head: `Nog niet op je lijst · ${stdOff.length}` }, ...stdOff.map(it => (it.grp = [stdOff, "std-off"], it)));
+    stdSeq.push({ head: `Al op je lijst · ${stdOn.length}`, on: true }, ...stdOn.map(it => (it.grp = [stdOn, "std-on"], it)));
+  } else stdSeq.push(...std.map(it => (it.grp = [std, "std"], it)));
+  const rec = $("stdRecent"), recent = recentItems(8);
+  rec.hidden = !recent.length && !stdOff.length;
+  rec.replaceChildren(...(rec.hidden ? [] : [quickGroup("Eerder gekocht", recent,
+    stdOff.length ? Object.assign(el("button", "btn ghost qfill", `Alle ${stdOff.length} vaste items op lijst`), { type: "button", onclick: () => $("btnFill").click() }) : null)]));
+  if (!recent.length) rec.querySelector(".qtitle")?.remove();
+  for (const it of stdSeq) {
+    if (it.head) { const h = el("li", "aisle std-head" + (it.on ? " on" : ""), it.head); us.append(h); continue; }
     if (editItem && editItem.where === "std" && editItem.id === it.id) { us.append(itemEditLi(it)); continue; }
     const li = document.createElement("li");
     const name = document.createElement("span"); name.className = "name"; name.textContent = it.name;
     const tg = document.createElement("button"); tg.className = "toggle" + (it.onList ? " on" : "");
-    tg.textContent = it.onList ? "Op lijst" : "Zet op lijst";
+    tg.textContent = it.onList ? "✓ Lijst" : "+ Lijst"; // kort, zodat de naam op de gsm niet letter per letter breekt
+    tg.title = it.onList ? "Staat op je lijst. Tik om eraf te halen" : "Zet op je boodschappenlijst"; tg.setAttribute("aria-label", tg.title + ": " + it.name);
     tg.onclick = () => col.doc(it.id).update(it.onList ? { onList: false, done: false }
       : { onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder") });
     const del = () => removeWithUndo(col, [it], null, `${it.name} verwijderd.`);
     li.append(name, shopPill(it), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
     swipe(li, { text: it.onList ? "Van lijst" : "Op lijst", tone: "pos", fn: tg.onclick }, { text: "Verwijderen", tone: "neg", fn: del });
-    li.dataset.group = "std";
-    li.append(grip(li, std, it, "stdOrder", col));
+    li.dataset.group = it.grp[1];
+    li.append(grip(li, it.grp[0], it, "stdOrder", col));
     us.append(li);
   }
   us.hidden = !std.length; $("emptyStd").hidden = !!std.length || !loaded;
@@ -3541,8 +3616,10 @@ function toRow(data) {
   for (const [k, v] of Object.entries(data)) row[COLUMNS[k] || k] = TIMES.has(k) && v != null ? new Date(v).toISOString() : v;
   return row;
 }
+const updAt = new Map(); // laatst gewijzigd per id (lists-v56: "Eerder gekocht"); niet als veld, anders gaat het mee bij opslaan
 function fromRow(row) {
   const data = {};
+  if (row.id && row.updated_at) updAt.set(row.id, Date.parse(row.updated_at));
   for (const [k, v] of Object.entries(row)) {
     if (k === "user_id" || k === "household_id" || k === "updated_at") continue;
     const field = FIELDS[k] || k;
