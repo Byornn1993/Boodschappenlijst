@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v50 (30/11, Bjorns vraag):** zonnestralen langer (van 2 naar 3,5 eenheden, reiken tot de rand van het 24-vak) en de maan heeft 5 sterretjes in verschillende groottes (`.st.s1`–`.s5`, telkens ~0,5 s later twinkelend).
+
 **lists-v49 (30/11, Bjorns keuze uit voorbeeld):** themaknop rechtsboven leeft. Zon (donker thema) = variant B: de 4 straalparen worden om beurten korter en vager (2,4 s, telkens 0,6 s later). Maan (licht thema) = variant C: wiegt ±9° (4 s) met twee sterretjes die om beurten twinkelen. SVG in `applyTheme()` (`.ry`, `.mn`, `.st`), CSS onder `.themebtn` (`thRay`, `thRock`, `thTwinkle`); staat stil bij "minder beweging". Getest op 393×852 en 1440×900 met nep-Supabase, geen JS-fouten.
 
 **lists-v48 (30/11, Bjorn: "voelt te snel"):** na het afvinken blijft het doorstreepte item 1,15 s staan (`FLAIR_DONE_MS`, was 0,56 s); de laatste 0,22 s vaagt het zacht weg (`.leaving`) en schuift dan naar Klaar. Terug openzetten: 0,6 s (`FLAIR_UNDO_MS`). CACHE `lists-v48`.
