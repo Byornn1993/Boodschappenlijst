@@ -2428,7 +2428,7 @@ function repIndex() {
   for (const t of tasks) {
     if (!t.repeat || t.done || t.later) continue;
     let k = where(t);
-    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat); if (k > end) break; (m.get(k) || m.set(k, []).get(k)).push(t); }
+    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat); if (k > end) break; if (k < today()) continue; (m.get(k) || m.set(k, []).get(k)).push(t); } // lists-v69: geen voorbeelden op voorbije dagen
   }
   return rIdx = m;
 }
@@ -2462,8 +2462,9 @@ function repList(k) {
 const LABEL_COLORS = ["#B08D57", "#7FA7C9", "#8DBF98", "#E0907E", "#B99BD6", "#D9AE63"];
 const labelColor = l => LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
 
+// lists-v69 (Bjorn): een open taak blijft op de dag waarop ze gepland is, ook als die dag voorbij is (niet meer doorschuiven naar vandaag).
 const where = t => t.later ? "dump" : t.done ? (t.day || dkey(new Date(t.doneAt || t.created || Date.now())))
-  : (!t.day || t.day < today() ? today() : t.day);
+  : (t.day || today());
 const groupOf = key => tasks.filter(t => !t.done && where(t) === key).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
 const placeFor = key => key === "dump" ? { later: true, day: null } : { later: false, day: key };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -2593,7 +2594,7 @@ function card(t, group) {
   if (subs.length) chips.append(chip("", "sub", `${subs.filter(s => s.done).length}/${subs.length}`));
   if (t.notes) chips.append(chip("", "note", "Notitie"));
   if (t.repeat) chips.append(chip("", "rep", REPEATS[t.repeat].split(" (")[0]));
-  if (!t.done && !t.later && t.day && t.day < today()) chips.append(chip("late", "late", `sinds ${fmtShort.format(dparse(t.day))}`));
+  if (!t.done && !t.later && t.day && t.day < today()) chips.append(chip("late", "late", "Niet afgevinkt"));
   if (t.link && !t.done) {
     const info = linkInfo(t.link), p = el("button", "peek"), b = el("b", null, LINKS[t.link]);
     p.type = "button"; p.append(b, " · " + info); p.setAttribute("aria-label", `Open ${LINKS[t.link]}: ${info}`);
@@ -2658,7 +2659,8 @@ function setDone(t, v) {
   const patch = { done: v, doneAt: v ? Date.now() : null };
   if (v && !t.later && where(t) !== t.day) patch.day = where(t);
   if (!(v && t.repeat)) { taskCol.doc(t.id).update(patch); return; }
-  const next = nextDay(t.later ? today() : where(t), t.repeat), nid = crypto.randomUUID();
+  let next = nextDay(t.later ? today() : where(t), t.repeat); const nid = crypto.randomUUID();
+  for (let n = 0; next < today() && n < 1100; n++) next = nextDay(next, t.repeat); // lists-v69: oude herhaling afgevinkt → volgende keer vanaf vandaag, niet in het verleden
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, nid);
