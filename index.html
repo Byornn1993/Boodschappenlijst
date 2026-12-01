@@ -1713,7 +1713,7 @@ body.qdrag .qbox { border-style: dashed; }
 // zodat het wegvagen niet samenvalt met de eerste zware tekenbeurt; alleen doorzichtigheid (geen vergroting).
 function hideSplash() {
   const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2000; // lists-v62: trager, zodat logo en animatie duidelijk zijn
+  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3000; // lists-v62: trager; lists-v66 (Bjorn): 3 s zodat het landschap even blijft staan
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     sp.classList.add("out"); setTimeout(() => sp.remove(), 450);
   })), Math.max(0, min - performance.now()));
