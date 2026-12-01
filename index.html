@@ -1465,6 +1465,8 @@ body.qdrag .qbox { border-style: dashed; }
    Logo + tekst ongewijzigd in het midden; tekst crème met zachte schaduw zodat hij leesbaar is op de lucht. */
 #splash { background: #101418 url("splash/bg-nacht.jpg") center / cover no-repeat; }
 #splash.day { background-color: #5893C3; background-image: url("splash/bg-dag.jpg"); }
+/* lists-v68 (Bjorns keuze na voorbeeld): liggend scherm (laptop, liggende gsm) = eigen breed landschap met drie wolken, 2880×1800 */
+@media (orientation: landscape) { #splash { background-image: url("splash/bg-laptop-nacht.jpg"); } #splash.day { background-image: url("splash/bg-laptop-dag.jpg"); } }
 #splash .sp-word { color: #FBF6EE; text-shadow: 0 1px 2px rgba(16,20,24,.25), 0 2px 18px rgba(16,20,24,.35); }
 #splash .sp-tag { color: #DCC9A6; text-shadow: 0 1px 2px rgba(16,20,24,.3), 0 2px 14px rgba(16,20,24,.35); }
 #splash.day .sp-tag { color: #FBF6EE; }
@@ -1715,12 +1717,12 @@ body.qdrag .qbox { border-style: dashed; }
 // zodat het wegvagen niet samenvalt met de eerste zware tekenbeurt; alleen doorzichtigheid (geen vergroting).
 function hideSplash() {
   const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3000; // lists-v62: trager; lists-v66 (Bjorn): 3 s zodat het landschap even blijft staan
+  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 4000; // lists-v62: trager; lists-v68 (Bjorn): 4 s, op gsm én laptop
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     sp.classList.add("out"); setTimeout(() => sp.remove(), 450);
   })), Math.max(0, min - performance.now()));
 }
-setTimeout(hideSplash, 4500); // nooit langer dan ± 4,5 s
+setTimeout(hideSplash, 4500); // vangnet als de app niet klaar raakt; hideSplash wacht zelf de 4 s af
 let items = [], challenges = [], buys = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
 const $ = id => document.getElementById(id);
 // Instellingen en bewaarde gegevens op dit toestel. localStorage kan ontbreken (privévenster): dan gewoon niets bewaren.
