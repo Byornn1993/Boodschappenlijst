@@ -382,7 +382,15 @@ li.card.pl-lifted { opacity: .3; }
 .pl-mark { height: 3px; border-radius: 3px; background: var(--accent); margin: -3px 2px; list-style: none; }
 
 @media (max-width: 720px) {
-  .pl-week { display: grid; grid-template-columns: repeat(7, 1fr) auto; gap: 4px; }
+  .pl-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  /* lists-v64: veegbare dagbalk, 7 dagen in beeld, rastert per dag */
+  .pl-week .wk-scroll { display: flex; gap: 4px; padding-top: 10px; margin-top: -10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; position: relative; }
+  .pl-week .wk-scroll::-webkit-scrollbar { display: none; }
+  .pl-week .wk-scroll > button { flex: 0 0 calc((100% - 24px) / 7); scroll-snap-align: start; }
+  .pl-week .wk-scroll > button[data-m]::before { content: attr(data-m); position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    font: 700 8.5px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  .pl-week .wk-scroll > button[data-m] { padding-top: 9px; }
   .pl-week button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 52px; padding: 6px 0;
     border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; font: 600 11px var(--font-body); }
   .pl-week button b { font: 700 16px var(--font-display); color: var(--fg); }
@@ -391,7 +399,7 @@ li.card.pl-lifted { opacity: .3; }
   .pl-week button[aria-pressed="true"] b { color: var(--accent-fg); }
   .pl-week button i { position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
   .pl-week button[aria-pressed="true"] i { background: var(--accent-fg); }
-  .pl-week .dumpbtn { padding: 6px 10px; border-color: var(--line); }
+  .pl-week .dumpbtn { padding: 6px 10px; border-color: var(--line); align-self: end; }
   .pl-board { display: block; }
   .pl-col, .pl-col.dump, .pl-col.today { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; position: static; }
   .pl-head h2 { font-size: 19px; }
@@ -2470,11 +2478,21 @@ narrow.addEventListener?.("change", () => renderShopping(true)); // Vast: gsm-we
 narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
 
-// Telefoon: weekbalk ma–zo van de gekozen dag, met een stip als er iets open staat, en de Brain dump ernaast.
+// Telefoon: dagbalk met een stip als er iets open staat, en de Brain dump vast ernaast.
+// lists-v64 (Bjorns vraag): met de vinger door de dagen vegen. 4 weken terug tot 16 weken vooruit (rond de gekozen dag);
+// telkens 7 dagen in beeld. Kies je een dag buiten beeld (Vandaag, pijltjes), dan schuift de balk naar die week.
+const WK_BACK = 4, WK_AHEAD = 16;
+let wkFrom = null;
+const mondayOf = k => addDays(k, -((dparse(k).getDay() + 6) % 7));
 function renderWeek() {
-  const d = dparse(plDay), monday = addDays(plDay, -((d.getDay() + 6) % 7)), t0 = today();
-  const btns = Array.from({ length: 7 }, (_, i) => {
-    const k = addDays(monday, i), b = el("button");
+  const t0 = today(), selMon = mondayOf(plDay);
+  if (!wkFrom || plDay < addDays(wkFrom, 7) || plDay > addDays(wkFrom, (WK_BACK + WK_AHEAD) * 7 - 7)) wkFrom = addDays(selMon, -WK_BACK * 7);
+  let sc = $("plWeekScroll");
+  if (!sc) { sc = el("div", "wk-scroll"); sc.id = "plWeekScroll"; }
+  const keep = sc.scrollLeft, firstRender = !sc.isConnected || !sc.childElementCount;
+  const btns = Array.from({ length: (WK_BACK + WK_AHEAD) * 7 }, (_, i) => {
+    const k = addDays(wkFrom, i), b = el("button"); b.dataset.k = k;
+    if (dparse(k).getDate() === 1) b.dataset.m = fmtShort.format(dparse(k)).replace(/^\d+\s*/, "").replace(".", "");
     b.type = "button"; b.className = k === t0 ? "today" : ""; b.setAttribute("aria-pressed", !plDump && k === plDay);
     b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2)); const n = el("b", null, dparse(k).getDate()); b.append(n);
     { const c = shiftOf(k); if (c && c !== "vrij") b.append(el("em", "wk-shift " + c.toLowerCase(), c)); }
@@ -2485,7 +2503,18 @@ function renderWeek() {
   const dump = el("button", "dumpbtn"); dump.type = "button"; dump.setAttribute("aria-pressed", plDump);
   dump.append("Dump"); dump.append(el("b", null, groupOf("dump").length));
   dump.setAttribute("aria-label", "Brain dump"); dump.onclick = () => { plDump = !plDump; renderTasks(); };
-  $("plWeek").replaceChildren(...btns, dump);
+  sc.replaceChildren(...btns);
+  if (sc.parentNode !== $("plWeek")) $("plWeek").replaceChildren(sc, dump);
+  else $("plWeek").querySelector(".dumpbtn")?.replaceWith(dump);
+  sc.scrollLeft = keep;
+  // Scrollpositie: behouden; alleen naar de week van de gekozen dag schuiven als die dag niet (volledig) in beeld is.
+  requestAnimationFrame(() => {
+    const sel = sc.querySelector(`[data-k="${plDay}"]`), mon = sc.querySelector(`[data-k="${selMon}"]`);
+    if (!sel || !mon) return;
+    if (!firstRender) sc.scrollLeft = keep;
+    const l = sel.offsetLeft - sc.offsetLeft, r = l + sel.offsetWidth, inView = l >= sc.scrollLeft - 1 && r <= sc.scrollLeft + sc.clientWidth + 1;
+    if (firstRender || !inView) sc.scrollTo({ left: mon.offsetLeft - sc.offsetLeft, behavior: firstRender || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 }
 
 // Brain dump: geanimeerd lampje i.p.v. "zonder dag" (lists-v57, Bjorns keuze A met 5 stralen). De Planner tekent vaak opnieuw;
