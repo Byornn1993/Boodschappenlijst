@@ -1458,6 +1458,8 @@ body.qdrag .qbox { border-style: dashed; }
 /* 1/12: logo en tekst op een vaste hoogte (zie script na #splash) */
 #splash .sp-logo { top: var(--sp-cy, 50%); }
 #splash .sp-txt { top: calc(var(--sp-cy, 50%) + 64px); }
+/* lists-v67: gsm, Planner: dagvak veegbaar (zie daySwipe); zijwaarts doet de browser niets, omhoog/omlaag scrolt gewoon */
+@media (max-width: 720px) { body.plan .pl-board { touch-action: pan-y pinch-zoom; } body.plan .pl-board.swiping { will-change: transform, opacity; } body.plan .wrap { overflow-x: clip; } }
 /* ══ lists-v65 (1/12, Bjorns keuze na voorbeeld): opstartscherm met landschap (Ellie-stijl), vaste afbeelding ══
    Nacht = donker thema (standaard), dag = licht thema; het script na #splash kiest vóór het eerste beeld (zelfde regel als applyTheme).
    Logo + tekst ongewijzigd in het midden; tekst crème met zachte schaduw zodat hij leesbaar is op de lucht. */
@@ -3212,6 +3214,51 @@ function shiftDays(n) {
   if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
   const [sc, step] = scroller(); sc?.scrollBy({ left: n * 7 * step, behavior: "smooth" });
 }
+// lists-v67 (Bjorns vraag): gsm, Planner: zijwaarts vegen over het dagvak = vorige/volgende dag (zoals de dagbalk erboven).
+// Het vak volgt je vinger; ver genoeg of snel genoeg losgelaten → het schuift weg en de nieuwe dag schuift binnen, anders veert het terug.
+// Niet tijdens slepen, niet op een taak die zelf een veegactie heeft, niet in de Brain dump. Omhoog/omlaag blijft gewoon scrollen.
+(function daySwipe() {
+  const board = $("plBoard"); let x0, y0, t0, dx = 0, on = false, off = false;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reset = () => { board.style.transition = ""; board.style.transform = ""; board.style.opacity = ""; board.classList.remove("swiping"); };
+  board.addEventListener("touchstart", e => {
+    off = !narrow.matches || plDump || e.touches.length > 1 || dragging || touchDragging
+      || !!e.target.closest(".list li.swipeable, input, textarea, select, form, .ctx");
+    if (off) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; on = false;
+  }, { passive: true });
+  board.addEventListener("touchmove", e => {
+    if (off) return;
+    if (dragging || touchDragging) { off = true; if (on) reset(); return; }
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!on) {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { off = true; return; } // omhoog/omlaag = scrollen
+      if (Math.abs(mx) < 12 || Math.abs(mx) < Math.abs(my) * 1.3) return;
+      on = true; board.classList.add("swiping"); board.style.transition = "none";
+    }
+    e.preventDefault(); dx = mx;
+    board.style.transform = `translateX(${dx * .9}px)`; board.style.opacity = String(1 - Math.min(.35, Math.abs(dx) / board.clientWidth * .6));
+  }, { passive: false });
+  const end = () => {
+    if (off || !on) { on = false; return; }
+    on = false; dragSuppress = Date.now() + 300;
+    const w = board.clientWidth, fast = Math.abs(dx) > 30 && performance.now() - t0 < 260, dir = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) < 70 && !fast) { board.style.transition = "transform .25s cubic-bezier(.32,.72,0,1), opacity .25s"; board.style.transform = ""; board.style.opacity = ""; setTimeout(reset, 260); return; }
+    navigator.vibrate?.(8);
+    if (calm()) { reset(); shiftDays(dir); return; }
+    board.style.transition = "transform .16s ease-in, opacity .16s ease-in";
+    board.style.transform = `translateX(${-dir * w * .6}px)`; board.style.opacity = "0";
+    setTimeout(() => {
+      shiftDays(dir);
+      board.style.transition = "none"; board.style.transform = `translateX(${dir * w * .35}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        board.style.transition = "transform .28s cubic-bezier(.32,.72,0,1), opacity .22s"; board.style.transform = ""; board.style.opacity = "";
+        setTimeout(reset, 300);
+      }));
+    }, 160);
+  };
+  board.addEventListener("touchend", end); board.addEventListener("touchcancel", () => { if (on) { on = false; reset(); } });
+})();
 $("plPrev").onclick = () => shiftDays(-1);
 $("plNext").onclick = () => shiftDays(1);
 $("plToday").onclick = () => {
