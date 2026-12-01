@@ -1447,6 +1447,9 @@ body.qdrag .qbox { border-style: dashed; }
 .sp-word, .sp-tag { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; will-change: transform, opacity; }
 /* Vinkje: weer getekend (Bjorn vond dat mooier dan de veer-versie); de tekenanimatie zelf is licht, het haperen kwam van letter + wegvagen. */
 .sp-bar i { will-change: transform; }
+/* 1/12: logo en tekst op een vaste hoogte (zie script na #splash) */
+#splash .sp-logo { top: var(--sp-cy, 50%); }
+#splash .sp-txt { top: calc(var(--sp-cy, 50%) + 64px); }
 /* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
    Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
    (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
@@ -1479,6 +1482,9 @@ body.qdrag .qbox { border-style: dashed; }
 <body class="boot">
 <!-- lists-v45 (premium stap 4): opstartscherm. Het logovlak staat precies waar het iOS-opstartbeeld het toont; daarna tekent het vinkje zich. -->
 <div id="splash" aria-hidden="true"><div class="sp-logo"><svg viewBox="0 0 52 52" fill="none"><defs><linearGradient id="spg" x1="10" y1="12" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#DCC9A6"/><stop offset="1" stop-color="#B08D57"/></linearGradient></defs><path d="M12 27l9 9 19-20" stroke="url(#spg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<script>/* Opstartscherm op het midden van het fysieke scherm (1/12): bij het openen is de app op de iPhone heel even minder hoog
+   (zonder de zone onder de klok); met top: 50% sprong het logo daardoor ± 30 pt omlaag. screen.height verandert niet. */
+(function(){try{var s=document.getElementById('splash');if(s&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&matchMedia('(pointer: coarse)').matches&&screen.height>screen.width)s.style.setProperty('--sp-cy',(screen.height/2)+'px')}catch(e){}})();</script>
 <div class="sp-txt"><div class="sp-word">Ordo</div><div class="sp-tag">Orde uit chaos.</div><div class="sp-bar"><i></i></div></div></div>
 
 <div class="wrap">

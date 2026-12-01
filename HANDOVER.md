@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v63 (1/12):** Opstartscherm (1/12, Bjorns schermopname): het logo sprong de eerste 2–3 beeldjes ± 30 pt omlaag. Oorzaak: bij het openen is de app op de iPhone (status bar black-translucent) heel even minder hoog, en `top: 50%` volgde dat. Nu staan logo en tekst op `--sp-cy` = screen.height / 2 (gezet door een klein script direct na `#splash`, alleen als losse app op een aanraakscherm in staande stand); verder ongewijzigd. Aurum (status bar default) had dit niet. Getest met nagebootst kleiner venster: verschil 0. Niet op een echte iPhone getest. CACHE `lists-v63`.
+
 **lists-v62 (30/11, Bjorns vraag "vertraag een klein beetje"):** opstartscherm trager zodat logo en animatie duidelijk zijn: vinkje tekent in 0,85 s (vanaf 0,25 s), naam vanaf 1 s, zin vanaf 1,22 s, laadlijntje vanaf 1,5 s; minstens 2 s zichtbaar (was 1,2 s), maximaal 4,5 s. Athanor en Unio kregen een opstartscherm in dezelfde stijl. CACHE `lists-v62`.
 
 **lists-v61 (30/11, Bjorn):** het vinkje op het opstartscherm wordt weer getekend (stroke, zoals v45); de veer-versie uit v60 is weg. Systeemletter en rustiger wegvagen uit v60 blijven. CACHE `lists-v61`.
