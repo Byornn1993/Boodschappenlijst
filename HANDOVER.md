@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v84 (2/12, Bjorn: "in- en uitschuiven iets vertragen"):** maandpaneel openen 0,7 s (was 0,46 s, zachtere curve), inhoud schuift mee in 0,6 s na 0,1 s, sluiten 0,5 s (was 0,34 s). CACHE `lists-v84`.
+
 **lists-v83 (2/12, Bjorns schermopname: maandpaneel moet vloeiender open en toe):** oorzaak: op Bjorns iPhone staat "Verminder beweging" aan, en het paneel sloeg dan elke animatie over (verscheen en verdween in één beeldje). Nu altijd geanimeerd: openen = van boven naar beneden openvouwen (`clip-path` + `translateY`, 0,46 s) met de inhoud die zacht mee inschuift (`.opening`, alleen bij openen), sluiten = omhoog dichtvouwen (0,34 s, element pas daarna weg). Ook het schuiven tussen maanden (`mpSlide`) speelt nu bij "Verminder beweging". Getest met /stub 393×852 touch, licht thema, reduced-motion aan: beeldjes tijdens openen/sluiten, vegen naar januari; geen JS-fouten. Niet op een echte iPhone getest. CACHE `lists-v83`.
 
 **lists-v82 (2/12, Bjorn: "ga terug naar vorige versie van glazig niveau"):** maandpaneel terug op het glas van v80 (`var(--glass)`, blur 30 px, `--gl-line`, geen tekstschaduw). Het meeschuiven bij vegen van v81 blijft. Getest met /stub 393×852 touch: vegen en pijltjes werken, geen JS-fouten. CACHE `lists-v82`.
