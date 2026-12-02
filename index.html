@@ -1328,10 +1328,14 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mp-title:focus-visible { outline: 2px solid var(--accent); }
 .mp-title .mp-caret { border-left-width: 6px; border-right-width: 6px; border-top-width: 7px; }
 .mp-title small { font-weight: 500; color: var(--muted); }
+/* lists-v81 (Bjorn: "meer glazig doorkijkend"): veel doorzichtiger, minder vervaging, glasglans aan de rand */
 .mpanel { position: fixed; z-index: 40; box-sizing: border-box; padding: 12px 12px 14px; border-radius: 24px;
-  background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
-  border: 1px solid var(--gl-line); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 var(--glass-hi, rgba(255,255,255,.08));
-  transform-origin: top center; animation: mpIn .32s cubic-bezier(.32,.72,0,1) both; touch-action: pan-y; }
+  background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 45%, rgba(255,255,255,.06)), color-mix(in srgb, var(--bg) 30%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(185%) brightness(1.04); backdrop-filter: blur(12px) saturate(185%) brightness(1.04);
+  border: 1px solid color-mix(in srgb, var(--glass-gold, #D4B47F) 40%, transparent);
+  box-shadow: 0 18px 50px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06);
+  transform-origin: top center; animation: mpIn .32s cubic-bezier(.32,.72,0,1) both; touch-action: pan-y; overflow: hidden; }
+.mp-grid { touch-action: pan-y; will-change: transform; }
 .mpanel.closing { animation: mpOut .2s ease-in both; pointer-events: none; }
 @keyframes mpIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes mpOut { to { opacity: 0; transform: translateY(-8px) scale(.98); } }
@@ -1343,6 +1347,7 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 @keyframes mpL { from { opacity: 0; transform: translateX(28px); } } @keyframes mpR { from { opacity: 0; transform: translateX(-28px); } }
 .mp-wd { text-align: center; font: 600 11px var(--font-body); color: var(--muted); text-transform: uppercase; padding: 2px 0 6px; }
 .mp-day { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 46px; padding-top: 4px; box-sizing: border-box; border-radius: 14px; }
+.mpanel :is(.mp-day b, .mp-head b, .mp-wd, .mp-year) { text-shadow: 0 1px 6px color-mix(in srgb, var(--bg) 70%, transparent); }
 .mp-day b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 .95rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--fg); }
 .mp-day:hover b { background: color-mix(in srgb, var(--fg) 8%, transparent); }
 .mp-day.today b { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -3579,7 +3584,7 @@ function drawMonthPanel(dir) {
     if (m.endsWith("-01") || m === MP_FROM) months.append(el("span", "mp-year", m.slice(0, 4)));
     const b = el("button", "toggle" + (m === mk ? " on" : ""), fmtMonShort.format(dparse(m + "-01")).replace(".", ""));
     b.type = "button"; b.dataset.m = m; b.setAttribute("aria-pressed", m === mk); b.setAttribute("aria-label", monthLabel(m, true));
-    b.onclick = () => { const d = m > mpMonth ? 1 : -1; mpMonth = m; drawMonthPanel(d); }; months.append(b);
+    b.onclick = () => { if (m !== mpMonth) mpSlide(m > mpMonth ? 1 : -1, m); }; months.append(b);
   }
   const foot = el("div", "mp-foot"), tb = el("button", "toggle", "Vandaag"); tb.type = "button"; tb.onclick = () => mpPick(t0); foot.append(tb);
   const keep = p.querySelector(".mp-months")?.scrollLeft;
@@ -3588,20 +3593,64 @@ function drawMonthPanel(dir) {
   if (on) { if (keep != null) months.scrollLeft = keep; const l = on.offsetLeft - months.offsetLeft, inView = l >= months.scrollLeft && l + on.offsetWidth <= months.scrollLeft + months.clientWidth;
     if (!inView) months.scrollTo({ left: l - months.clientWidth / 2 + on.offsetWidth / 2, behavior: keep == null ? "auto" : "smooth" }); }
 }
-function mpGo(d) { const m = addMonths(mpMonth, d); if (m < MP_FROM || m > MP_TO) return; mpMonth = m; drawMonthPanel(d); }
+// lists-v81 (Bjorn: "meer sliden naar de volgende en weer terug"): de maand schuift echt weg en de nieuwe schuift van de andere kant binnen
+let mpBusy = false, mpNoTap = 0;
+function mpSlide(dir, m, fromX) {
+  const p = $("monthPanel"), g = p?.querySelector(".mp-grid"); if (!g || mpBusy) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { mpMonth = m; drawMonthPanel(); return; }
+  mpBusy = true; const w = g.clientWidth;
+  g.style.transition = `transform ${fromX ? .16 : .2}s ease-in, opacity .18s ease-in`; g.style.transform = `translateX(${-dir * w}px)`; g.style.opacity = "0";
+  setTimeout(() => {
+    mpMonth = m; drawMonthPanel();
+    const n = $("monthPanel")?.querySelector(".mp-grid"); if (!n) { mpBusy = false; return; }
+    n.style.transition = "none"; n.style.transform = `translateX(${dir * w * .7}px)`; n.style.opacity = "0";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      n.style.transition = "transform .34s cubic-bezier(.32,.72,0,1), opacity .26s ease-out"; n.style.transform = ""; n.style.opacity = "";
+      setTimeout(() => { n.style.transition = ""; mpBusy = false; }, 340);
+    }));
+  }, fromX ? 160 : 200);
+}
+function mpGo(d) { const m = addMonths(mpMonth, d); if (m < MP_FROM || m > MP_TO) return; mpSlide(d, m); }
 function mpPick(k) {
+  if (Date.now() < mpNoTap) return; // de tik na een veeg kiest geen dag
   closeMonthPanel(); tlScroll = null;
   if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
   plSel = k; renderTasks();
   const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 }
-// Vegen in het paneel: naar links = volgende maand, naar rechts = vorige (niet over de maandknoppen, die scrollen zelf)
+// Vegen in het paneel (lists-v81): de maand volgt je vinger. Ver of snel genoeg losgelaten → schuift weg, volgende/vorige maand
+// schuift binnen; anders veert hij terug. Aan het begin of einde van het bereik voelt hij stroef en veert altijd terug.
+// Niet over de maandknoppen (die scrollen zelf) of de kop.
 function mpSwipe(p) {
-  let x0 = 0, y0 = 0, on = false;
-  p.addEventListener("touchstart", e => { on = !e.target.closest(".mp-months") && e.touches.length === 1; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  p.addEventListener("touchend", e => { if (!on) return; on = false; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { navigator.vibrate?.(6); mpGo(dx < 0 ? 1 : -1); } }, { passive: true });
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, off = true;
+  const grid = () => p.querySelector(".mp-grid");
+  const blocked = d => d < 0 ? addMonths(mpMonth, 1) > MP_TO : addMonths(mpMonth, -1) < MP_FROM;
+  const back = g => { g.style.transition = "transform .32s cubic-bezier(.32,.72,0,1), opacity .3s"; g.style.transform = ""; g.style.opacity = ""; };
+  p.addEventListener("touchstart", e => {
+    off = mpBusy || e.touches.length > 1 || !!e.target.closest(".mp-months, .mp-head, .mp-foot"); if (off) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; on = false;
+  }, { passive: true });
+  p.addEventListener("touchmove", e => {
+    if (off) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!on) {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { off = true; return; }
+      if (Math.abs(mx) < 8) return;
+      on = true; grid().style.transition = "none";
+    }
+    e.preventDefault(); dx = mx;
+    const g = grid(), v = blocked(dx) ? dx * .25 : dx;
+    g.style.transform = `translateX(${v}px)`; g.style.opacity = String(1 - Math.min(.55, Math.abs(v) / g.clientWidth * .8));
+  }, { passive: false });
+  p.addEventListener("touchend", () => {
+    if (off || !on) { on = false; return; }
+    on = false; mpNoTap = Date.now() + 350;
+    const g = grid(), w = g.clientWidth, dir = dx < 0 ? 1 : -1, fast = Math.abs(dx) > 30 && performance.now() - t0 < 260;
+    if (blocked(dx) || (Math.abs(dx) < w * .22 && !fast)) { back(g); return; }
+    navigator.vibrate?.(6); mpSlide(dir, addMonths(mpMonth, dir), true);
+  });
+  p.addEventListener("touchcancel", () => { if (on) { on = false; back(grid()); } });
 }
 $("plRange").onclick = () => { if (!narrow.matches) toggleMonthPanel($("plRange")); };
 window.mpReady = true; if (view === "task") planTitle();
