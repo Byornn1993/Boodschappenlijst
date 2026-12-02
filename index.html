@@ -1300,6 +1300,21 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .tl-block.done.just-undone { opacity: 1; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .tl-block b .nm { transition: none; } }
 
+/* ══ lists-v71 (2/12, Bjorns vraag): subtaakteller (0/3) ook op het agendablok ══
+   Hoog blok: naast de tijd. Kort blok: rechts in de hoek. Alles af = goud. */
+.tl-meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.tl-sub { display: inline-flex; align-items: center; gap: 3px; flex: none; font: 600 10.5px/1.5 var(--font-body); font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--fg) 78%, transparent); background: color-mix(in srgb, var(--fg) 9%, transparent); border-radius: 999px; padding: 0 6px; }
+.tl-sub svg.i { width: 11px; height: 11px; }
+.tl-sub.all { color: var(--accent); background: var(--accent-soft); }
+.tl-block.short .tl-sub { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.tl-block.short.has-sub { padding-right: 48px; }
+.tl-block.short.has-sub .tl-sub { top: 2px; transform: none; }
+@media (max-width: 720px) { .tl-sub { font-size: 10px; padding: 0 5px; } .tl-sub svg.i { width: 10px; height: 10px; } }
+/* smal kort blok (laptop-weekweergave): teller zonder icoontje, zodat de naam ruimte houdt */
+.tl-block.has-sub { container-type: inline-size; }
+@container (max-width: 130px) { .tl-sub svg.i { display: none; } .tl-sub { padding: 0 4px; } .tl-block.short.has-sub > b { margin-right: -16px; } }
+
 /* ══ lists-v44 (premium stap 3): skeletons ══ */
 #loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
 #loading[hidden] { display: none; }
@@ -1378,6 +1393,8 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
   #viewList > div > #listSide { grid-column: 2; }
   #viewList .quick-wrap { display: flex; flex-direction: column; gap: 16px; }
   #viewList #listSide > .actions { display: none; }
+  #tabStd { display: none; } /* lists-v72: Vast zit op de laptop in Boodschappen (toevoegbalk + Snel toevoegen) */
+  #viewList .quick-wrap > .sugg { margin-top: -8px; }
   #viewStd > div > #stdRecent { grid-area: 2 / 2; }
   #viewStd:has(#suggStd:not([hidden])) #stdRecent { display: none; }
 }
@@ -1589,6 +1606,11 @@ body.qdrag .qbox { border-style: dashed; }
       </div>
       <div class="lcol" id="listSide">
       <div class="quick-wrap" id="quickWrap">
+        <form class="add" id="addStdQ">
+          <input id="inStdQ" placeholder="Nieuw vast item, bv. melk" autocomplete="off" enterkeyhint="done" aria-label="Nieuw vast item">
+          <button type="submit">Voeg toe</button>
+        </form>
+        <div class="sugg" id="suggStdQ" aria-label="Eerder gebruikt" hidden></div>
         <div class="section-label"><span>Snel toevoegen</span></div>
         <div class="quick" id="quick"></div>
       </div>
@@ -1782,7 +1804,9 @@ function placeChrome() {
   document.body.classList.toggle("compact", compactLand.matches);
 }
 compactLand.addEventListener?.("change", () => { placeChrome(); if (view === "task") { $("plBoard").dataset.mode = ""; renderTasks(); } });
+const wideList = matchMedia("(min-width: 1240px) and (min-height: 501px)"); // lists-v72: hier geen Vast-pagina
 function setView(v) {
+  if (v === "std" && wideList.matches) v = "list";
   if (!VIEWS[v]) v = "task";
   view = v;
   for (const [k, [tab, sec]] of Object.entries(VIEWS)) { $(tab).setAttribute("aria-selected", k === v); $(sec).hidden = k !== v; }
@@ -1835,6 +1859,7 @@ function setSub() {
 new MutationObserver(setSub).observe($("scroller"), { childList: true, subtree: true });
 new MutationObserver(setSub).observe(document.querySelector(".tabs"), { childList: true, subtree: true, characterData: true });
 setView(pref.get("lists-tab") || "task");
+wideList.addEventListener?.("change", () => { if (view === "std" && wideList.matches) setView("list"); });
 
 // Thema: per toestel bewaard, standaard donker. Elke tik: automatisch → licht → donker.
 const THEMES = { auto: "automatisch", light: "licht", dark: "donker" }, NEXT = { auto: "light", light: "dark", dark: "auto" };
@@ -2449,7 +2474,9 @@ function repBlock(it) {
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
   b.append(el("b", null, "↻ " + t.name));
-  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); else b.classList.add("short");
+  const rt = { subtasks: (t.subtasks || []).map(x => ({ ...x, done: false })) }; // nieuwe herhaling begint met alles open
+  if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(rt, b, m); }
+  else { b.classList.add("short"); tlSub(rt, b); }
   b.title = `${t.name} · herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`;
   b.tabIndex = 0; b.setAttribute("role", "button");
   b.onclick = e => { e.stopPropagation(); openSheet(t); };
@@ -3044,6 +3071,14 @@ function tlCol(key, isToday) {
   return col;
 }
 
+// lists-v71: subtaakteller voor het agendablok (zelfde telling als de takenkolom)
+function tlSub(t, b, meta) {
+  const subs = t.subtasks || []; if (!subs.length) return;
+  const d = subs.filter(x => x.done).length, c = el("span", "tl-sub" + (d === subs.length ? " all" : ""));
+  c.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG.sub}</svg>`; c.append(`${d}/${subs.length}`);
+  c.setAttribute("aria-label", `${d} van ${subs.length} subtaken af`);
+  b.classList.add("has-sub"); (meta || b).append(c);
+}
 function block(it) {
   const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : ""));
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
@@ -3051,9 +3086,10 @@ function block(it) {
   b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
   const nm = el("b"); nm.append(el("span", "nm", t.name)); b.append(nm); // lists-v70: .nm voor de geanimeerde streep (zoals in de takenkolom)
   // Tijd alleen tonen als het blok hoog genoeg is voor titel + tijd (hangt af van de uurhoogte van het scherm)
-  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, `${t.startTime}–${hm(it.e)}`));
-  else b.classList.add("short"); // kort blok: naam op één regel
-  b.title = `${t.name} · ${t.startTime}–${hm(it.e)}`;
+  if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(t, b, m); }
+  else { b.classList.add("short"); tlSub(t, b); } // kort blok: naam op één regel, teller rechts
+  const sN = (t.subtasks || []).length;
+  b.title = `${t.name} · ${t.startTime}–${hm(it.e)}` + (sN ? ` · subtaken ${t.subtasks.filter(x => x.done).length}/${sN}` : "");
   b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.id = t.id;
   b.onclick = () => { if (Date.now() >= dragSuppress) openSheet(t); };
   b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
@@ -3651,10 +3687,11 @@ function addToList(name) {
   return ex ? col.doc(ex.id).update({ onList: true, done: false, ...(ex.onList && !ex.done ? {} : { listOrder }) })
                     : col.add({ name, standard: false, onList: true, done: false, listOrder, created: Date.now(), ...(shopView ? { shop: shopView } : {}) });
 }
-function addToStd(name) {
+function addToStd(name, shopQ) {
   const ex = exists(name), stdOrder = nextOrder(items.filter(i => i.standard), "stdOrder");
-  // Op de gsm krijgt een nieuw vast item de winkel die bovenaan gekozen is (Overal = geen winkel)
-  const shop = narrow.matches && stdShop !== "Overal" ? { shop: stdShop } : {};
+  // Op de gsm krijgt een nieuw vast item de winkel die bovenaan gekozen is (Overal = geen winkel).
+  // lists-v72: vanuit de toevoegbalk in Boodschappen (laptop) de winkel van de filter bovenaan (shopQ).
+  const shop = shopQ !== undefined ? (shopQ ? { shop: shopQ } : {}) : narrow.matches && stdShop !== "Overal" ? { shop: stdShop } : {};
   return ex ? col.doc(ex.id).update({ standard: true, ...(ex.standard ? {} : { stdOrder }) })
                     : col.add({ name, standard: true, onList: false, done: false, stdOrder, created: Date.now(), ...shop });
 }
@@ -3704,6 +3741,14 @@ function suggest(inputId, boxId, skip, pick) {
 }
 const drawSuggList = suggest("inList", "suggList", i => i.onList && !i.done, addToList);
 const drawSuggStd = suggest("inStd", "suggStd", i => i.standard, addToStd);
+// lists-v72 (Bjorns vraag 2/12): nieuw vast item toevoegen vanuit Boodschappen (laptop, boven Snel toevoegen)
+const addStdQ = name => { addToStd(name, shopView || null); say(`${name} is een vast item${shopView ? " (" + shopView + ")" : ""}.`); };
+const drawSuggStdQ = suggest("inStdQ", "suggStdQ", i => i.standard, addStdQ);
+$("addStdQ").onsubmit = e => {
+  e.preventDefault();
+  const name = $("inStdQ").value.trim(); if (!name) return;
+  $("inStdQ").value = ""; drawSuggStdQ(); addStdQ(name);
+};
 // Nieuwe challenge, Persoonlijk (addCh) of Sales (addSales).
 const addChallenge = (form, nameId, goalId, sales) => $(form).onsubmit = e => {
   e.preventDefault();

@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\B lists`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 30 november 2026
+- **Stand van dit document:** 2 december 2026
 
 ---
 
@@ -28,6 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 ---
 
 ## 2. Huidige status
+
+**lists-v72 (2/12, Bjorns vraag):** op de laptop (≥ 1240 px breed en > 500 px hoog, dezelfde grens als Snel toevoegen) staat bovenaan de rechterkolom van **Boodschappen** een toevoegbalk **"Nieuw vast item, bv. melk"** (`#addStdQ`, `#inStdQ`, suggesties in `#suggStdQ`), boven Snel toevoegen. Nieuw vast item krijgt de winkel van de filter bovenaan (Alles = Overal); `addToStd(name, shopQ)`. De **Vast-pagina is op de laptop verborgen** (`#tabStd` display none in die media query; `setView("std")` wordt daar `list`, ook als het venster breder wordt). Op gsm en tablet (< 1240 px) blijft Vast zoals het was. Let op: hernoemen (✎) en de volgorde van vaste items slepen kan op de laptop nu niet meer (wel winkel wijzigen/wissen via het menuutje op het chipje). Getest met /stub 1440×900 (Vast-tab weg, opgeslagen tab std → Boodschappen, Bananen toegevoegd als vast in Overal, suggesties) en 393×852 (Vast ongewijzigd); geen JS-fouten. CACHE `lists-v72`.
+
+**lists-v71 (2/12, Bjorns vraag):** de subtaakteller (bv. 0/3) staat nu ook op het **agendablok** (Kalender en Tijdlijn), zelfde telling als in de takenkolom. Hoog blok: pilletje naast de tijd (in `.tl-meta`). Kort blok: rechtsboven in de hoek (naam krijgt ruimte via `padding-right`). Alles af = goud (`.tl-sub.all`). Smal blok (≤ 130 px, laptop-weekweergave) via container query: zonder icoontje. Herhaling-voorbeeldblokken tonen 0/n. Ook in de tooltip. Helper `tlSub(t, b, meta)` vlak boven `block()`; CSS-blok "lists-v71". Getest met /stub (1440×900 en 393×852 touch): 4 tellers juist (0/2, 0/1, 1/3, 1/1 goud), geen JS-fouten. Niet op een echte iPhone getest. CACHE `lists-v71`.
 
 **lists-v70 (1/12, Bjorns vraag):** afvinken in de takenkolom → het blok van dezelfde taak in de agenda (`.tl-block[data-id]`, Kalender en het Tijdlijn-paneel) speelt **tegelijk dezelfde animatie**: streep links → rechts (0,55 s vanaf 0,1 s, kleur `--champ`) en vervagen naar 0,5. Terug openzetten: streep trekt zich terug (0,5 s). `tlFlair(t, cls)` + `undoTaskWithFlair`; de naam in het blok staat nu in `<span class="nm">` en de streep is een achtergrondlijn i.p.v. `text-decoration` (CSS-blok "lists-v70"). Respecteert "beperk beweging". Getest 1440×900 (Taken + Tijdlijn): na 0,33 s streep 30 % in kolom én blok, na 0,83 s 100 %, opgeslagen na 1,15 s; terug open idem; geen JS-fouten. CACHE `lists-v70`.
 
