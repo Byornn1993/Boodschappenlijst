@@ -1441,6 +1441,13 @@ body.qdrag .qbox { border-style: dashed; }
 .shoppop .sp-trash { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; color: var(--muted); }
 .shoppop .sp-trash:hover, .shoppop .sp-trash:focus-visible { color: var(--neg); background: color-mix(in srgb, var(--neg) 16%, transparent); }
 .shoppop .sp-trash svg.i { width: 17px; height: 17px; }
+/* lists-v73: potloodje in het menuutje + hernoemen in het chipje + invoegstreepje bij slepen */
+.shoppop .sp-edit { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; color: var(--muted); }
+.shoppop .sp-edit:hover, .shoppop .sp-edit:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.shoppop .sp-edit svg.i { width: 16px; height: 16px; }
+input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; border-color: var(--accent); background: var(--input); outline: none; }
+.qchip.ins-before { box-shadow: -5px 0 0 -2px var(--accent); }
+.qchip.ins-after { box-shadow: 5px 0 0 -2px var(--accent); }
 .qchip.pop-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 /* ══ lists-v60: Vast op de gsm, eenvoudig per winkel ══ */
 .vphone { display: flex; flex-direction: column; gap: 10px; }
@@ -2100,7 +2107,7 @@ function setShop(it, next) {
   say(`${it.name}: ${shopName(next)}${shopView && next && next !== shopView ? " (staat nu bij " + next + ")" : ""}.`);
 }
 // trash = { label, fn }: vuilbakje achteraan in het menuutje (lists-v59). Chipje = item wissen, item op je lijst = van de lijst halen, Vast = verwijderen.
-function openShopPop(it, pill, trash) {
+function openShopPop(it, pill, trash, edit) {
   if ($("shopPop")?.dataset.id === it.id) return;
   closeShopPop();
   const pop = el("div", "shoppop"); pop.id = "shopPop"; pop.dataset.id = it.id; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Winkel voor " + it.name);
@@ -2109,8 +2116,15 @@ function openShopPop(it, pill, trash) {
     b.setAttribute("aria-checked", shopOf(it) === s); b.onclick = e => { e.stopPropagation(); setShop(it, s); };
     pop.append(b);
   }
-  if (trash) {
+  if (edit) { // lists-v73: hernoemen (vaste items in Snel toevoegen)
     pop.append(el("span", "sp-sep"));
+    const p = el("button", "sp-edit"); p.type = "button"; p.title = "Naam aanpassen"; p.setAttribute("aria-label", "Naam aanpassen: " + it.name); p.setAttribute("role", "menuitem");
+    p.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["✎"]}</svg>`;
+    p.onclick = e => { e.stopPropagation(); closeShopPop(); edit(); };
+    pop.append(p);
+  }
+  if (trash) {
+    if (!edit) pop.append(el("span", "sp-sep"));
     const t = el("button", "sp-trash"); t.type = "button"; t.title = trash.label; t.setAttribute("aria-label", `${trash.label}: ${it.name}`); t.setAttribute("role", "menuitem");
     t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["🗑"]}</svg>`;
     t.onclick = e => { e.stopPropagation(); closeShopPop(); trash.fn(); };
@@ -2127,9 +2141,9 @@ function openShopPop(it, pill, trash) {
   if (!matchMedia("(hover: hover)").matches) pop.querySelector("button.on, button")?.focus({ preventScroll: true });
 }
 // Muis erover (laptop) = menuutje open; muis weg (en niet naar het menuutje) = dicht.
-function hoverPop(b, it, trash) {
+function hoverPop(b, it, trash, edit) {
   if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  b.addEventListener("mouseenter", () => { if (chipDrag) return; clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b, trash), 140); });
+  b.addEventListener("mouseenter", () => { if (chipDrag) return; clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b, trash, edit), 140); });
   b.addEventListener("mouseleave", () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => { if (!$("shopPop")?.matches(":hover")) closeShopPop(); }, 220); });
 }
 function shopPill(it, trash) {
@@ -2232,16 +2246,56 @@ function quickChip(it, kind) {
   let longT = null, longDone = false;
   b.onclick = e => { if (longDone) { longDone = false; e.preventDefault(); return; } closeShopPop(); addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
   const trash = { label: kind === "recent" ? "Vergeten" : "Vast item verwijderen", fn: () => removeWithUndo(col, [it], null, kind === "recent" ? `${it.name} vergeten.` : `${it.name} verwijderd.`) };
-  b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b, trash); };
-  b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b, trash); }, 480); }, { passive: true });
-  hoverPop(b, it, trash);
+  const edit = kind === "vast" ? () => renameChip(b, it) : null; // lists-v73
+  b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b, trash, edit); };
+  b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b, trash, edit); }, 480); }, { passive: true });
+  hoverPop(b, it, trash, edit);
   for (const ev of ["touchend", "touchmove", "touchcancel"]) b.addEventListener(ev, () => clearTimeout(longT), { passive: true });
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     b.draggable = true;
     b.ondragstart = e => { closeShopPop(); chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
-    b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over").forEach(x => x.classList.remove("over")); };
+    b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over, .qchip.ins-before, .qchip.ins-after").forEach(x => x.classList.remove("over", "ins-before", "ins-after")); };
+    // lists-v73: een vast item op een ander vast item laten vallen = volgorde aanpassen (en winkel van dat vak)
+    if (kind === "vast") {
+      const side = e => { const r = b.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? "before" : "after"; };
+      b.ondragover = e => { if (!chipDrag?.standard || chipDrag === it) return; e.preventDefault(); e.dataTransfer.dropEffect = "move";
+        const sd = side(e); b.classList.toggle("ins-before", sd === "before"); b.classList.toggle("ins-after", sd === "after"); };
+      b.ondragleave = () => b.classList.remove("ins-before", "ins-after");
+      b.ondrop = e => { if (!chipDrag?.standard || chipDrag === it) return; e.preventDefault(); e.stopPropagation();
+        const sd = side(e), moved = chipDrag; chipDrag = null;
+        document.querySelectorAll(".qbox.over, .qchip.ins-before, .qchip.ins-after").forEach(x => x.classList.remove("over", "ins-before", "ins-after"));
+        moveStd(moved, it, sd); };
+    }
   }
   return b;
+}
+// lists-v73: volgorde van vaste items (zelfde stdOrder als vroeger op de Vast-pagina) + winkel van het vak waar je het laat vallen
+function moveStd(moved, target, sd) {
+  const all = items.filter(i => i.standard).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
+  const from = all.indexOf(moved), t = all.indexOf(target); if (from < 0 || t < 0) return;
+  const to = sd === "before" ? (from < t ? t - 1 : t) : (from < t ? t : t + 1);
+  if (shopOf(target) !== shopOf(moved)) col.doc(moved.id).update({ shop: shopOf(target) });
+  reorder(all, from, to, "stdOrder", col);
+}
+// lists-v73: naam aanpassen in het chipje zelf. Enter of klik ernaast = bewaren, Esc = annuleren.
+function renameChip(b, it) {
+  if (!b.isConnected) return;
+  const inp = el("input", "qchip qedit"); inp.value = it.name; inp.setAttribute("aria-label", "Nieuwe naam voor " + it.name);
+  inp.size = Math.max(8, it.name.length + 2); let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    const name = inp.value.trim();
+    if (save && name && name !== it.name) {
+      const other = exists(name);
+      if (other && other.id !== it.id) say(`${other.name} staat al in je lijsten.`);
+      else { col.doc(it.id).update({ name }); say("Opgeslagen."); }
+    }
+    drawQuick();
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } };
+  inp.oninput = () => inp.size = Math.max(8, inp.value.length + 2);
+  inp.onblur = () => finish(true);
+  b.replaceWith(inp); inp.focus(); inp.select();
 }
 // Drie vakken: Lidl, Action, Overal (bij een winkelfilter alleen die winkel + Overal). Vast eerst (volle rand), dan eerder gekocht (stippelrand).
 function quickBoxes(vast, recent, legend, all) {
@@ -2266,7 +2320,7 @@ function drawQuick() {
   const vast = items.filter(i => i.standard && !i.onList && inShopView(i)).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
   const recent = recentItems(18), parts = [];
   if (vast.length || recent.length) {
-    const lg = el("div", "qlegend"); lg.append(el("span", "qk", "Vast"), el("span", "qk recent", "Eerder gekocht"), el("small", null, "Muis erover = winkel of wissen · slepen = ander vak"));
+    const lg = el("div", "qlegend"); lg.append(el("span", "qk", "Vast"), el("span", "qk recent", "Eerder gekocht"), el("small", null, "Muis erover = winkel, naam of wissen · slepen = volgorde of ander vak"));
     parts.push(lg, quickBoxes(vast, recent));
   }
   const fill = el("button", "btn ghost qfill", "Alle vaste items op lijst"); fill.type = "button"; fill.onclick = () => $("btnFill").click();
