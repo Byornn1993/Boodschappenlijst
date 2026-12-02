@@ -2,9 +2,11 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v73";
+const CACHE = "lists-v74";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
-const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", "splash/bg-nacht.jpg", "splash/bg-dag.jpg", SUPABASE_JS];
+const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", "splash/bg-nacht.jpg", "splash/bg-dag.jpg",
+  // lists-v74: gsm-opstartbeelden van elk seizoen, zodat de wissel (20/3, 21/6, 23/9, 21/12) ook offline werkt. Laptopbeelden: bij eerste gebruik.
+  "splash/lente/bg-nacht.jpg", "splash/lente/bg-dag.jpg", "splash/herfst/bg-nacht.jpg", "splash/herfst/bg-dag.jpg", "splash/winter/bg-nacht.jpg", "splash/winter/bg-dag.jpg", SUPABASE_JS];
 const INDEX = new URL("./", self.registration.scope).href;
 
 self.addEventListener("install", e => {

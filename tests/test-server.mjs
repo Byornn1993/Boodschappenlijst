@@ -13,7 +13,7 @@ const CDN = /<script src="https:\/\/cdn[^>]*><\/script>/;
 createServer((req, res) => {
   const p = req.url.split('?')[0];
   const send = (file, type) => { res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); res.end(readFileSync(file)); };
-  if (/^\/(sw\.js|manifest\.webmanifest|icon\.svg|[\w-]+\.png|splash\/[\w-]+\.(png|jpg))$/.test(p)) return send(join(root, p), TYPES[p.split('.').pop()]);
+  if (/^\/(sw\.js|manifest\.webmanifest|icon\.svg|[\w-]+\.png|splash\/(?:[\w-]+\/)?[\w-]+\.(png|jpg))$/.test(p)) return send(join(root, p), TYPES[p.split('.').pop()]);
   if (p === '/stub.js' || p === '/stub2.js') return send(join(here, p), TYPES.js);
   let html = readFileSync(join(root, 'index.html'), 'utf8');
   if (p === '/stub') html = html.replace(CDN, '<script src="/stub.js"></script>');
