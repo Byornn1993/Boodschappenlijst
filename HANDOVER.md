@@ -4,7 +4,7 @@
 
 Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees dit eerst, daarna `CLAUDE.md` (werkafspraken) en `SUPABASE_SHARED.md` (regels voor de gedeelde database).
 
-- **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\B lists`
+- **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
 - **Stand van dit document:** 2 december 2026
@@ -365,12 +365,12 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 ## 11. Samenhang met de andere apps
 
-Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\` en hebben dezelfde huisstijl.
+Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\` en hebben dezelfde huisstijl.
 
 | App | Map | Verband met B lists |
 |---|---|---|
-| **Be Strong** (fitness) | `Persoonlijke apps\Be strong` | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in alle drie de repo's (Be Strong, B lists, Our Network): pas je hem aan, doe dat in alle drie. Be Strong levert ook PGlite voor de migratietests. |
-| **Our Network** | `Persoonlijke apps\Our Network` | Ook een gast-app in hetzelfde Supabase-project, met prefix `net_`. Nooit aanraken. |
-| **Be finance** (Bjorn Finance) | `Persoonlijke apps\Be finance` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
+| **Be Strong** (fitness) | `Magnus Opus\Be strong` | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in alle drie de repo's (Be Strong, B lists, Our Network): pas je hem aan, doe dat in alle drie. Be Strong levert ook PGlite voor de migratietests. |
+| **Our Network** | `Magnus Opus\Our Network` | Ook een gast-app in hetzelfde Supabase-project, met prefix `net_`. Nooit aanraken. |
+| **Be finance** (Bjorn Finance) | `Magnus Opus\Be finance` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
 
 Bijnamen die Bjorn gebruikt: "B lists" of "Be list" = deze app, "B strong" = Be Strong, "B finance" = Be finance.

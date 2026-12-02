@@ -4,7 +4,7 @@ Dit bestand wordt bij elke sessie in deze map automatisch gelezen. Houd het actu
 Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt, wat er nog moet.
 
 ## Werkmap en data
-- Werk **altijd** in `C:\Users\Gebruiker\OneDrive\Documenten\Persoonlijke apps\B lists` (git, branch `main`).
+- Werk **altijd** in `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists` (git, branch `main`).
 - Alles wat bij dit project hoort, staat in deze map: code, migraties, tests, documentatie. Maak geen bestanden erbuiten. Tijdelijke testbestanden zet je in `tests/`; persoonlijke data (exports, imports) in `import/` (staat in `.gitignore`).
 - De echte data staat in Supabase (project `mngqptjikxeihmmnibio`, tabellen `lists_…`), niet in bestanden.
 - Live: https://byornn1993.github.io/Boodschappenlijst/ (repo `Byornn1993/Boodschappenlijst`, **publiek**).
