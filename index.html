@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1314,6 +1314,32 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 /* smal kort blok (laptop-weekweergave): teller zonder icoontje, zodat de naam ruimte houdt */
 .tl-block.has-sub { container-type: inline-size; }
 @container (max-width: 130px) { .tl-sub svg.i { display: none; } .tl-sub { padding: 0 4px; } .tl-block.short.has-sub > b { margin-right: -16px; } }
+
+/* ══ lists-v77 (2/12, Bjorns vragen op de gsm) ══ */
+/* iPhone: geen dubbeltik-zoom; in de planner geen blauwe tekstselectie of vergrootglas bij lang indrukken en slepen */
+html { touch-action: manipulation; }
+@media (pointer: coarse) {
+  #viewTask, #viewTask * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #viewTask :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
+body.press-active, body.press-active * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+/* Taakblad: uur en duur met eitjes */
+.sh-hours { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2px 1px 4px; margin: 0 -2px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 18px), transparent); }
+.sh-hours::-webkit-scrollbar { display: none; }
+.sh-hours .toggle { flex: none; min-width: 52px; scroll-snap-align: center; font-variant-numeric: tabular-nums; }
+.sh-mins .toggle { min-width: 56px; font-variant-numeric: tabular-nums; }
+.sh-mins input[type=time] { width: auto; min-width: 0; flex: 1 1 110px; max-width: 150px; }
+.sh-step { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--card-line); border-radius: 999px; padding: 2px; }
+.sh-step button { width: 40px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--accent); font: 600 20px/1 var(--font-body); cursor: pointer; }
+.sh-step button:active { background: var(--accent-soft); }
+.sh-step output { min-width: 64px; text-align: center; font: 600 .95rem var(--font-body); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .sh-hours .toggle, .sh-mins .toggle { min-height: 44px; } .sh-step button { width: 46px; height: 40px; } }
+/* Subtaak toevoegen: veld + knop */
+form.sh-addsub { display: flex; gap: 8px; margin: 0; }
+form.sh-addsub input.txt { flex: 1; min-width: 0; }
+form.sh-addsub button { flex: none; width: 44px; border-radius: 12px; border: 1px solid var(--card-line); background: transparent; color: var(--accent); font: 600 22px/1 var(--font-body); cursor: pointer; }
+form.sh-addsub:has(input:not(:placeholder-shown)) button { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 /* ══ lists-v44 (premium stap 3): skeletons ══ */
 #loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
@@ -3188,12 +3214,12 @@ function blockDrag(e, b, t, touch) {
     const s = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
     ghost.style.top = s * HPX / 60 + "px"; ghost.textContent = `${hm(s)} · ${t.name}`; col.append(ghost);
     drop = { day: col.dataset.day, start: s };
-    tlAutoScroll(ev);
+    tlAutoScroll(ev, () => move(ev));
   };
   const end = ev => {
     if (ev.pointerId !== e.pointerId) return;
     removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    touchDragging = false;
+    touchDragging = false; tlAutoStop();
     if (!on) return;
     ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
     dragging = false; dragSuppress = Date.now() + 300;
@@ -3205,11 +3231,30 @@ function blockDrag(e, b, t, touch) {
   };
   addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
-function tlAutoScroll(ev) {
-  const sc = document.querySelector(".tl.week .tl-scroll") || document.querySelector(".tl-scroll"); if (!sc) return;
-  const r = sc.getBoundingClientRect();
-  if (ev.clientY < r.top + 40) sc.scrollTop -= 14; else if (ev.clientY > r.bottom - 40) sc.scrollTop += 14;
-  if (sc.closest(".week")) { if (ev.clientX < r.left + 76 && ev.clientX > r.left) sc.scrollLeft -= 16; else if (ev.clientX > r.right - 30 && ev.clientX < r.right + 10) sc.scrollLeft += 16; }
+// lists-v77 (Bjorn: "tijdens het verplaatsen moet scrollen naar onder en boven nog werken"): zolang je vinger of muis bij de boven- of
+// onderrand staat, scrolt de agenda vanzelf verder (sneller naarmate je dichter bij de rand zit), ook als je niet beweegt.
+// De onderrand houdt rekening met de menubalk die op de gsm over de agenda ligt. again() zet het spookblok opnieuw onder je vinger.
+let asRaf = 0, asPt = null, asAgain = null;
+function tlAutoScroll(ev, again) {
+  asPt = { x: ev.clientX, y: ev.clientY }; asAgain = again || null;
+  if (!asRaf) asRaf = requestAnimationFrame(asStep);
+}
+function tlAutoStop() { cancelAnimationFrame(asRaf); asRaf = 0; asPt = null; asAgain = null; }
+function asStep() {
+  asRaf = 0; if (!asPt || !dragging) return;
+  let sc = document.querySelector(".tl.week .tl-scroll") || document.querySelector(".tl-scroll"); if (!sc) return;
+  if (sc.scrollHeight <= sc.clientHeight + 1) sc = scrollParent(sc);
+  const r = sc.getBoundingClientRect(), tabs = document.querySelector(".tabs"), tr = tabs && getComputedStyle(tabs).display !== "none" ? tabs.getBoundingClientRect() : null;
+  const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight, tr && tr.top > innerHeight / 2 ? tr.top : Infinity);
+  const zone = matchMedia("(pointer: coarse)").matches ? 70 : 44, speed = d => Math.round(4 + 18 * Math.min(1, d / zone));
+  let dy = 0, dx = 0;
+  if (asPt.y < top + zone) dy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) dy = speed(asPt.y - (bottom - zone));
+  if (sc.closest(".week")) { if (asPt.x < r.left + 76 && asPt.x > r.left) dx = -16; else if (asPt.x > r.right - 30 && asPt.x < r.right + 10) dx = 16; }
+  const y0 = sc.scrollTop, x0 = sc.scrollLeft;
+  if (dy) sc.scrollTop += dy; if (dx) sc.scrollLeft += dx;
+  const moved = sc.scrollTop !== y0 || sc.scrollLeft !== x0;
+  if (moved && asAgain) asAgain();
+  if (moved) asRaf = requestAnimationFrame(asStep);
 }
 // Een taak op een dag en uur zetten (vanuit een kolom, de Brain dump of een ander uur)
 function scheduleAt(t, day, start) {
@@ -3407,7 +3452,7 @@ function openSheet(t) {
   sheet = { id: t.id, name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
     repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
   sheet.orig = JSON.stringify(sheetData());
-  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open");
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // lists-v77: altijd bovenaan beginnen
   if (!matchMedia("(pointer: coarse)").matches) $("sh-name")?.focus();
 }
 function sheetData() {
@@ -3449,9 +3494,10 @@ function sheetSave() {
   s.orig = cur; s.changed = true; s.lastPlace = place;
 }
 const sheetSoon = () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSave, 400); };
+let sheetPending = null; // lists-v77: subtaak die nog in het veld staat
 function closeSheet(save) {
   if (!sheet) return;
-  if (save) sheetSave(); else clearTimeout(sheetTimer);
+  if (save) { try { sheetPending?.(); } catch (e) {} sheetSave(); } else clearTimeout(sheetTimer);
   const s = sheet; sheet = null; hideSheet();
   if (!s.changed) return;
   if (s.fromGoogle) {
@@ -3473,7 +3519,7 @@ function openGSheet(ev) {
     minutes: ev.allDay ? null : Math.max(15, Math.min(720, Math.round((e0 - s0) / 60000))), label: "", repeat: "", link: "",
     notes: ev.location ? `Plaats: ${ev.location}` : "", subtasks: [] };
   sheet.orig = JSON.stringify(sheetData());
-  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open");
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // lists-v77: altijd bovenaan beginnen
 }
 $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(true); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) closeSheet(true); });
@@ -3495,10 +3541,37 @@ function drawSheet(focusId) {
   const when = sec("Wanneer", rowOf(tog("Vandaag", s.place === t0, () => s.place = t0), tog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(t0, 1)),
     tog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
 
-  const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Begintijd");
-  time.onchange = time.oninput = () => { if (time.value) { s.startTime = time.value; sheetSoon(); } }; // half getypt uur negeren; leegmaken = knop Geen uur
-  const durs = [15, 30, 45, 60, 90, 120].map(m => tog(dur(m), s.minutes === m, () => s.minutes = s.minutes === m ? null : m));
-  const timeSec = sec("Tijd en duur", rowOf(time, ...(s.startTime ? [tog("Geen uur", false, () => s.startTime = "")] : [])), rowOf(...durs));
+  // lists-v77 (Bjorn: "minuten en uren aanduiden werkt niet vlot"): uur en kwartier met eitjes, duur met eitjes + −/+.
+  // Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
+  const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Precieze begintijd");
+  const pill = (text, fn) => { const b = el("button", "toggle", text); b.type = "button"; b.onclick = () => { fn(); syncTime(); sheetSave(); }; return b; };
+  const hh = () => s.startTime ? +s.startTime.slice(0, 2) : null, mm = () => s.startTime ? +s.startTime.slice(3, 5) : null;
+  const setT = (h, m) => s.startTime = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  const hours = el("div", "sh-hours"); hours.setAttribute("role", "group"); hours.setAttribute("aria-label", "Uur");
+  const hourBtns = Array.from({ length: 24 }, (_, h) => { const b = pill(String(h).padStart(2, "0") + "u", () => setT(h, mm() ?? 0)); b.dataset.h = h; hours.append(b); return b; });
+  const minBtns = [0, 15, 30, 45].map(m => { const b = pill(":" + String(m).padStart(2, "0"), () => setT(hh() ?? new Date().getHours(), m)); b.dataset.m = m; return b; });
+  const noTime = pill("Geen uur", () => s.startTime = "");
+  time.onchange = time.oninput = () => { if (time.value) { s.startTime = time.value; syncTime(); sheetSoon(); } }; // half getypt uur negeren
+  const DURS = [15, 30, 45, 60, 90, 120, 180];
+  const durBtns = DURS.map(m => { const b = pill(dur(m), () => s.minutes = s.minutes === m ? null : m); b.dataset.d = m; return b; });
+  const out = el("output"), step = el("div", "sh-step");
+  const stepBtn = (txt, d, lbl) => { const b = el("button", null, txt); b.type = "button"; b.setAttribute("aria-label", lbl);
+    b.onclick = () => { s.minutes = Math.min(720, Math.max(15, (s.minutes || (d > 0 ? 0 : 30)) + d)); syncTime(); sheetSave(); }; return b; };
+  step.append(stepBtn("−", -15, "15 minuten korter"), out, stepBtn("+", 15, "15 minuten langer"));
+  function syncTime() {
+    const h = hh(), m = mm();
+    for (const b of hourBtns) { const on = +b.dataset.h === h; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    for (const b of minBtns) { const on = +b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    for (const b of durBtns) { const on = +b.dataset.d === s.minutes; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    noTime.hidden = !s.startTime; if (time.value !== s.startTime) time.value = s.startTime;
+    out.textContent = s.minutes ? dur(s.minutes) : "Geen duur";
+  }
+  syncTime();
+  const minRow = rowOf(...minBtns, time, noTime); minRow.classList.add("sh-mins");
+  const timeSec = sec("Begint om", hours, minRow);
+  const durSec = sec("Duur", rowOf(...durBtns), rowOf(step));
+  // Geselecteerd uur (of het huidige) in beeld schuiven zodra het blad er staat
+  requestAnimationFrame(() => { const b = hourBtns[hh() ?? Math.max(0, new Date().getHours() - 1)]; if (b) hours.scrollLeft = b.offsetLeft - hours.clientWidth / 2 + b.offsetWidth / 2; });
 
   const lab = el("input", "txt"); lab.value = s.label; lab.maxLength = 40; lab.placeholder = "bv. Huis, Admin, Samen";
   lab.setAttribute("list", "plLabels"); lab.setAttribute("aria-label", "Label"); lab.oninput = () => { s.label = lab.value; sheetSoon(); };
@@ -3512,15 +3585,36 @@ function drawSheet(focusId) {
   for (const [v, txt] of [["", "Geen lijst"], ...Object.entries(LINKS)]) lnk.add(new Option(txt, v, false, v === s.link));
   lnk.onchange = () => { s.link = lnk.value; sheetSave(); };
 
+  // lists-v77 (Bjorn: "subtaken invullen op de gsm gaat niet"): veld + knop in een formulier (de iPhone-toets verstuurt
+  // het formulier betrouwbaar), nieuwe subtaak verschijnt zonder het blad opnieuw te tekenen (toetsenbord blijft open),
+  // en wat nog in het veld staat wordt ook bewaard als je ernaast tikt of het blad sluit.
   const subs = el("ul", "sh-subs");
-  s.subtasks.forEach((x, i) => {
-    const li = el("li", x.done ? "done" : ""), cb = checkbox("sh-s" + i, x.done, "Subtaak klaar", v => { x.done = v; drawSheet(); });
-    const inp = el("input", "txt"); inp.id = "sh-si" + i; inp.value = x.name; inp.maxLength = 200; inp.setAttribute("aria-label", "Subtaak");
+  const subLi = x => {
+    const li = el("li", x.done ? "done" : ""), cb = checkbox("sh-s" + x.id, x.done, "Subtaak klaar", v => { x.done = v; li.classList.toggle("done", v); sheetSave(); });
+    const inp = el("input", "txt"); inp.value = x.name; inp.maxLength = 200; inp.setAttribute("aria-label", "Subtaak"); inp.enterKeyHint = "done";
     inp.oninput = () => { x.name = inp.value; sheetSoon(); };
-    li.append(cb, inp, btn("", "✕", "Subtaak weghalen", () => { s.subtasks.splice(i, 1); drawSheet(); })); subs.append(li);
-  });
-  const addSub = el("input", "txt"); addSub.id = "sh-addsub"; addSub.placeholder = "+ Subtaak toevoegen"; addSub.enterKeyHint = "done"; addSub.maxLength = 200;
-  addSub.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const v = addSub.value.trim(); if (v && s.subtasks.length < 50) { s.subtasks.push({ id: crypto.randomUUID(), name: v, done: false }); drawSheet("sh-addsub"); } } };
+    inp.onkeydown = e => { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); inp.blur(); } };
+    li.append(cb, inp, btn("", "✕", "Subtaak weghalen", () => { const i = s.subtasks.indexOf(x); if (i >= 0) s.subtasks.splice(i, 1); li.remove(); sheetSave(); }));
+    return li;
+  };
+  s.subtasks.forEach(x => subs.append(subLi(x)));
+  const addForm = el("form", "sh-addsub"), addSub = el("input", "txt"), addBtn = el("button", null, "+");
+  addSub.id = "sh-addsub"; addSub.placeholder = "Subtaak toevoegen"; addSub.enterKeyHint = "enter"; addSub.maxLength = 200; addSub.autocomplete = "off";
+  addSub.setAttribute("aria-label", "Nieuwe subtaak");
+  addBtn.type = "submit"; addBtn.setAttribute("aria-label", "Subtaak toevoegen");
+  addBtn.onpointerdown = addBtn.onmousedown = e => e.preventDefault(); // veld houdt de focus, toetsenbord blijft open
+  const commitSub = later => {
+    const v = addSub.value.trim(); if (!v) return false;
+    if (s.subtasks.length >= 50) { say("Maximaal 50 subtaken."); return false; }
+    const x = { id: crypto.randomUUID(), name: v, done: false }; s.subtasks.push(x); addSub.value = ""; sheetSave();
+    // Bij ernaast tikken pas iets later tonen: anders schuift bv. de knop Klaar weg onder je vinger en mist de tik
+    if (later) setTimeout(() => { if (sheet === s && addSub.isConnected) subs.append(subLi(x)); }, 350); else subs.append(subLi(x));
+    return true;
+  };
+  addForm.onsubmit = e => { e.preventDefault(); commitSub(); addSub.focus(); };
+  addSub.onblur = () => { if (sheet === s) commitSub(true); };
+  sheetPending = commitSub;
+  addForm.append(addSub, addBtn);
 
   const notes = el("textarea"); notes.value = s.notes; notes.maxLength = 4000; notes.placeholder = "Details, adres, wat je niet mag vergeten…";
   notes.setAttribute("aria-label", "Notities"); notes.oninput = () => { s.notes = notes.value; sheetSoon(); };
@@ -3536,7 +3630,7 @@ function drawSheet(focusId) {
 
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
   if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
-  box.replaceChildren(top, ...gNote, when, timeSec, labSec, sec("Subtaken", subs, addSub), sec("Notities", notes),
+  box.replaceChildren(top, ...gNote, when, timeSec, durSec, labSec, sec("Subtaken", subs, addForm), sec("Notities", notes),
     sec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     sec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -4008,12 +4102,14 @@ document.addEventListener("pointerdown", e => {
   if (!host || e.target.closest(".grip, .check, input, select, form, .peek, .tl-resize")) return;
   const x0 = e.clientX, y0 = e.clientY;
   let fired = false;
-  const stop = () => { clearTimeout(timer); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  document.body.classList.add("press-active"); // lists-v77: iPhone selecteert anders tekst (blauw) of toont het vergrootglas
+  const stop = () => { clearTimeout(timer); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    setTimeout(() => document.body.classList.remove("press-active"), 0); };
   const move = ev => { if (ev.pointerId === e.pointerId && !fired && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) stop(); };
   const up = ev => { if (ev.pointerId !== e.pointerId) return; stop(); if (fired) eatClick(); }; // loslaten = geen tik op de taak
   const timer = setTimeout(() => {
     if (dragging || !(ctxTaskOf(host) || host.dataset.g)) return stop();
-    fired = true; navigator.vibrate?.(12);
+    fired = true; navigator.vibrate?.(12); try { getSelection()?.removeAllRanges(); } catch (e) {}
     ctxOpen(host, x0, y0 + 12);
     // Blok op de tijdlijn: blijf je vinger houden en schuif je, dan verplaats je het (zoals met de muis)
     if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t && !t.done) blockDrag(e, host, t, true); }
@@ -4295,12 +4391,12 @@ function gBlockDrag(e, b, ev, touch) {
     if (!col) { ghost.remove(); drop = null; return; }
     const st = clampStart(snap((x.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
     ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${ev.title}`; col.append(ghost);
-    drop = { day: col.dataset.day, start: st }; tlAutoScroll(x);
+    drop = { day: col.dataset.day, start: st }; tlAutoScroll(x, () => move(x));
   };
   const end = x => {
     if (x.pointerId !== e.pointerId) return;
     removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    touchDragging = false;
+    touchDragging = false; tlAutoStop();
     if (!on) return;
     ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
     dragging = false; dragSuppress = Date.now() + 300;
