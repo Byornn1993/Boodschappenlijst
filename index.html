@@ -1316,6 +1316,51 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .tl-block.has-sub { container-type: inline-size; }
 @container (max-width: 130px) { .tl-sub svg.i { display: none; } .tl-sub { padding: 0 4px; } .tl-block.short.has-sub > b { margin-right: -16px; } }
 
+/* ══ lists-v80 (Bjorns vraag: verder vooruit plannen, "zoals Google Agenda"): maandkiezer ══
+   Gsm: de titel in de Planner wordt "december ▾"; laptop: het datumbereik "30 nov – 6 dec ▾". Tik = glazen maandpaneel. */
+button.pl-range { border: 0; background: transparent; cursor: pointer; padding: 6px 8px; border-radius: 10px; align-items: center; gap: 6px; }
+@media (min-width: 721px) { button.pl-range { display: inline-flex; } }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) { button.pl-range { display: none; } }
+button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mp-caret { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; transition: transform .25s; flex: none; }
+[aria-expanded="true"] > .mp-caret { transform: rotate(180deg); }
+.mp-title { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; font: inherit; letter-spacing: inherit; color: inherit; border-radius: 12px; padding: 2px 6px; margin: -2px -6px; text-transform: capitalize; }
+.mp-title:focus-visible { outline: 2px solid var(--accent); }
+.mp-title .mp-caret { border-left-width: 6px; border-right-width: 6px; border-top-width: 7px; }
+.mp-title small { font-weight: 500; color: var(--muted); }
+.mpanel { position: fixed; z-index: 40; box-sizing: border-box; padding: 12px 12px 14px; border-radius: 24px;
+  background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--gl-line); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 var(--glass-hi, rgba(255,255,255,.08));
+  transform-origin: top center; animation: mpIn .32s cubic-bezier(.32,.72,0,1) both; touch-action: pan-y; }
+.mpanel.closing { animation: mpOut .2s ease-in both; pointer-events: none; }
+@keyframes mpIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes mpOut { to { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.mp-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.mp-head b { flex: 1; text-align: center; font: 650 1.02rem var(--font-display); text-transform: capitalize; letter-spacing: -.01em; }
+.mp-head .icon { min-width: 44px; min-height: 40px; }
+.mp-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.mp-grid.slide-l { animation: mpL .26s cubic-bezier(.32,.72,0,1); } .mp-grid.slide-r { animation: mpR .26s cubic-bezier(.32,.72,0,1); }
+@keyframes mpL { from { opacity: 0; transform: translateX(28px); } } @keyframes mpR { from { opacity: 0; transform: translateX(-28px); } }
+.mp-wd { text-align: center; font: 600 11px var(--font-body); color: var(--muted); text-transform: uppercase; padding: 2px 0 6px; }
+.mp-day { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 46px; padding-top: 4px; box-sizing: border-box; border-radius: 14px; }
+.mp-day b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 .95rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--fg); }
+.mp-day:hover b { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.mp-day.today b { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.mp-day.sel b { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+.mp-day.past b { color: var(--muted); }
+.mp-day:focus-visible b { outline: 2px solid var(--accent); }
+.mp-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+.mp-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c, var(--accent)); }
+.mp-dots em { font: 700 9px/1 var(--font-body); color: var(--muted); font-style: normal; margin-left: -1px; }
+.mp-months { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 12px -12px 0; padding: 2px 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.mp-months::-webkit-scrollbar { display: none; }
+.mp-months .toggle { flex: none; min-width: 58px; scroll-snap-align: center; text-transform: lowercase; }
+.mp-months .mp-year { flex: none; align-self: center; font: 700 .85rem var(--font-body); color: var(--fg); padding: 0 2px 0 6px; }
+.mp-foot { display: flex; justify-content: center; margin-top: 10px; }
+@media (pointer: coarse) { .mp-months .toggle { min-height: 44px; } .mp-day { min-height: 50px; } }
+@media (prefers-reduced-motion: reduce) { .mpanel, .mpanel.closing, .mp-grid.slide-l, .mp-grid.slide-r { animation: none; } }
+
 /* ══ lists-v78: subtaken afvinken met dezelfde animatie als taken ══ */
 .sh-sname { position: relative; flex: 1; min-width: 0; display: flex; }
 .sh-sname input.txt { flex: 1; min-width: 0; }
@@ -1630,7 +1675,7 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
         <button class="icon" id="plPrev" type="button" title="Vorige" aria-label="Vorige"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <button class="toggle" id="plToday" type="button">Vandaag</button>
         <button class="icon" id="plNext" type="button" title="Volgende" aria-label="Volgende"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-        <span class="pl-range" id="plRange" aria-live="polite"></span>
+        <button class="pl-range" id="plRange" type="button" aria-live="polite" aria-haspopup="dialog" aria-expanded="false" title="Kies een maand en dag"></button>
       </div>
       <div class="pl-tools" id="plTopTools">
         <button class="toggle" id="plClear" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span> <span id="plClearN"></span></button>
@@ -1865,6 +1910,7 @@ function setView(v) {
   view = v;
   for (const [k, [tab, sec]] of Object.entries(VIEWS)) { $(tab).setAttribute("aria-selected", k === v); $(sec).hidden = k !== v; }
   $("title").textContent = VIEWS[v][2];
+  if (window.mpReady) { closeMonthPanel(); if (v === "task") planTitle(); } // lists-v80 (pas na het laden van de maandkiezer)
   document.body.classList.toggle("wide", v === "ch"); // laptop: breder, voor twee kolommen
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
@@ -2925,7 +2971,7 @@ function needFill(sc, step, width) {
 function updateRange(x, step) {
   const k = addDays(RANGE_START, clampIdx(Math.round(x / step)));
   plStart = k;
-  $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`;
+  $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`; rangeCaret(); planTitle(); // lists-v80
   const t0 = today();
   $("plToday").classList.toggle("on", k === homeDay());
 }
@@ -3034,7 +3080,7 @@ function renderTasks(force) {
     board.replaceChildren(...(plDump ? [column("dump")] : plMode === "cal" ? [allDay(plDay), timeline([plDay], false)] : [column(plDay)]));
     $("plRange").textContent = plDump ? "Brain dump" : dayLong(plDay);
     $("plToday").classList.toggle("on", plDay === t0 && !plDump);
-    renderWeek();
+    renderWeek(); planTitle(); // lists-v80
   } else if (mode === "tasks") {
     const sidePanel = side("Tijdlijn", timeline([plSel], false));
     let days = !fresh && board.querySelector(":scope > .pl-days");
@@ -3459,6 +3505,107 @@ $("plToday").onclick = () => {
   const left = clampIdx(dayIdx(homeDay())) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
+// ── lists-v80 (Bjorns vraag 2/12: "verder vooruit plannen", maandkiezer zoals Google Agenda) ─────────────────────────────
+// Gsm: in de Planner wordt de titel de maand ("december ▾"; jaartal erbij als het niet dit jaar is). Laptop: het datumbereik.
+// Tik → glazen paneel met de maand (puntjes: goud = Ordo-taak, agendakleur = Google-afspraak), pijltjes en vegen voor
+// vorige/volgende maand, en een veegbare rij maandknoppen. Tik op een dag = daarheen springen (gsm: die dag; laptop: die week).
+const fmtMonth = new Intl.DateTimeFormat("nl-BE", { month: "long" }), fmtMonShort = new Intl.DateTimeFormat("nl-BE", { month: "short" });
+const monthKey = k => k.slice(0, 7), monthLabel = (mk, withYear) => fmtMonth.format(dparse(mk + "-01")) + (withYear ? " " + mk.slice(0, 4) : "");
+const addMonths = (mk, n) => { const [y, m] = mk.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return dkey(d).slice(0, 7); };
+const MP_FROM = monthKey(RANGE_START), MP_TO = monthKey(RANGE_END); // zelfde bereik als de laptop-planner
+const mpFocus = () => narrow.matches ? plDay : plSel;
+let mpMonth = null;
+function planTitle() {
+  if (!window.mpReady) return;
+  const t = $("title");
+  if (view !== "task" || !narrow.matches) { if (t.querySelector(".mp-title")) t.textContent = VIEWS[view][2]; return; }
+  const mk = monthKey(plDay), thisYear = mk.slice(0, 4) === today().slice(0, 4);
+  let b = t.querySelector(".mp-title");
+  if (!b) { b = el("button", "mp-title"); b.type = "button"; b.setAttribute("aria-haspopup", "dialog"); b.onclick = () => toggleMonthPanel(b); t.replaceChildren(b); }
+  b.setAttribute("aria-expanded", !!$("monthPanel")); b.setAttribute("aria-label", `Maand kiezen, nu ${monthLabel(mk, true)}`);
+  b.replaceChildren(monthLabel(mk, false), ...(thisYear ? [] : [el("small", null, mk.slice(0, 4))]), el("span", "mp-caret"));
+}
+function rangeCaret() { if (!window.mpReady) return; const r = $("plRange"); if (!r.querySelector(".mp-caret")) r.append(el("span", "mp-caret")); r.setAttribute("aria-expanded", !!$("monthPanel")); }
+function toggleMonthPanel(anchor) { if ($("monthPanel")) closeMonthPanel(); else openMonthPanel(anchor); }
+function closeMonthPanel() {
+  const p = $("monthPanel"); if (!p) return;
+  p.id = ""; p.classList.add("closing"); setTimeout(() => p.remove(), 200);
+  document.querySelectorAll(".mp-title, #plRange").forEach(b => b.setAttribute("aria-expanded", "false"));
+  removeEventListener("pointerdown", mpOutside, true); removeEventListener("keydown", mpKey, true); removeEventListener("resize", closeMonthPanel);
+}
+const mpOutside = e => { if (!e.target.closest("#monthPanel, .mp-title, #plRange")) closeMonthPanel(); };
+const mpKey = e => { if (e.key === "Escape") { e.stopPropagation(); closeMonthPanel(); } };
+function openMonthPanel(anchor) {
+  closeMonthPanel(); closeCtx?.();
+  mpMonth = monthKey(mpFocus());
+  const p = el("div", "mpanel"); p.id = "monthPanel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Maand kiezen");
+  document.body.append(p); drawMonthPanel();
+  const r = anchor.getBoundingClientRect();
+  if (narrow.matches) { p.style.left = "12px"; p.style.right = "12px"; p.style.top = Math.round(r.bottom + 10) + "px"; }
+  else { const w = 360; p.style.width = w + "px"; p.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left))) + "px"; p.style.top = Math.round(r.bottom + 8) + "px"; }
+  anchor.setAttribute("aria-expanded", "true");
+  { const ms = p.querySelector(".mp-months"), on = ms?.querySelector(".on"); if (on) ms.scrollLeft = on.offsetLeft - ms.offsetLeft - ms.clientWidth / 2 + on.offsetWidth / 2; }
+  addEventListener("pointerdown", mpOutside, true); addEventListener("keydown", mpKey, true); addEventListener("resize", closeMonthPanel);
+  mpSwipe(p);
+}
+// Puntjes voor één dag: Ordo-taken (labelkleur of goud) en Google-afspraken (kleur van de agenda); max 3, dan "+"
+function mpDots(k) {
+  const cols = [];
+  for (const t of tasks) if (where(t) === k && !t.later) cols.push(t.label ? labelColor(t.label) : "var(--accent)");
+  const g = gDay(k); for (const ev of [...g.all, ...g.timed.map(x => x.ev)]) cols.push(gFeed(ev.feed)?.color || G_COLORS[0]);
+  const box = el("span", "mp-dots"); [...new Set(cols)].slice(0, 3).forEach(c => { const i = el("i"); i.style.setProperty("--c", c); box.append(i); });
+  if (cols.length > 3) box.append(el("em", null, "+"));
+  return box;
+}
+function drawMonthPanel(dir) {
+  const p = $("monthPanel"); if (!p) return;
+  const t0 = today(), sel = mpFocus(), mk = mpMonth, first = mk + "-01", lead = (dparse(first).getDay() + 6) % 7;
+  const days = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
+  const nav = (d, lbl, path) => { const b = el("button", "icon"); b.type = "button"; b.setAttribute("aria-label", lbl); b.title = lbl;
+    b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.disabled = addMonths(mk, d) < MP_FROM || addMonths(mk, d) > MP_TO;
+    b.onclick = () => mpGo(d); return b; };
+  const head = el("div", "mp-head"); head.append(nav(-1, "Vorige maand", "m15 18-6-6 6-6"), el("b", null, monthLabel(mk, true)), nav(1, "Volgende maand", "m9 18 6-6-6-6"));
+  const grid = el("div", "mp-grid" + (dir ? (dir > 0 ? " slide-l" : " slide-r") : ""));
+  for (const w of ["ma", "di", "wo", "do", "vr", "za", "zo"]) grid.append(el("span", "mp-wd", w));
+  for (let i = 0; i < lead; i++) grid.append(el("span"));
+  for (let d = 1; d <= days; d++) {
+    const k = `${mk}-${pad(d)}`, b = el("button", "mp-day" + (k === t0 ? " today" : "") + (k === sel ? " sel" : "") + (k < t0 ? " past" : ""));
+    b.type = "button"; b.setAttribute("aria-label", dayLong(k)); b.setAttribute("aria-pressed", k === sel);
+    b.append(el("b", null, d), mpDots(k)); b.onclick = () => mpPick(k); grid.append(b);
+  }
+  // Maandknoppen: veegbare rij, jaartal ervoor bij elk nieuw jaar (zoals Google)
+  const months = el("div", "mp-months"); months.setAttribute("role", "group"); months.setAttribute("aria-label", "Maanden");
+  for (let m = MP_FROM; m <= MP_TO; m = addMonths(m, 1)) {
+    if (m.endsWith("-01") || m === MP_FROM) months.append(el("span", "mp-year", m.slice(0, 4)));
+    const b = el("button", "toggle" + (m === mk ? " on" : ""), fmtMonShort.format(dparse(m + "-01")).replace(".", ""));
+    b.type = "button"; b.dataset.m = m; b.setAttribute("aria-pressed", m === mk); b.setAttribute("aria-label", monthLabel(m, true));
+    b.onclick = () => { const d = m > mpMonth ? 1 : -1; mpMonth = m; drawMonthPanel(d); }; months.append(b);
+  }
+  const foot = el("div", "mp-foot"), tb = el("button", "toggle", "Vandaag"); tb.type = "button"; tb.onclick = () => mpPick(t0); foot.append(tb);
+  const keep = p.querySelector(".mp-months")?.scrollLeft;
+  p.replaceChildren(head, grid, months, foot);
+  const on = months.querySelector(".on");
+  if (on) { if (keep != null) months.scrollLeft = keep; const l = on.offsetLeft - months.offsetLeft, inView = l >= months.scrollLeft && l + on.offsetWidth <= months.scrollLeft + months.clientWidth;
+    if (!inView) months.scrollTo({ left: l - months.clientWidth / 2 + on.offsetWidth / 2, behavior: keep == null ? "auto" : "smooth" }); }
+}
+function mpGo(d) { const m = addMonths(mpMonth, d); if (m < MP_FROM || m > MP_TO) return; mpMonth = m; drawMonthPanel(d); }
+function mpPick(k) {
+  closeMonthPanel(); tlScroll = null;
+  if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
+  plSel = k; renderTasks();
+  const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
+  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+}
+// Vegen in het paneel: naar links = volgende maand, naar rechts = vorige (niet over de maandknoppen, die scrollen zelf)
+function mpSwipe(p) {
+  let x0 = 0, y0 = 0, on = false;
+  p.addEventListener("touchstart", e => { on = !e.target.closest(".mp-months") && e.touches.length === 1; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  p.addEventListener("touchend", e => { if (!on) return; on = false; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { navigator.vibrate?.(6); mpGo(dx < 0 ? 1 : -1); } }, { passive: true });
+}
+$("plRange").onclick = () => { if (!narrow.matches) toggleMonthPanel($("plRange")); };
+window.mpReady = true; if (view === "task") planTitle();
+
 // Afgevinkte taken wissen doe je zelf, wanneer je wilt (ze zijn je logboek tot dan)
 // Taken met een uur staan in je kalender: die blijven altijd staan (afgevinkt, als geschiedenis). Weg ermee kan alleen
 // bewust, per taak (vegen naar links of Verwijderen in de taak).
