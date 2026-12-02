@@ -2,11 +2,9 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v75";
+const CACHE = "lists-v76";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
-const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", "splash/bg-nacht.jpg", "splash/bg-dag.jpg",
-  // lists-v74: gsm-opstartbeelden van elk seizoen, zodat de wissel (20/3, 21/6, 23/9, 21/12) ook offline werkt. Laptopbeelden: bij eerste gebruik.
-  "splash/lente/bg-nacht.jpg", "splash/lente/bg-dag.jpg", "splash/herfst/bg-nacht.jpg", "splash/herfst/bg-dag.jpg", "splash/winter/bg-nacht.jpg", "splash/winter/bg-dag.jpg", SUPABASE_JS];
+const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", SUPABASE_JS]; // lists-v76: opstartbeelden niet meer vooraf (zie splash())
 const INDEX = new URL("./", self.registration.scope).href;
 
 self.addEventListener("install", e => {
@@ -56,6 +54,18 @@ async function asset(req, e) {
   return net;
 }
 
+// Opstartbeelden (splash/…jpg): eigen bewaarplek die een update overleeft. Pas ophalen als het beeld nodig is (alleen het huidige seizoen),
+// daarna altijd uit deze bewaarplek: zo wordt elk beeld maar één keer gedownload (2/12, Bjorn: zuinig met data, offline hoeft niet per se).
+const SPLASH = "splash-seizoen";
+async function splash(req) {
+  const c = await caches.open(SPLASH);
+  const hit = await c.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) c.put(req, res.clone());
+  return res;
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -64,6 +74,7 @@ self.addEventListener("fetch", e => {
   // Manifest (naam + icoon van de app): altijd eerst het netwerk, zodat een naamswijziging meteen zichtbaar is.
   if (url.href.startsWith(self.registration.scope) && url.pathname.endsWith(".webmanifest"))
     return e.respondWith(fresh(req));
+  if (url.href.startsWith(self.registration.scope) && url.pathname.includes("/splash/") && url.pathname.endsWith(".jpg")) return e.respondWith(splash(req));
   const own = url.href.startsWith(self.registration.scope) && !url.pathname.endsWith("/sw.js");
   if (own || req.url === SUPABASE_JS || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com")
     e.respondWith(asset(req, e));
