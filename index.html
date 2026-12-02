@@ -1970,6 +1970,23 @@ function nameLabel(forId, text) {
   const t = document.createElement("span"); t.className = "nm"; t.textContent = text; l.append(t); return l; // .nm: streep-animatie
 }
 // ── Vegen met de vinger: naar rechts = afvinken (groen), naar links = weghalen (rood, met "Ongedaan maken").
+// lists-v79 (Bjorn: "actie uitgevoerd in de app = iPhone-toetsenbord sluiten"). Op de iPhone krijgt een knop geen focus,
+// dus na tikken op +, een eitje, een vakje, vegen enz. bleef het tekstveld actief en het toetsenbord open.
+// Nu: na elke actie (klik op iets dat geen invoerveld is, formulier versturen, Enter) gaat de focus weg en sluit het toetsenbord.
+// Pas ná de eigen code van die actie (setTimeout 0), zodat ook een veld dat zichzelf opnieuw focust (bv. subtaak +) sluit.
+// Alleen op aanraakschermen: op de laptop blijft de cursor staan zoals je gewend bent.
+const touchUI = matchMedia("(pointer: coarse)");
+const isTyping = n => n && (n.matches?.("textarea, [contenteditable], [contenteditable] *") || (n.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/.test(n.type)));
+function closeKeyboard() { setTimeout(() => { const a = document.activeElement; if (isTyping(a)) a.blur(); }, 0); }
+document.addEventListener("click", e => {
+  if (!touchUI.matches || !isTyping(document.activeElement)) return;
+  const t = e.target, ctrl = t.closest?.("label")?.control, field = t.closest?.("input, textarea, select, [contenteditable]");
+  // In een (ander) tekstveld of keuzelijst tikken, of op het label ervan: dat is typen, geen actie
+  if ((field && (isTyping(field) || field.tagName === "SELECT")) || (ctrl && (isTyping(ctrl) || ctrl.tagName === "SELECT"))) return;
+  closeKeyboard();
+});
+document.addEventListener("submit", () => { if (touchUI.matches) closeKeyboard(); });
+document.addEventListener("keydown", e => { if (touchUI.matches && e.key === "Enter" && !e.shiftKey && e.target.tagName === "INPUT" && isTyping(e.target)) closeKeyboard(); });
 // Elke regel krijgt zijn acties via swipe(li, rechts, links); { text, tone: "pos" | "neg", fn }.
 let swipedUntil = 0;
 function swipe(li, right, left) { li.swipe = { right, left }; li.classList.add("swipeable"); }
