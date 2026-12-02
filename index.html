@@ -1332,11 +1332,15 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mpanel { position: fixed; z-index: 40; box-sizing: border-box; padding: 12px 12px 14px; border-radius: 24px;
   background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
   border: 1px solid var(--gl-line); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 var(--glass-hi, rgba(255,255,255,.08));
-  transform-origin: top center; animation: mpIn .32s cubic-bezier(.32,.72,0,1) both; touch-action: pan-y; overflow: hidden; }
+  transform-origin: top center; animation: mpIn .46s cubic-bezier(.32,.72,0,1) both; touch-action: pan-y; overflow: hidden; will-change: transform, opacity, clip-path; }
 .mp-grid { touch-action: pan-y; will-change: transform; }
-.mpanel.closing { animation: mpOut .2s ease-in both; pointer-events: none; }
-@keyframes mpIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes mpOut { to { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.mpanel.closing { animation: mpOut .34s cubic-bezier(.4,0,.2,1) both; pointer-events: none; }
+/* lists-v83 (Bjorn: "vloeiender open en toe"): het paneel vouwt van boven naar beneden open (zoals Google Agenda) en weer dicht */
+@keyframes mpIn { from { opacity: 0; transform: translateY(-14px); clip-path: inset(0 0 100% 0 round 24px); } 40% { opacity: 1; } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } }
+@keyframes mpOut { from { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0 round 24px); } }
+.mpanel.opening > * { animation: mpKids .42s cubic-bezier(.32,.72,0,1) .06s both; }
+.mpanel.closing > * { animation: none; }
+@keyframes mpKids { from { opacity: 0; transform: translateY(-8px); } }
 .mp-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
 .mp-head b { flex: 1; text-align: center; font: 650 1.02rem var(--font-display); text-transform: capitalize; letter-spacing: -.01em; }
 .mp-head .icon { min-width: 44px; min-height: 40px; }
@@ -1361,7 +1365,7 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mp-months .mp-year { flex: none; align-self: center; font: 700 .85rem var(--font-body); color: var(--fg); padding: 0 2px 0 6px; }
 .mp-foot { display: flex; justify-content: center; margin-top: 10px; }
 @media (pointer: coarse) { .mp-months .toggle { min-height: 44px; } .mp-day { min-height: 50px; } }
-@media (prefers-reduced-motion: reduce) { .mpanel, .mpanel.closing, .mp-grid.slide-l, .mp-grid.slide-r { animation: none; } }
+/* lists-v83: ook bij "Verminder beweging" (staat op Bjorns iPhone aan) openen, sluiten en schuiven met animatie */
 
 /* ══ lists-v78: subtaken afvinken met dezelfde animatie als taken ══ */
 .sh-sname { position: relative; flex: 1; min-width: 0; display: flex; }
@@ -3531,7 +3535,7 @@ function rangeCaret() { if (!window.mpReady) return; const r = $("plRange"); if 
 function toggleMonthPanel(anchor) { if ($("monthPanel")) closeMonthPanel(); else openMonthPanel(anchor); }
 function closeMonthPanel() {
   const p = $("monthPanel"); if (!p) return;
-  p.id = ""; p.classList.add("closing"); setTimeout(() => p.remove(), 200);
+  p.id = ""; p.classList.add("closing"); setTimeout(() => p.remove(), 340);
   document.querySelectorAll(".mp-title, #plRange").forEach(b => b.setAttribute("aria-expanded", "false"));
   removeEventListener("pointerdown", mpOutside, true); removeEventListener("keydown", mpKey, true); removeEventListener("resize", closeMonthPanel);
 }
@@ -3540,7 +3544,7 @@ const mpKey = e => { if (e.key === "Escape") { e.stopPropagation(); closeMonthPa
 function openMonthPanel(anchor) {
   closeMonthPanel(); closeCtx?.();
   mpMonth = monthKey(mpFocus());
-  const p = el("div", "mpanel"); p.id = "monthPanel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Maand kiezen");
+  const p = el("div", "mpanel opening"); p.id = "monthPanel"; setTimeout(() => p.classList.remove("opening"), 520); p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Maand kiezen");
   document.body.append(p); drawMonthPanel();
   const r = anchor.getBoundingClientRect();
   if (narrow.matches) { p.style.left = "12px"; p.style.right = "12px"; p.style.top = Math.round(r.bottom + 10) + "px"; }
@@ -3594,8 +3598,7 @@ function drawMonthPanel(dir) {
 let mpBusy = false, mpNoTap = 0;
 function mpSlide(dir, m, fromX) {
   const p = $("monthPanel"), g = p?.querySelector(".mp-grid"); if (!g || mpBusy) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { mpMonth = m; drawMonthPanel(); return; }
-  mpBusy = true; const w = g.clientWidth;
+  mpBusy = true; const w = g.clientWidth; // lists-v83: ook bij "Verminder beweging"
   g.style.transition = `transform ${fromX ? .16 : .2}s ease-in, opacity .18s ease-in`; g.style.transform = `translateX(${-dir * w}px)`; g.style.opacity = "0";
   setTimeout(() => {
     mpMonth = m; drawMonthPanel();
