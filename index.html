@@ -30,6 +30,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 <style>
 /* Bjorn huisstijl: één smalle kolom als notitieblok, tabs bovenaan. Donker is standaard. */
+/* Schermbreedtes (stap 5, 3/12). CSS kent geen variabelen in @media: gebruik daarom alleen deze grenzen.
+   Het script heeft dezelfde lijst in MQ (begin van het script): pas ze samen aan.
+   ≤ 420   kleine gsm: regels krapper
+   ≤ 720   gsm: één kolom, menubalk onderaan, Challenges met schakelaar         (vanaf 721: tablet/laptop)
+   ≥ 900   zijbalk links (alleen met hoogte ≥ 501)
+   ≤ 1180  Planner zonder vast paneel rechts
+   ≥ 1240  breed: Vast zit in Boodschappen, lijsten in 2 kolommen (met hoogte ≥ 501)
+   Hoogte ≤ 500 liggend = gsm liggend (icoonstrook links); ≤ 540 = laag laptopvenster.
+   Kleine uitzonderingen: 560 (Eerder gekocht in rasters), 600 (Analytics-cijfers 2 naast elkaar). */
 :root {
   --bg:#101418; --bg-glow:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(44,62,80,.85),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(176,141,87,.16),transparent 70%);
   --card:rgba(44,62,80,.55); --card-line:rgba(220,201,166,.12); --field:rgba(44,62,80,.55);
@@ -971,7 +980,6 @@ html { background: var(--bg); }
 .tabs { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px));
   padding: 5px; border-radius: 30px; }
 .tabs button { min-height: 58px; padding: 7px 0 9px; border-radius: var(--r-2xl); }
-@media (max-width: 720px) and (min-height: 541px) { .wrap { } }
 .scroller { --tabs-h: calc(96px + env(safe-area-inset-bottom, 0px)); }
 body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 721px) {
@@ -1828,12 +1836,25 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="msg"></span><button id="btnUndo" type="button" hidden>Ongedaan maken</button></div>
 
 <script>
+// ── Schermbreedtes en toestel (stap 5, 3/12): alle mediaregels van het script op één plek.
+// De CSS gebruikt dezelfde grenzen (zie "Schermbreedtes" bovenaan de stijl): pas ze samen aan.
+const MQ = {
+  narrow: matchMedia("(max-width: 720px)"),                            // gsm: één kolom, menubalk onderaan
+  noSide: matchMedia("(max-width: 1180px)"),                           // Planner: geen vast paneel rechts
+  wideList: matchMedia("(min-width: 1240px) and (min-height: 501px)"), // laptop: Vast zit in Boodschappen
+  compactLand: matchMedia("(orientation: landscape) and (max-height: 500px)"), // gsm liggend
+  touch: matchMedia("(pointer: coarse)"),                              // vinger
+  hover: matchMedia("(hover: hover)"),                                 // kan zweven (muis, trackpad)
+  mouse: matchMedia("(hover: hover) and (pointer: fine)"),             // echte muis
+  reduce: matchMedia("(prefers-reduced-motion: reduce)"),              // "Verminder beweging"
+  lightOS: matchMedia("(prefers-color-scheme: light)"),                // toestel staat op licht
+};
 // opstartscherm minstens ± 1,2 s tonen (zodat de animatie af is), dan wegvagen zodra de lijsten er zijn of het inlogscherm klaarstaat.
 // pas wegvagen twee beeldjes nadat de app eronder getekend is,
 // zodat het wegvagen niet samenvalt met de eerste zware tekenbeurt; alleen doorzichtigheid (geen vergroting).
 function hideSplash() {
   const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3690; // trager; 4 s; 3,69 s, op gsm én laptop
+  const min = MQ.reduce.matches ? 0 : 3690; // trager; 4 s; 3,69 s, op gsm én laptop
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     sp.classList.add("out"); setTimeout(() => sp.remove(), 450);
   })), Math.max(0, min - performance.now()));
@@ -1878,7 +1899,7 @@ function scrollParent(el) {
   return $("scroller");
 }
 // Gsm horizontaal (laag scherm): de kop verdwijnt in de Planner, thema/sync/Delen/Uitloggen schuiven mee in de bovenbalk.
-const compactLand = matchMedia("(orientation: landscape) and (max-height: 500px)");
+const compactLand = MQ.compactLand;
 function placeChrome() {
   const meta = document.querySelector("header .meta, .pl-bar .meta"), foot = document.querySelector(".foot");
   if (!meta || !foot) return;
@@ -1888,7 +1909,7 @@ function placeChrome() {
   document.body.classList.toggle("compact", compactLand.matches);
 }
 compactLand.addEventListener?.("change", () => { placeChrome(); if (view === "task") { $("plBoard").dataset.mode = ""; renderTasks(); } });
-const wideList = matchMedia("(min-width: 1240px) and (min-height: 501px)"); // hier geen Vast-pagina
+const wideList = MQ.wideList; // hier geen Vast-pagina
 function setView(v) {
   if (v === "std" && wideList.matches) v = "list";
   if (!VIEWS[v]) v = "task";
@@ -1908,7 +1929,7 @@ function setView(v) {
 const VIEW_ORDER = Object.keys(VIEWS);
 function slideView(k) {
   const go = () => { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); };
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = MQ.reduce.matches;
   if (reduce || !document.startViewTransition) { go(); return; }
   document.documentElement.dataset.slide = VIEW_ORDER.indexOf(k) < VIEW_ORDER.indexOf(view) ? "prev" : "next";
   document.startViewTransition(go).finished.finally(() => { delete document.documentElement.dataset.slide; });
@@ -1950,7 +1971,7 @@ wideList.addEventListener?.("change", () => { if (view === "std" && wideList.mat
 const THEMES = { auto: "automatisch", light: "licht", dark: "donker" }, NEXT = { auto: "light", light: "dark", dark: "auto" };
 let theme = THEMES[pref.get("lists-theme")] ? pref.get("lists-theme") : "dark";
 function applyTheme() {
-  const light = theme === "light" || (theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  const light = theme === "light" || (theme === "auto" && MQ.lightOS.matches);
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); // licht thema staat één keer in de CSS
   $("themeLbl").textContent = "Thema: " + THEMES[theme];
   document.querySelector('meta[name="theme-color"]').content = light ? "#FBF6EE" : "#101418";
@@ -1964,7 +1985,7 @@ function applyTheme() {
 }
 // Eén tik = licht <-> donker (Bjorns keuze, 28/11)
 $("btnThemeTgl").onclick = () => {
-  const light = theme === "light" || (theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  const light = theme === "light" || (theme === "auto" && MQ.lightOS.matches);
   theme = light ? "dark" : "light"; applyTheme(); pref.set("lists-theme", theme);
 };
 $("btnTheme").onclick = () => {
@@ -1974,7 +1995,7 @@ $("btnTheme").onclick = () => {
 };
 applyTheme();
 // Op "automatisch" volgt de statusbalk mee als het toestel van licht naar donker wisselt
-matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (theme === "auto") applyTheme(); });
+MQ.lightOS.addEventListener?.("change", () => { if (theme === "auto") applyTheme(); });
 
 // Lijn-iconen in Lucide-stijl voor de knoppen in de lijsten
 const ICONS = {
@@ -2005,7 +2026,7 @@ function nameLabel(forId, text) {
 // Nu: na elke actie (klik op iets dat geen invoerveld is, formulier versturen, Enter) gaat de focus weg en sluit het toetsenbord.
 // Pas ná de eigen code van die actie (setTimeout 0), zodat ook een veld dat zichzelf opnieuw focust (bv. subtaak +) sluit.
 // Alleen op aanraakschermen: op de laptop blijft de cursor staan zoals je gewend bent.
-const touchUI = matchMedia("(pointer: coarse)");
+const touchUI = MQ.touch;
 const isTyping = n => n && (n.matches?.("textarea, [contenteditable], [contenteditable] *") || (n.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/.test(n.type)));
 function closeKeyboard() { setTimeout(() => { const a = document.activeElement; if (isTyping(a)) a.blur(); }, 0); }
 document.addEventListener("click", e => {
@@ -2064,7 +2085,7 @@ document.addEventListener("pointerdown", e => {
 // Na het vegen geen losse tik meer laten doorkomen (anders vinkt het label alsnog af)
 document.addEventListener("click", e => { if (e.isTrusted && Date.now() < swipedUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 // Eén keer een tip op een touchscherm
-if (matchMedia("(pointer: coarse)").matches && !pref.get("lists-swipe-tip")) {
+if (MQ.touch.matches && !pref.get("lists-swipe-tip")) {
   pref.set("lists-swipe-tip", "1"); setTimeout(() => say("Tip: veeg een regel naar rechts om af te vinken, naar links om weg te halen."), 1500);
 }
 
@@ -2232,17 +2253,17 @@ function openShopPop(it, pill, trash, edit) {
   const below = r.bottom + 6 + h < innerHeight - 90;
   pop.style.left = left + "px"; pop.style.top = (below ? r.bottom + 4 : r.top - h - 4) + "px";
   pop.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px"); pop.style.setProperty("--oy", below ? "0px" : h + "px");
-  if (!matchMedia("(hover: hover)").matches) pop.querySelector("button.on, button")?.focus({ preventScroll: true });
+  if (!MQ.hover.matches) pop.querySelector("button.on, button")?.focus({ preventScroll: true });
 }
 // Muis erover (laptop) = menuutje open; muis weg (en niet naar het menuutje) = dicht.
 function hoverPop(b, it, trash, edit) {
-  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (!MQ.mouse.matches) return;
   b.addEventListener("mouseenter", () => { if (chipDrag) return; clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => openShopPop(it, b, trash, edit), 140); });
   b.addEventListener("mouseleave", () => { clearTimeout(shopPopTimer); shopPopTimer = setTimeout(() => { if (!$("shopPop")?.matches(":hover")) closeShopPop(); }, 220); });
 }
 function shopPill(it, trash) {
   const s = shopOf(it), b = btn("shop-pill" + (s ? "" : " none"), "", `Winkel: ${shopName(s)}. Kies een winkel`, e => {
-    e.stopPropagation(); $("shopPop")?.dataset.id === it.id && !matchMedia("(hover: hover)").matches ? closeShopPop() : openShopPop(it, b, trash); });
+    e.stopPropagation(); $("shopPop")?.dataset.id === it.id && !MQ.hover.matches ? closeShopPop() : openShopPop(it, b, trash); });
   b.replaceChildren(el("span", null, shopName(s)));
   b.setAttribute("aria-haspopup", "menu");
   hoverPop(b, it, trash);
@@ -2345,7 +2366,7 @@ function quickChip(it, kind) {
   b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b, trash, edit); }, 480); }, { passive: true });
   hoverPop(b, it, trash, edit);
   for (const ev of ["touchend", "touchmove", "touchcancel"]) b.addEventListener(ev, () => clearTimeout(longT), { passive: true });
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  if (MQ.mouse.matches) {
     b.draggable = true;
     b.ondragstart = e => { closeShopPop(); chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
     b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over, .qchip.ins-before, .qchip.ins-after").forEach(x => x.classList.remove("over", "ins-before", "ins-after")); };
@@ -2401,7 +2422,7 @@ function quickBoxes(vast, recent, legend, all) {
     const box = el("div", "qbox" + (sh ? "" : " overal")); box.dataset.shop = sh || "";
     const hd = el("div", "qbox-hd"); hd.append(el("b", null, shopName(sh)), el("span", null, String(v.length + r.length || "")));
     const chips = el("div", "qchips"); chips.append(...v.map(i => quickChip(i, "vast")), ...r.map(i => quickChip(i, "recent")));
-    box.append(hd, chips.childElementCount ? chips : el("p", "qempty", matchMedia("(hover: hover)").matches ? "Sleep hier een item naartoe" : "Niets voor deze winkel"));
+    box.append(hd, chips.childElementCount ? chips : el("p", "qempty", MQ.hover.matches ? "Sleep hier een item naartoe" : "Niets voor deze winkel"));
     box.ondragover = e => { if (!chipDrag) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; box.classList.add("over"); };
     box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove("over"); };
     box.ondrop = e => { e.preventDefault(); box.classList.remove("over"); const it = chipDrag; chipDrag = null; if (it) setShop(it, box.dataset.shop || null); };
@@ -2673,7 +2694,7 @@ function parseQuick(raw) {
 // Laptop: links in beeld staat altijd gisteren, zodat gisteren, vandaag en morgen samen te zien zijn
 const homeDay = () => addDays(today(), -1);
 let plStart = homeDay(), plDay = today(), plDump = false;
-const narrow = matchMedia("(max-width: 720px)");
+const narrow = MQ.narrow;
 narrow.addEventListener?.("change", () => renderShopping(true)); // Vast: gsm-weergave ↔ laptop-weergave
 narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
@@ -2713,7 +2734,7 @@ function renderWeek() {
     if (!sel || !mon) return;
     if (!firstRender) sc.scrollLeft = keep;
     const l = sel.offsetLeft - sc.offsetLeft, r = l + sel.offsetWidth, inView = l >= sc.scrollLeft - 1 && r <= sc.scrollLeft + sc.clientWidth + 1;
-    if (firstRender || !inView) sc.scrollTo({ left: mon.offsetLeft - sc.offsetLeft, behavior: firstRender || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (firstRender || !inView) sc.scrollTo({ left: mon.offsetLeft - sc.offsetLeft, behavior: firstRender || MQ.reduce.matches ? "auto" : "smooth" });
   });
 }
 
@@ -3047,7 +3068,7 @@ function renderTasks(force) {
   HPX = compactLand.matches ? 40 : narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px"); // gsm horizontaal: kleinere uren
   // Brain dump links en het paneel rechts kun je wegschuiven (knoppen links en rechts bovenaan, zoals Ellie)
   const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300;
-  const dumpShown = !plHideDump, sideShown = !plHideSide && !matchMedia("(max-width: 1180px)").matches;
+  const dumpShown = !plHideDump, sideShown = !plHideSide && !MQ.noSide.matches;
   $("plDumpToggle").setAttribute("aria-pressed", dumpShown); $("plSideToggle").setAttribute("aria-pressed", !plHideSide);
   $("plDumpToggle").title = dumpShown ? "Brain dump verbergen" : "Brain dump tonen"; $("plSideToggle").title = plHideSide ? "Paneel rechts tonen" : "Paneel rechts verbergen";
   board.style.setProperty("--dump-w", dumpW + "px"); board.style.setProperty("--side-w", sideW + "px");
@@ -3303,7 +3324,7 @@ function asStep() {
   if (sc.scrollHeight <= sc.clientHeight + 1) sc = scrollParent(sc);
   const r = sc.getBoundingClientRect(), tabs = document.querySelector(".tabs"), tr = tabs && getComputedStyle(tabs).display !== "none" ? tabs.getBoundingClientRect() : null;
   const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight, tr && tr.top > innerHeight / 2 ? tr.top : Infinity);
-  const zone = matchMedia("(pointer: coarse)").matches ? 70 : 44, speed = d => Math.round(4 + 18 * Math.min(1, d / zone));
+  const zone = MQ.touch.matches ? 70 : 44, speed = d => Math.round(4 + 18 * Math.min(1, d / zone));
   let dy = 0, dx = 0;
   if (asPt.y < top + zone) dy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) dy = speed(asPt.y - (bottom - zone));
   if (sc.closest(".week")) { if (asPt.x < r.left + 76 && asPt.x > r.left) dx = -16; else if (asPt.x > r.right - 30 && asPt.x < r.right + 10) dx = 16; }
@@ -3364,7 +3385,7 @@ function plStretch(board, mid, anchor) {
 function plSlide(which) {
   const board = $("plBoard"), isDump = which === "dump";
   if (plSliding) return;
-  if (narrow.matches || !board.clientWidth || (!isDump && matchMedia("(max-width: 1180px)").matches)) return plFlip(which);
+  if (narrow.matches || !board.clientWidth || (!isDump && MQ.noSide.matches)) return plFlip(which);
   const G = parseFloat(getComputedStyle(board).columnGap) || 14;
   const W = parseFloat(board.style.getPropertyValue(isDump ? "--dump-w" : "--side-w")) || (isDump ? 250 : 300);
   const sel = isDump ? ":scope > .pl-col.dump" : ":scope > .pl-side";
@@ -3523,7 +3544,7 @@ function shiftDays(n) {
 // Niet tijdens slepen, niet op een taak die zelf een veegactie heeft, niet in de Brain dump. Omhoog/omlaag blijft gewoon scrollen.
 (function daySwipe() {
   const board = $("plBoard"); let x0, y0, t0, dx = 0, on = false, off = false;
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = () => MQ.reduce.matches;
   const reset = () => { board.style.transition = ""; board.style.transform = ""; board.style.opacity = ""; board.classList.remove("swiping"); };
   board.addEventListener("touchstart", e => {
     off = !narrow.matches || plDump || e.touches.length > 1 || dragging || touchDragging
@@ -3738,7 +3759,7 @@ function openSheet(t) {
     repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
   sheet.orig = JSON.stringify(sheetData());
   drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
-  if (!matchMedia("(pointer: coarse)").matches) $("sh-name")?.focus();
+  if (!MQ.touch.matches) $("sh-name")?.focus();
 }
 function sheetData() {
   const s = sheet;
@@ -3750,7 +3771,7 @@ function sheetData() {
 function hideSheet() {
   const b = $("sheet"); document.body.classList.remove("sheet-open");
   if (b.hidden || b.classList.contains("closing")) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { b.hidden = true; return; }
+  if (MQ.reduce.matches) { b.hidden = true; return; }
   b.classList.add("closing");
   setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 280);
 }
@@ -4306,7 +4327,7 @@ function openCtx(t, x, y, host) {
   const left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)));
   m.style.left = left + "px"; m.style.top = top + "px";
   m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
-  if (!matchMedia("(pointer: coarse)").matches) m.querySelector("button")?.focus();
+  if (!MQ.touch.matches) m.querySelector("button")?.focus();
 }
 const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id], [data-g]");
 const ctxTaskOf = host => host && host.dataset.id && tasks.find(x => x.id === host.dataset.id);
@@ -4376,7 +4397,7 @@ function openGCtx(ev, x, y, host) {
   m.hidden = false;
   const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, x))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)));
   m.style.left = left + "px"; m.style.top = top + "px"; m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
-  if (!matchMedia("(pointer: coarse)").matches) m.querySelector("button")?.focus();
+  if (!MQ.touch.matches) m.querySelector("button")?.focus();
 }
 // Laptop: rechtermuisklik
 document.addEventListener("contextmenu", e => {
