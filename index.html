@@ -3344,15 +3344,44 @@ function scheduleAt(t, day, start) {
 }
 
 let plHideDump = pref.get("lists-pl-hide-dump") === "1", plHideSide = pref.get("lists-pl-hide-side") === "1";
-// lists-v87 (3/12, Bjorns vraag + filmpje): Brain dump (links) en paneel rechts schuiven vloeiend weg en terug i.p.v. te verspringen.
-// De kolom van het paneel krimpt of groeit (grid-template-columns), de agenda in het midden schuift mee; het paneel zelf houdt zijn breedte
-// en glijdt buiten beeld (links: translateX, rechts: vanzelf). Daarna wordt het bord zoals altijd opnieuw opgebouwd.
-const PL_SLIDE_MS = 480, PL_SLIDE_EASE = "cubic-bezier(.32,.72,0,1)";
+// lists-v87/v88 (3/12, Bjorns vraag + filmpjes): Brain dump (links) en paneel rechts schuiven vloeiend weg en terug.
+// v88: de agenda in het midden rekt mee. Dezelfde dagen blijven in beeld (geen extra dagen die even opduiken, geen sprong
+// naar een andere dag aan het einde): de dagkolommen worden beeld per beeld breder of smaller, en daarna wordt het bord
+// met exact dezelfde breedte en scrollpositie opnieuw opgebouwd.
+const PL_SLIDE_MS = 480, plEase = t => 1 - Math.pow(1 - t, 4); // snel vertrekken, zacht uitlopen
 let plSliding = false;
 function plFlip(which) {
   if (which === "dump") { plHideDump = !plHideDump; pref.set("lists-pl-hide-dump", plHideDump ? "1" : "0"); }
   else { plHideSide = !plHideSide; pref.set("lists-pl-hide-side", plHideSide ? "1" : "0"); }
   $("plBoard").dataset.mode = ""; renderTasks();
+}
+// Eerste zichtbare dag als kommagetal (bv. 12,4 = dag 12 en een beetje), zodat we na het schuiven op exact dezelfde plek staan
+function plAnchor() { const [sc, step] = scroller(); return sc && step ? sc.scrollLeft / step : null; }
+function plRestore(anchor) {
+  const [sc, step] = scroller(); if (!sc || anchor == null) return;
+  sc.scrollLeft = anchor * step; sc.dispatchEvent(new Event("scroll"));
+}
+// Dagkolommen in het midden aanpassen aan de breedte die het midden nu heeft (tijdens het schuiven, elk beeld)
+function plStretch(board, mid, anchor) {
+  if (!mid || anchor == null) return;
+  const W = mid.getBoundingClientRect().width;
+  if (plMode === "cal") {
+    const sc = mid.querySelector(".tl-scroll"), hd = mid.querySelector(".tl-head"); if (!sc) return;
+    const w = Math.max(84, (W - 48) / 7), a = +sc.dataset.a, b = +sc.dataset.b;
+    calW = w;
+    for (const tr of [hd?.querySelector(".tl-track"), sc.querySelector(".tl-track")]) {
+      if (!tr) continue;
+      for (const c of tr.children) c.style.width = (c.classList.contains("pl-spacer") ? (c === tr.firstElementChild && a > 0 ? a * w : (DAY_N - 1 - b) * w) : w) + "px";
+    }
+    sc.scrollLeft = anchor * w; if (hd) hd.scrollLeft = sc.scrollLeft;
+  } else {
+    const days = board.querySelector(":scope > .pl-days"); if (!days) return;
+    const cw = Math.max(250, Math.min(340, (W + COL_G) / 4.6 - COL_G)), a = +days.dataset.a, b = +days.dataset.b;
+    COL_W = cw; COL_STEP = cw + COL_G; board.style.setProperty("--col-w", cw + "px");
+    for (const c of days.children) if (c.classList.contains("pl-spacer"))
+      c.style.width = Math.max(0, c === days.firstElementChild && a > 0 ? a * COL_STEP - COL_G : (DAY_N - 1 - b) * COL_STEP - COL_G) + "px";
+    days.scrollLeft = anchor * COL_STEP;
+  }
 }
 function plSlide(which) {
   const board = $("plBoard"), isDump = which === "dump";
@@ -3362,40 +3391,41 @@ function plSlide(which) {
   const W = parseFloat(board.style.getPropertyValue(isDump ? "--dump-w" : "--side-w")) || (isDump ? 250 : 300);
   const sel = isDump ? ":scope > .pl-col.dump" : ":scope > .pl-side";
   const parts = () => ({ panel: board.querySelector(sel), mid: [...board.children].find(c => !c.matches(".pl-col.dump, .pl-side")) });
-  // Kolommen precies zoals de kinderen van het bord, met deze breedte voor het bewegende paneel
-  const tracks = w => [...board.children].map(c => c.matches(".pl-col.dump") ? (isDump ? w : board.style.getPropertyValue("--dump-w")) : c.matches(".pl-side") ? (isDump ? board.style.getPropertyValue("--side-w") : w) : "minmax(0, 1fr)").map(v => typeof v === "number" ? v + "px" : v).join(" ");
+  // Kolommen precies zoals de kinderen van het bord, met breedte w voor het bewegende paneel
+  const tracks = w => [...board.children].map(c => c.matches(".pl-col.dump") ? (isDump ? w + "px" : board.style.getPropertyValue("--dump-w"))
+    : c.matches(".pl-side") ? (isDump ? board.style.getPropertyValue("--side-w") : w + "px") : "minmax(0, 1fr)").join(" ");
   const marginProp = isDump ? "marginLeft" : "marginRight";
-  const run = (panel, mid, from, to, after) => {
-    plSliding = true;
-    board.style.overflow = "hidden"; board.style.transition = "none";
-    Object.assign(panel.style, { width: W + "px", minWidth: W + "px", transition: "none" });
-    if (mid) mid.style.transition = "none";
+  const anchor = plAnchor();
+  const run = (from, to, done) => {
+    const { panel, mid } = parts(); if (!panel) { done(); return; }
+    plSliding = true; board.style.overflow = "hidden";
+    Object.assign(panel.style, { width: W + "px", minWidth: W + "px" });
     const set = p => { // p = 1: paneel helemaal in beeld, 0: weg
-      board.style.gridTemplateColumns = tracks(Math.round(W * p * 100) / 100);
-      panel.style.opacity = String(p);
+      board.style.gridTemplateColumns = tracks(W * p);
+      panel.style.opacity = String(Math.min(1, p * 1.25));
       if (isDump) panel.style.transform = `translateX(${-W * (1 - p)}px)`;
       if (mid) mid.style[marginProp] = `${-G * (1 - p)}px`;
+      plStretch(board, mid, anchor);
     };
-    set(from); void board.offsetWidth;
-    const tr = `${PL_SLIDE_MS}ms ${PL_SLIDE_EASE}`;
-    board.style.transition = `grid-template-columns ${tr}`;
-    panel.style.transition = `opacity ${Math.round(PL_SLIDE_MS * .8)}ms ease, transform ${tr}`;
-    if (mid) mid.style.transition = `margin ${tr}`;
-    set(to);
-    setTimeout(() => { plSliding = false; board.style.transition = ""; board.style.overflow = ""; after(); }, PL_SLIDE_MS + 40);
+    const t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / PL_SLIDE_MS);
+      set(from + (to - from) * plEase(t));
+      if (t < 1) return requestAnimationFrame(step);
+      for (const k of ["width", "minWidth", "opacity", "transform"]) panel.style[k] = "";
+      if (mid) mid.style[marginProp] = "";
+      board.style.overflow = ""; plSliding = false; done();
+    };
+    set(from); requestAnimationFrame(step);
   };
-  const { panel, mid } = parts();
-  if (panel) { // wegschuiven, daarna het bord zonder paneel opbouwen
-    run(panel, mid, 1, 0, () => plFlip(which));
+  if (board.querySelector(sel)) { // wegschuiven, daarna het bord zonder paneel opbouwen op dezelfde plek
+    run(1, 0, () => { plFlip(which); plRestore(anchor); });
   } else { // eerst het bord mét paneel opbouwen, dan het paneel laten inschuiven
-    plFlip(which);
-    const p2 = parts(); if (!p2.panel) return;
-    const final = board.style.gridTemplateColumns;
-    run(p2.panel, p2.mid, 0, 1, () => {
-      for (const k of ["width", "minWidth", "opacity", "transform", "transition"]) p2.panel.style[k] = "";
-      if (p2.mid) { p2.mid.style[marginProp] = ""; p2.mid.style.transition = ""; }
-      board.style.gridTemplateColumns = final;
-    });
+    const wideCal = calW, wideCol = COL_W;
+    plFlip(which); plRestore(anchor);
+    const finalCal = calW, finalCol = COL_W;
+    calW = wideCal; COL_W = wideCol; COL_STEP = COL_W + COL_G; // starten vanaf de brede kolommen van daarnet
+    run(0, 1, () => { calW = finalCal; COL_W = finalCol; COL_STEP = COL_W + COL_G; board.dataset.mode = ""; renderTasks(); plRestore(anchor); });
   }
 }
 $("plDumpToggle").onclick = () => plSlide("dump");
