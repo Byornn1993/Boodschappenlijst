@@ -2504,10 +2504,12 @@ function renderShopping(force) {
   if (editItem && !(editItem.where === "list" ? openGroup : std).some(i => i.id === editItem.id)) editItem = null;
   // Tijdens het aanpassen niet opnieuw tekenen bij een sync, anders verlies je de focus in het invoerveld
   if (editItem && !force && $("ei-name")) return;
+  drawShopList(onList, openGroup, doneGroup);
+  drawStdList(std);
+}
 
-  // Open items bovenaan, afgevinkte apart onder "In mandje".
-  // Per afdeling: kopjes in de looprichting van de supermarkt; verslepen kan dan binnen een afdeling.
-  const ul = $("ulList"), ud = $("ulListDone"); ul.replaceChildren(); ud.replaceChildren();
+// Boodschappen: volgorde met kopjes per winkel en eventueel per afdeling (alleen de open items).
+function shopSequence(openGroup) {
   const groupOf = new Map(), seq = [];
   // Per winkel een kopje zodra er iets met een winkel op de lijst staat; daarbinnen eventueel per afdeling.
   const split = openGroup.some(i => shopOf(i));
@@ -2521,29 +2523,21 @@ function renderShopping(force) {
       sets.forEach((set, a) => { if (!set.length) return; seq.push({ head: AISLES[a][0], a }); set.forEach(it => { groupOf.set(it.id, [set, `${s}|a${a}`]); seq.push(it); }); });
     } else set0.forEach(it => { groupOf.set(it.id, [set0, `${s}|o`]); seq.push(it); });
   }
+  return { seq, groupOf };
+}
+
+function drawShopList(onList, openGroup, doneGroup) {
+  // Open items bovenaan, afgevinkte apart onder "In mandje".
+  // Per afdeling: kopjes in de looprichting van de supermarkt; verslepen kan dan binnen een afdeling.
+  const ul = $("ulList"), ud = $("ulListDone"); ul.replaceChildren(); ud.replaceChildren();
+  const { seq, groupOf } = shopSequence(openGroup);
   seq.push(...doneGroup);
   $("lblListOpen").hidden = openGroup.length < 2;
   $("btnAisle").classList.toggle("on", byAisle); $("btnAisle").setAttribute("aria-pressed", byAisle);
   for (const it of seq) {
     if (it.head) { const h = document.createElement("li"); h.className = "aisle" + (it.shop ? " shop" + (it.shop === "overal" ? " overal" : "") : ""); h.textContent = it.head; ul.append(h); continue; }
     if (editItem && editItem.where === "list" && editItem.id === it.id) { ul.append(itemEditLi(it)); continue; }
-    const li = document.createElement("li"); if (it.done) li.className = "done";
-    const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
-      col.doc(it.id).update({ done: true });
-      if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
-    }));
-    li.append(cb, nameLabel(cb.id, it.name));
-    if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
-    if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
-    const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
-    if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
-    li.append(btn("", "✕", "Van lijst halen", off));
-    swipe(li, { text: it.done ? "Terug op lijst" : "In mandje", tone: "pos", fn: () => cb.click() }, // met animatie
-      { text: "Van lijst", tone: "neg", fn: off });
-    const [group, key] = it.done ? [doneGroup, "done"] : groupOf.get(it.id) || [openGroup, "open"];
-    li.dataset.group = key;
-    li.append(grip(li, group, it, "listOrder", col));
-    (it.done ? ud : ul).append(li);
+    (it.done ? ud : ul).append(shopItemLi(it, it.done ? [doneGroup, "done"] : groupOf.get(it.id) || [openGroup, "open"]));
   }
   ul.hidden = !openGroup.length;
   const filteredEmpty = loaded && shopView && !openGroup.length && onList.some(i => !i.done);
@@ -2553,7 +2547,30 @@ function renderShopping(force) {
     : [el("strong", null, "Je boodschappenlijst is leeg"), document.createTextNode("Typ hierboven iets, of zet je vaste items in één keer op de lijst.")]));
   ud.hidden = $("lblListDone").hidden = !doneGroup.length;
   $("lblListDoneText").textContent = `In mandje · ${doneGroup.length}`;
+}
 
+// Eén regel in Boodschappen: vinkje, naam, VAST, winkelpil, aanpassen, weghalen, vegen en verslepen.
+function shopItemLi(it, [group, key]) {
+  const li = document.createElement("li"); if (it.done) li.className = "done";
+  const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
+    col.doc(it.id).update({ done: true });
+    if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
+  }));
+  li.append(cb, nameLabel(cb.id, it.name));
+  if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
+  if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
+  const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
+  if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
+  li.append(btn("", "✕", "Van lijst halen", off));
+  swipe(li, { text: it.done ? "Terug op lijst" : "In mandje", tone: "pos", fn: () => cb.click() }, // met animatie
+    { text: "Van lijst", tone: "neg", fn: off });
+  li.dataset.group = key;
+  li.append(grip(li, group, it, "listOrder", col));
+  return li;
+}
+
+// Vast-tabblad (en op de laptop de Vast-kolom naast Boodschappen).
+function drawStdList(std) {
   const us = $("ulStd"); us.replaceChildren();
   // Gsm: eenvoudige Vast-weergave per winkel, zie drawStdPhone. Laptop: zoals hieronder.
   const phoneVast = narrow.matches;
@@ -2577,21 +2594,26 @@ function renderShopping(force) {
   for (const it of stdSeq) {
     if (it.head) { const h = el("li", "aisle shop std-head" + (it.shop === null ? " overal" : ""), it.head); us.append(h); continue; }
     if (editItem && editItem.where === "std" && editItem.id === it.id) { us.append(itemEditLi(it)); continue; }
-    const li = document.createElement("li");
-    const name = document.createElement("span"); name.className = "name"; name.textContent = it.name;
-    const tg = document.createElement("button"); tg.className = "toggle" + (it.onList ? " on" : "");
-    tg.textContent = it.onList ? "✓ Lijst" : "+ Lijst"; // kort, zodat de naam op de gsm niet letter per letter breekt
-    tg.title = it.onList ? "Staat op je lijst. Tik om eraf te halen" : "Zet op je boodschappenlijst"; tg.setAttribute("aria-label", tg.title + ": " + it.name);
-    tg.onclick = () => col.doc(it.id).update(it.onList ? { onList: false, done: false }
-      : { onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder") });
-    const del = () => removeWithUndo(col, [it], null, `${it.name} verwijderd.`);
-    li.append(name, shopPill(it, { label: "Vast item verwijderen", fn: del }), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
-    swipe(li, { text: it.onList ? "Van lijst" : "Op lijst", tone: "pos", fn: tg.onclick }, { text: "Verwijderen", tone: "neg", fn: del });
-    li.dataset.group = it.grp[1];
-    li.append(grip(li, it.grp[0], it, "stdOrder", col));
-    us.append(li);
+    us.append(stdItemLi(it));
   }
   us.hidden = !std.length; $("emptyStd").hidden = !!std.length || !loaded;
+}
+
+// Eén vast item (laptop): naam, winkelpil, op/van de lijst, aanpassen, verwijderen, vegen en verslepen.
+function stdItemLi(it) {
+  const li = document.createElement("li");
+  const name = document.createElement("span"); name.className = "name"; name.textContent = it.name;
+  const tg = document.createElement("button"); tg.className = "toggle" + (it.onList ? " on" : "");
+  tg.textContent = it.onList ? "✓ Lijst" : "+ Lijst"; // kort, zodat de naam op de gsm niet letter per letter breekt
+  tg.title = it.onList ? "Staat op je lijst. Tik om eraf te halen" : "Zet op je boodschappenlijst"; tg.setAttribute("aria-label", tg.title + ": " + it.name);
+  tg.onclick = () => col.doc(it.id).update(it.onList ? { onList: false, done: false }
+    : { onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder") });
+  const del = () => removeWithUndo(col, [it], null, `${it.name} verwijderd.`);
+  li.append(name, shopPill(it, { label: "Vast item verwijderen", fn: del }), tg, btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "std")), btn("", "🗑", "Vast item verwijderen", del));
+  swipe(li, { text: it.onList ? "Van lijst" : "Op lijst", tone: "pos", fn: tg.onclick }, { text: "Verwijderen", tone: "neg", fn: del });
+  li.dataset.group = it.grp[1];
+  li.append(grip(li, it.grp[0], it, "stdOrder", col));
+  return li;
 }
 
 // ── Taken. Een gekoppelde taak toont wat er op die lijst nog open staat.
@@ -3845,25 +3867,43 @@ function subTextW(inp) {
   const cs = getComputedStyle(inp); subCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   return Math.ceil(subCtx.measureText(inp.value).width);
 }
-function drawSheet(focusId) {
-  const s = sheet, t0 = today(), box = $("sheetBody");
-  const sec = (label, ...kids) => { const d = el("div", "sh-sec"); d.append(el("span", null, label), ...kids); return d; };
-  const rowOf = (...kids) => { const r = el("div", "sh-row"); r.append(...kids); return r; };
-  const tog = (text, on, fn) => { const b = el("button", "toggle" + (on ? " on" : ""), text); b.type = "button"; b.setAttribute("aria-pressed", !!on); b.onclick = () => { fn(); drawSheet(); }; return b; };
+// Taakblad: kleine bouwstenen. shTog() tekent het blad opnieuw na een keuze.
+const shSec = (label, ...kids) => { const d = el("div", "sh-sec"); d.append(el("span", null, label), ...kids); return d; };
+const shRow = (...kids) => { const r = el("div", "sh-row"); r.append(...kids); return r; };
+const shTog = (text, on, fn) => { const b = el("button", "toggle" + (on ? " on" : ""), text); b.type = "button"; b.setAttribute("aria-pressed", !!on); b.onclick = () => { fn(); drawSheet(); }; return b; };
 
+function drawSheet(focusId) {
+  const s = sheet, box = $("sheetBody");
+  const top = sheetTop(s), when = sheetWhen(s), [timeSec, durSec] = sheetTime(s), labSec = sheetLabel(s);
+  const [rep, lnk] = sheetRepeatLink(s), [subs, addForm] = sheetSubtasks(s), notes = sheetNotes(s), foot = sheetFoot(s);
+  const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
+  if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
+  box.replaceChildren(top, ...gNote, when, timeSec, durSec, labSec, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+    shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
+    shSec("Gekoppeld aan", lnk), foot);
+  if (focusId) $(focusId)?.focus();
+  sheetSave(); // knop of keuze veranderd: meteen uitvoeren (doet niets als er niets veranderde)
+}
+
+function sheetTop(s) {
   const top = el("div", "sh-top"), nm = el("textarea"); nm.id = "sh-name"; nm.rows = 1; nm.maxLength = 200; nm.value = s.name;
   nm.setAttribute("aria-label", "Naam van de taak");
   nm.oninput = () => { s.name = nm.value.replace(/\n/g, " "); sheetSoon(); };
   nm.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); closeSheet(true); } };
   top.append(nm, btn("", "✕", "Sluiten", () => closeSheet(true)));
+  return top;
+}
 
+function sheetWhen(s) {
+  const t0 = today();
   const date = el("input"); date.type = "date"; date.value = s.place === "dump" ? "" : s.place; date.setAttribute("aria-label", "Andere dag");
   date.onchange = () => { if (date.value) { s.place = date.value; drawSheet(); } };
-  const when = sec("Wanneer", rowOf(tog("Vandaag", s.place === t0, () => s.place = t0), tog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(t0, 1)),
-    tog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
+  return shSec("Wanneer", shRow(shTog("Vandaag", s.place === t0, () => s.place = t0), shTog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(t0, 1)),
+    shTog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
+}
 
-  // uur en kwartier met eitjes, duur met eitjes + −/+.
-  // Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
+// Begint om + Duur. Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
+function sheetTime(s) {
   const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Precieze begintijd");
   const pill = (text, fn) => { const b = el("button", "toggle", text); b.type = "button"; b.onclick = () => { fn(); syncTime(); sheetSave(); }; return b; };
   const hh = () => s.startTime ? +s.startTime.slice(0, 2) : null, mm = () => s.startTime ? +s.startTime.slice(3, 5) : null;
@@ -3888,27 +3928,35 @@ function drawSheet(focusId) {
     out.textContent = s.minutes ? dur(s.minutes) : "Geen duur";
   }
   syncTime();
-  const minRow = rowOf(...minBtns, time, noTime); minRow.classList.add("sh-mins");
-  const timeSec = sec("Begint om", hours, minRow);
-  const durSec = sec("Duur", rowOf(...durBtns), rowOf(step));
+  const minRow = shRow(...minBtns, time, noTime); minRow.classList.add("sh-mins");
+  const timeSec = shSec("Begint om", hours, minRow);
+  const durSec = shSec("Duur", shRow(...durBtns), shRow(step));
   // Geselecteerd uur (of het huidige) in beeld schuiven zodra het blad er staat
   requestAnimationFrame(() => { const b = hourBtns[hh() ?? Math.max(0, new Date().getHours() - 1)]; if (b) hours.scrollLeft = b.offsetLeft - hours.clientWidth / 2 + b.offsetWidth / 2; });
+  return [timeSec, durSec];
+}
 
+function sheetLabel(s) {
   const lab = el("input", "txt"); lab.value = s.label; lab.maxLength = 40; lab.placeholder = "bv. Huis, Admin, Samen";
   lab.setAttribute("list", "plLabels"); lab.setAttribute("aria-label", "Label"); lab.oninput = () => { s.label = lab.value; sheetSoon(); };
   const used = [...new Set(tasks.map(x => x.label).filter(Boolean))].slice(0, 8);
-  const labSec = sec("Label", lab, ...(used.length ? [rowOf(...used.map(l => tog(l, s.label === l, () => s.label = s.label === l ? "" : l)))] : []));
+  return shSec("Label", lab, ...(used.length ? [shRow(...used.map(l => shTog(l, s.label === l, () => s.label = s.label === l ? "" : l)))] : []));
+}
 
+function sheetRepeatLink(s) {
   const rep = el("select"); rep.setAttribute("aria-label", "Herhalen");
   for (const [v, txt] of Object.entries(REPEATS)) rep.add(new Option(txt, v, false, v === s.repeat));
   rep.onchange = () => { s.repeat = rep.value; drawSheet(); };
   const lnk = el("select"); lnk.setAttribute("aria-label", "Gekoppeld aan een lijst");
   for (const [v, txt] of [["", "Geen lijst"], ...Object.entries(LINKS)]) lnk.add(new Option(txt, v, false, v === s.link));
   lnk.onchange = () => { s.link = lnk.value; sheetSave(); };
+  return [rep, lnk];
+}
 
   // veld + knop in een formulier (de iPhone-toets verstuurt
   // het formulier betrouwbaar), nieuwe subtaak verschijnt zonder het blad opnieuw te tekenen (toetsenbord blijft open),
   // en wat nog in het veld staat wordt ook bewaard als je ernaast tikt of het blad sluit.
+function sheetSubtasks(s) {
   const subs = el("ul", "sh-subs");
   const subLi = x => {
     // zelfde animatie als bij taken (vakje veert, streep van links naar rechts, en terug)
@@ -3940,10 +3988,16 @@ function drawSheet(focusId) {
   addSub.onblur = () => { if (sheet === s) commitSub(true); };
   sheetPending = commitSub;
   addForm.append(addSub, addBtn);
+  return [subs, addForm];
+}
 
+function sheetNotes(s) {
   const notes = el("textarea"); notes.value = s.notes; notes.maxLength = 4000; notes.placeholder = "Details, adres, wat je niet mag vergeten…";
   notes.setAttribute("aria-label", "Notities"); notes.oninput = () => { s.notes = notes.value; sheetSoon(); };
+  return notes;
+}
 
+function sheetFoot(s) {
   const del = el("button", "btn danger", "Verwijderen"); del.type = "button";
   del.onclick = () => {
     clearTimeout(sheetTimer);
@@ -3952,14 +4006,7 @@ function drawSheet(focusId) {
     if (t) removeWithUndo(taskCol, [t], null, "Taak verwijderd."); };
   const ok = el("button", "btn", "Klaar"); ok.type = "button"; ok.onclick = () => closeSheet(true);
   const foot = el("div", "sh-foot"); foot.append(del, ok);
-
-  const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
-  if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
-  box.replaceChildren(top, ...gNote, when, timeSec, durSec, labSec, sec("Subtaken", subs, addForm), sec("Notities", notes),
-    sec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
-    sec("Gekoppeld aan", lnk), foot);
-  if (focusId) $(focusId)?.focus();
-  sheetSave(); // knop of keuze veranderd: meteen uitvoeren (doet niets als er niets veranderde)
+  return foot;
 }
 
 let editCh = null; // concept van de challenge die je nu aanpast: { id, name, goal, count }
