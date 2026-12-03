@@ -25,6 +25,7 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Ordo</title>
 <meta name="theme-color" content="#101418">
+<script>/* Thema vóór de eerste tekening: data-theme is altijd "light" of "dark" (ook bij "automatisch"). */try{var t=localStorage.getItem('lists-theme')||'dark';document.documentElement.setAttribute('data-theme',t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 <style>
@@ -43,15 +44,6 @@
   --r:14px; --r-sm:10px; --side:rgba(16,20,24,.8);
   color-scheme:dark;
 }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
-  --bg:#FBF6EE; --bg-glow:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(220,201,166,.55),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(44,62,80,.1),transparent 70%);
-  --card:rgba(255,255,255,.75); --card-line:rgba(176,141,87,.25); --field:rgba(255,255,255,.75);
-  --surface:#FFFDF9; --surface-2:#F3ECE0; --input:#FFFFFF;
-  --line:#E4D9C6; --line-2:rgba(44,62,80,.08);
-  --fg:#101418; --muted:#6E6253; --champ:#7A5C2E;
-  --accent:#7E6036; --accent-fg:#FBF6EE; --accent-soft:#F1E7D4;
-  --pos:#4E7F5A; --neg:#A9503E; --warn:#8A6118;
-  --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light } }
 :root[data-theme="light"] {
   --bg:#FBF6EE; --bg-glow:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(220,201,166,.55),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(44,62,80,.1),transparent 70%);
   --card:rgba(255,255,255,.75); --card-line:rgba(176,141,87,.25); --field:rgba(255,255,255,.75);
@@ -969,8 +961,6 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
  Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
 :root { --glass: linear-gradient(180deg, rgba(44,62,80,.58), rgba(16,20,24,.62)); --glass-line: rgba(220,201,166,.16); --glass-hi: rgba(255,255,255,.09);
   --glass-shadow: 0 18px 40px -12px rgba(0,0,0,.65), 0 4px 14px rgba(0,0,0,.25); --glass-glow: rgba(176,141,87,.24); --glass-gold: #D4B47F; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --glass: linear-gradient(180deg, rgba(255,255,255,.7), rgba(251,246,238,.58)); --glass-line: rgba(176,141,87,.3);
-  --glass-hi: rgba(255,255,255,.95); --glass-shadow: 0 18px 40px -14px rgba(44,62,80,.32), 0 4px 12px rgba(44,62,80,.08); --glass-glow: rgba(176,141,87,.2); --glass-gold: #7E6036; } }
 :root[data-theme="light"] { --glass: linear-gradient(180deg, rgba(255,255,255,.7), rgba(251,246,238,.58)); --glass-line: rgba(176,141,87,.3);
   --glass-hi: rgba(255,255,255,.95); --glass-shadow: 0 18px 40px -14px rgba(44,62,80,.32), 0 4px 12px rgba(44,62,80,.08); --glass-glow: rgba(176,141,87,.2); --glass-gold: #7E6036; }
 html { background: var(--bg); }
@@ -1970,10 +1960,9 @@ wideList.addEventListener?.("change", () => { if (view === "std" && wideList.mat
 const THEMES = { auto: "automatisch", light: "licht", dark: "donker" }, NEXT = { auto: "light", light: "dark", dark: "auto" };
 let theme = THEMES[pref.get("lists-theme")] ? pref.get("lists-theme") : "dark";
 function applyTheme() {
-  if (theme === "auto") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", theme);
-  $("themeLbl").textContent = "Thema: " + THEMES[theme];
   const light = theme === "light" || (theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); // licht thema staat één keer in de CSS
+  $("themeLbl").textContent = "Thema: " + THEMES[theme];
   document.querySelector('meta[name="theme-color"]').content = light ? "#FBF6EE" : "#101418";
   // Themaknop rechtsboven (28/11): zon in donker, maan in licht
   const t = light ? "Donker thema" : "Licht thema";
