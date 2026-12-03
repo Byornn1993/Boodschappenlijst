@@ -2269,9 +2269,17 @@ function shopPill(it, trash) {
   hoverPop(b, it, trash);
   return b;
 }
-document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill, .qchip")) closeShopPop(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeShopPop(); });
-document.addEventListener("scroll", closeShopPop, true);
+// ── Menuutjes en panelen sluiten (stap 6, 3/12): één plek voor "ernaast tikken", Escape, scrollen en draaien.
+// dismissable({ close, open?, outside?: selector waarbinnen tikken níet sluit, esc?: true of eigen functie, scroll?, resize? })
+// Volgorde = volgorde van aanmelden (zoals vroeger de losse luisteraars).
+const dismissers = [];
+const dismissable = o => dismissers.push(o);
+const isOpen = d => !d.open || d.open();
+document.addEventListener("click", e => { for (const d of dismissers) if (d.outside && isOpen(d) && !e.target.closest?.(d.outside)) d.close(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") for (const d of dismissers) if (d.esc && isOpen(d)) (d.esc === true ? d.close : d.esc)(); });
+document.addEventListener("scroll", () => { for (const d of dismissers) if (d.scroll) d.close(); }, true);
+addEventListener("resize", () => { for (const d of dismissers) if (d.resize) d.close(); });
+dismissable({ close: closeShopPop, outside: "#shopPop, .shop-pill, .qchip", esc: true, scroll: true });
 // ── Vast op de gsm: bovenaan één winkel kiezen; per item "+ Lijst" en ⋯ (glazen paneel: winkel, naam, verwijderen);
 // daaronder "Eerder gekocht" voor die winkel. Geen kopjes, geen lang indrukken.
 let stdShop = pref.get("lists-stdshop") || SHOPS[0];
@@ -2346,7 +2354,7 @@ function openVSheet(it) {
   back.onclick = e => { if (e.target === back) closeVSheet(); };
   requestAnimationFrame(() => back.classList.add("open"));
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeVSheet(); });
+dismissable({ close: closeVSheet, esc: true });
 // ── Snel toevoegen: laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
 // Vast = vaste items die nog niet op je lijst staan. Eerder gekocht = andere items die al eens op je lijst stonden, laatst gebruikt eerst.
 // Bij een winkelfilter alleen wat bij die winkel of Overal hoort. Eén tik = op je lijst (met de winkel die het item al heeft).
@@ -3448,13 +3456,13 @@ function openMenu() {
   m.querySelector("button")?.focus();
 }
 $("btnMenu").onclick = e => { e.stopPropagation(); $("appMenu").hidden ? openMenu() : closeMenu(); };
-document.addEventListener("click", e => { if (!$("appMenu").hidden && !e.target.closest("#appMenu")) closeMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("appMenu").hidden) closeMenu(); else if (!$("analytics").hidden) closeAnalytics(); } });
+dismissable({ close: closeMenu, open: () => !$("appMenu").hidden, outside: "#appMenu" });
+dismissable({ esc: () => { if (!$("appMenu").hidden) closeMenu(); else if (!$("analytics").hidden) closeAnalytics(); } }); // Escape: eerst het menu, anders Analytics
 $("mnAnalytics").onclick = () => { closeMenu(); openAnalytics(); };
 $("mnGcal").onclick = () => openGcal();
 $("gcalClose").onclick = closeGcal;
 $("gcalDlg").onclick = e => { if (e.target === $("gcalDlg")) closeGcal(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("gcalDlg").hidden) closeGcal(); });
+dismissable({ close: closeGcal, open: () => !$("gcalDlg").hidden, esc: true });
 $("mnShare").onclick = () => { closeMenu(); $("btnShare").click(); };
 $("mnLogout").onclick = () => { closeMenu(); $("btnLogout").click(); };
 
@@ -3828,7 +3836,7 @@ function openGSheet(ev) {
   drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
 }
 $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(true); };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) closeSheet(true); });
+dismissable({ close: () => closeSheet(true), open: () => !!sheet, esc: true });
 
 // breedte van de tekst in een subtaakveld (voor de streep, die net zo lang is als de tekst)
 let subCtx = null;
@@ -4434,10 +4442,7 @@ document.addEventListener("pointerdown", e => {
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 });
-document.addEventListener("click", e => { if (!e.target.closest("#ctxMenu")) closeCtx(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
-document.addEventListener("scroll", closeCtx, true);
-addEventListener("resize", closeCtx);
+dismissable({ close: closeCtx, outside: "#ctxMenu", esc: true, scroll: true, resize: true });
 
 // Van de boodschappenlijst halen: het item blijft bewaard, als vast item of als suggestie voor de volgende keer.
 const offList = () => ({ onList: false, done: false });
