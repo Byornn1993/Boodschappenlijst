@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- lists-v45: iOS-opstartbeeld met het lege logovlak; het geanimeerde opstartscherm tekent daarna het vinkje. lists-v65: landschap in de nachtversie (standaardthema donker). -->
+<!-- iOS-opstartbeeld met het lege logovlak; het geanimeerde opstartscherm tekent daarna het vinkje. landschap in de nachtversie (standaardthema donker). -->
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png">
@@ -194,7 +194,7 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; user-select:
 .list li.aisle { min-height: 0; padding: 10px 16px 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600;
   color: var(--accent); background: color-mix(in srgb, var(--champ) 5%, transparent); }
 
-/* Winkels (lists-v54): balk met filters, kopje per winkel, pil op elk item */
+/* Winkels: balk met filters, kopje per winkel, pil op elk item */
 .shopbar { display: flex; flex-wrap: wrap; gap: 8px; }
 .shopbar .toggle { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 7px; }
 .shopbar .toggle .n { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 500; }
@@ -383,7 +383,7 @@ li.card.pl-lifted { opacity: .3; }
 
 @media (max-width: 720px) {
   .pl-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
-  /* lists-v64: veegbare dagbalk, 7 dagen in beeld, rastert per dag */
+  /* veegbare dagbalk, 7 dagen in beeld, rastert per dag */
   .pl-week .wk-scroll { display: flex; gap: 4px; padding-top: 10px; margin-top: -10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; position: relative; }
   .pl-week .wk-scroll::-webkit-scrollbar { display: none; }
@@ -589,7 +589,7 @@ li.card.pl-lifted { opacity: .3; }
   .sheet { width: 440px; max-height: none; height: 100%; border-radius: 0; border: 0; border-left: 1px solid var(--line); padding: 20px 22px; }
 }
 body.sheet-open { overflow: hidden; }
-/* lists-v32: blad schuift rustig omhoog (gsm) of van rechts in (laptop), en weer weg bij sluiten */
+/* blad schuift rustig omhoog (gsm) of van rechts in (laptop), en weer weg bij sluiten */
 #sheet:not([hidden]) { animation: shFade .32s ease-out both; }
 #sheet:not([hidden]) .sheet { animation: shUp .46s cubic-bezier(.32,.72,0,1) both; }
 #sheet.closing { animation: shFadeOut .28s ease-in both; pointer-events: none; }
@@ -818,9 +818,9 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
   background: transparent; color: var(--fg); cursor: pointer; }
 .menubtn:hover, .menubtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .themebtn { border-radius: 12px; background: var(--card); border-color: var(--card-line); }
-/* lists-v49: themaknop leeft (Bjorns keuze 30/11): zon B = stralen om beurten korter/langer, maan C = wiegen + twinkelende sterretjes (v50: 5 sterretjes, langere stralen) */
+/* themaknop leeft (Bjorns keuze 30/11): zon B = stralen om beurten korter/langer, maan C = wiegen + twinkelende sterretjes (v50: 5 sterretjes, langere stralen) */
 #thIcon { overflow: visible; }
-/* lists-v52: geen scale()-animaties (iOS tekende de kop dan wazig); stralen krimpen via stroke-dasharray, sterretjes groeien via stroke-width */
+/* geen scale()-animaties (iOS tekende de kop dan wazig); stralen krimpen via stroke-dasharray, sterretjes groeien via stroke-width */
 #thIcon .ry { stroke-dasharray: 1 1; animation: thRay 2.4s ease-in-out infinite; }
 #thIcon .ry.r2 { animation-delay: .6s; } #thIcon .ry.r3 { animation-delay: 1.2s; } #thIcon .ry.r4 { animation-delay: 1.8s; }
 @keyframes thRay { 0%, 100% { stroke-dasharray: 1 1; opacity: 1; } 50% { stroke-dasharray: .45 1; opacity: .45; } }
@@ -832,9 +832,9 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 @media (prefers-reduced-motion: reduce) { #thIcon .ry, #thIcon .mn, #thIcon .st { animation: none; } #thIcon .st { opacity: 1; } }
 /* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
 @media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { padding-right: 48px; } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
-/* lists-v53 (30/11, Bjorns keuze B): iOS 26 legt onder de statusbalk een vervaging over web-apps met "black-translucent" (Aurum gebruikt
-   "default" en heeft er geen last van). Op de gsm schuift de kop daarom ±30 px onder die strook; alleen als er een veilige zone bovenaan is
-   (geïnstalleerde app), in de browser blijft het zoals het was. ⋮ staat nu naast het zonnetje, zodat de lijst bijna geen ruimte verliest. */
+/* iOS 26 legt onder de statusbalk een vervaging over web-apps met "black-translucent" (Aurum gebruikt
+ "default" en heeft er geen last van). Op de gsm schuift de kop daarom ±30 px onder die strook; alleen als er een veilige zone bovenaan is
+ (geïnstalleerde app), in de browser blijft het zoals het was. ⋮ staat nu naast het zonnetje, zodat de lijst bijna geen ruimte verliest. */
 @media (max-width: 720px) {
   .wrap, body.plan .wrap { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + min(30px, env(safe-area-inset-top, 0px)))); }
   body:not(.plan) header .ttl { padding-right: 96px; }
@@ -952,7 +952,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   #viewList > div, #viewStd > div, #viewBuy > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start;
     grid-template-columns: minmax(0, 760px) minmax(0, 760px); max-width: none; }
   #viewList > div > *, #viewStd > div > *, #viewBuy > div > * { grid-column: 1; min-width: 0; }
-  #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; } /* kolommen: zie lists-v56 */
+  #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; } /* kolommen: zie Snel toevoegen */
   /* Boodschappen: links wat op je lijst staat, rechts het mandje */
   /* Vast: links de lijst, rechts het invoerveld */
   #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
@@ -964,9 +964,9 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   /* Challenges: Persoonlijk en Sales naast elkaar over de volle breedte */
   .panes { gap: 24px; }
 }
-/* ══ lists-v29 (29/11): glazen menubalk zoals Aurum v66/v67 (glassmorphism, Bjorns keuze) ══════════════════════
-   Positie blijft: gsm rechtop onderaan, liggend een strook links, laptop een zijbalk met tekst (Planner: icoonstrook).
-   Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
+/* ══ glazen menubalk zoals Aurum v66/v67 (glassmorphism, Bjorns keuze) ══════════════════════
+ Positie blijft: gsm rechtop onderaan, liggend een strook links, laptop een zijbalk met tekst (Planner: icoonstrook).
+ Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
 :root { --glass: linear-gradient(180deg, rgba(44,62,80,.58), rgba(16,20,24,.62)); --glass-line: rgba(220,201,166,.16); --glass-hi: rgba(255,255,255,.09);
   --glass-shadow: 0 18px 40px -12px rgba(0,0,0,.65), 0 4px 14px rgba(0,0,0,.25); --glass-glow: rgba(176,141,87,.24); --glass-gold: #D4B47F; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --glass: linear-gradient(180deg, rgba(255,255,255,.7), rgba(251,246,238,.58)); --glass-line: rgba(176,141,87,.3);
@@ -1024,7 +1024,7 @@ body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   body.plan .wrap { margin-left: calc(68px + 28px); }
   body .toast { left: calc(50% + (var(--nav-w) + 16px) / 2); }
 }
-/* ══ lists-v30 (29/11): schuivende pagina's (zie slideView), zoals Aurum v68 ══ */
+/* ══ schuivende pagina's (zie slideView), zoals Aurum v68 ══ */
 .wrap { view-transition-name: page; }
 .tabs { view-transition-name: nav; }
 .side-brand { view-transition-name: brand; }
@@ -1043,7 +1043,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 @keyframes pgInL { from { transform: translateX(-100%); } }
 @keyframes pgOutL { to { transform: translateX(-100%); } }
 @keyframes pgOutR { to { transform: translateX(100%); } }
-/* lists-v31: Verplaats naar… (rechtermuisklik op de laptop, lang indrukken op de gsm) */
+/* Verplaats naar… (rechtermuisklik op de laptop, lang indrukken op de gsm) */
 .card, .tl-block { -webkit-touch-callout: none; }
 @media (pointer: coarse) { .card, .tl-block { -webkit-user-select: none; user-select: none; } }
 .ctxmenu { min-width: 240px; max-width: calc(100vw - 16px); background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
@@ -1055,9 +1055,9 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .card.ctx-on, .tl-block.ctx-on, .g-chip.ctx-on, .g-row.ctx-on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @keyframes ctxIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ctxmenu { animation: none; } }
-/* ══ lists-v41 (30/11, Bjorns vraag): gsm rechtop, inhoud tot onderaan het scherm ══
-   De pagina hield twee keer ruimte vrij voor de zwevende menubalk (onderaan .wrap én in het middenstuk): bijna 2 cm leeg.
-   Nu loopt alles door tot de onderrand en schuift het onder de glazen balk door; alleen het scrollende deel houdt onderaan ruimte vrij. */
+/* ══ gsm rechtop, inhoud tot onderaan het scherm ══
+ De pagina hield twee keer ruimte vrij voor de zwevende menubalk (onderaan .wrap én in het middenstuk): bijna 2 cm leeg.
+ Nu loopt alles door tot de onderrand en schuift het onder de glazen balk door; alleen het scrollende deel houdt onderaan ruimte vrij. */
 @media (max-width: 720px) and (min-height: 541px) {
   .wrap { padding-bottom: 0; }
   body.plan .scroller { padding-bottom: 0; }
@@ -1066,7 +1066,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   body.plan .pl-board > .tl { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
   body.plan .pl-board .tl-scroll { padding-bottom: var(--tabs-h); }
 }
-/* ══ lists-v34 (30/11): Google Agenda als eigen laag ══ */
+/* ══ Google Agenda als eigen laag ══ */
 .tl-block.g-block { background: color-mix(in srgb, var(--gc) 20%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
   border-left: 3px solid var(--gc); box-shadow: none; z-index: 1;
   background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--gc) 9%, transparent) 7px 8px); }
@@ -1150,9 +1150,9 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .g-help ol { padding-left: 20px; margin: 8px 0; }
 .g-help p { margin: 0; }
-/* ══ lists-v33 (30/11, Bjorns keuze A): premium glas voor alle panelen en menu's ══
-   Taakblad (gsm: blad van onderen met greepje; laptop en gsm liggend: zwevend paneel rechts), ⋮-menu, Verplaats naar…,
-   Analytics, Delen en de melding onderaan: doorschijnend glas, dunne gouden rand, lichtrand, gouden accenten. */
+/* ══ premium glas voor alle panelen en menu's ══
+ Taakblad (gsm: blad van onderen met greepje; laptop en gsm liggend: zwevend paneel rechts), ⋮-menu, Verplaats naar…,
+ Analytics, Delen en de melding onderaan: doorschijnend glas, dunne gouden rand, lichtrand, gouden accenten. */
 :root { --gl-line: color-mix(in srgb, var(--glass-gold, #D4B47F) 34%, transparent); --gl-soft: color-mix(in srgb, var(--fg) 8%, transparent);
   --gl-tile: color-mix(in srgb, var(--fg) 4%, transparent); --gl-field: color-mix(in srgb, var(--bg) 45%, transparent);
   --gl-gold: linear-gradient(180deg, #C9A46A, #A88550); --gl-gold-shadow: 0 4px 16px rgba(176,141,87,.38), inset 0 1px 0 rgba(255,255,255,.35); }
@@ -1215,7 +1215,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   .sh-foot { bottom: calc(-1 * max(10px, env(safe-area-inset-bottom, 0px))); padding: 8px 10px max(10px, env(safe-area-inset-bottom, 0px)); border-radius: 0 0 22px 22px; }
 }
 
-/* ══ lists-v35 (30/11, Bjorns vraag): taakblad in glas, maar met de compacte indeling van vroeger (alles in één oogopslag) ══ */
+/* ══ taakblad in glas, maar met de compacte indeling van vroeger (alles in één oogopslag) ══ */
 .sheet { gap: 14px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .sh-top { position: static; padding: 0; margin: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-radius: 0; }
 .sh-top::before, .sh-top::after { content: none; }
@@ -1254,9 +1254,9 @@ body.plan #shareBox:not([hidden]) { background: var(--glass); -webkit-backdrop-f
   border: 1px solid var(--gl-line); border-radius: 18px; box-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 40px rgba(0,0,0,.4); }
 .toast button { border-color: var(--gl-line); border-radius: 999px; }
 
-/* ══ lists-v42 (30/11, stap 1 premium): typografie-systeem ══
-   Inter met optische maat (titels strakker, kleine tekst ruimer). Vaste schaal: titel 30/700, kop 20/650, sectie 11/700 goud in hoofdletters,
-   tekst 15, klein 12.5. Alle tijden, aantallen en bedragen met vaste cijferbreedte (verspringen niet). */
+/* ══ typografie-systeem ══
+ Inter met optische maat (titels strakker, kleine tekst ruimer). Vaste schaal: titel 30/700, kop 20/650, sectie 11/700 goud in hoofdletters,
+ tekst 15, klein 12.5. Alle tijden, aantallen en bedragen met vaste cijferbreedte (verspringen niet). */
 html { font-optical-sizing: auto; }
 h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.05; }
 .pl-head h2 { font-weight: 650; letter-spacing: -.018em; }
@@ -1269,7 +1269,7 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .btn, .toggle { letter-spacing: -.005em; }
 @media (max-width: 720px) { h1 { font-size: 28px; } body.plan header h1 { font-size: 24px; } }
 
-/* ══ lists-v43 (premium stap 2): bevestiging bij afvinken ══ */
+/* ══ bevestiging bij afvinken ══ */
 .list li .name .nm, .card-body .name .nm { background: linear-gradient(var(--champ), var(--champ)) no-repeat 0 62% / 0% 1.5px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .55s cubic-bezier(.65,0,.35,1) .1s, color .3s .3s; }
 .list li.done .name { text-decoration: none; }
@@ -1277,7 +1277,7 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .list li.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
 .list li.just-done { transition: opacity .3s ease .3s; opacity: .72; }
 .list li.just-done.leaving { opacity: 0; transform: translateY(4px); transition: opacity .22s ease, transform .22s ease; }
-/* omgekeerd (lists-v47): streep terug van rechts naar links, tekst weer helder, vakje veert */
+/* omgekeerd: streep terug van rechts naar links, tekst weer helder, vakje veert */
 .list li.done.just-undone .name .nm { background-size: 0% 1.5px; color: var(--fg); transition: background-size .5s cubic-bezier(.65,0,.35,1), color .3s .15s; }
 .list li.done.just-undone { opacity: 1; transition: opacity .3s; }
 .list li.just-undone > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1); }
@@ -1288,10 +1288,10 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
   background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
   border: 1px solid var(--gl-line); box-shadow: 0 0 40px rgba(176,141,87,.25), 0 18px 50px rgba(0,0,0,.45); animation: allDone 2.2s cubic-bezier(.32,.72,0,1) both; }
 @keyframes allDone { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 18%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%); } }
-/* lists-v78 (Bjorn: animatie ook op de iPhone): bij "Verminder beweging" blijven doorstrepen, vinkje en vervagen; alleen verschuiven en de zwevende melding niet */
+/* bij "Verminder beweging" blijven doorstrepen, vinkje en vervagen; alleen verschuiven en de zwevende melding niet */
 @media (prefers-reduced-motion: reduce) { .list li.just-done.leaving { transform: none; } .all-done { animation: none; } }
 
-/* ══ lists-v70: afvinken in de takenkolom → het agendablok van dezelfde taak animeert mee (zelfde streep en timing als lists-v43/v47) ══ */
+/* ══ afvinken in de takenkolom → het agendablok van dezelfde taak animeert mee (zelfde streep en timing als in de lijsten) ══ */
 .tl-block b .nm { background: linear-gradient(var(--champ), var(--champ)) no-repeat 0 62% / 0% 1.5px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .55s cubic-bezier(.65,0,.35,1) .1s, color .3s .3s; }
 .tl-block.done b { text-decoration: none; }
@@ -1299,10 +1299,10 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .tl-block.just-done { opacity: .5; transition: opacity .3s ease .3s; }
 .tl-block.done.just-undone b .nm { background-size: 0% 1.5px; transition: background-size .5s cubic-bezier(.65,0,.35,1); }
 .tl-block.done.just-undone { opacity: 1; transition: opacity .3s; }
-/* lists-v78: ook bij "Verminder beweging" */
+/* ook bij "Verminder beweging" */
 
-/* ══ lists-v71 (2/12, Bjorns vraag): subtaakteller (0/3) ook op het agendablok ══
-   Hoog blok: naast de tijd. Kort blok: rechts in de hoek. Alles af = goud. */
+/* ══ subtaakteller (0/3) ook op het agendablok ══
+ Hoog blok: naast de tijd. Kort blok: rechts in de hoek. Alles af = goud. */
 .tl-meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
 .tl-sub { display: inline-flex; align-items: center; gap: 3px; flex: none; font: 600 10.5px/1.5 var(--font-body); font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--fg) 78%, transparent); background: color-mix(in srgb, var(--fg) 9%, transparent); border-radius: 999px; padding: 0 6px; }
@@ -1316,8 +1316,8 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.032em; line-height: 1.
 .tl-block.has-sub { container-type: inline-size; }
 @container (max-width: 130px) { .tl-sub svg.i { display: none; } .tl-sub { padding: 0 4px; } .tl-block.short.has-sub > b { margin-right: -16px; } }
 
-/* ══ lists-v80 (Bjorns vraag: verder vooruit plannen, "zoals Google Agenda"): maandkiezer ══
-   Gsm: de titel in de Planner wordt "december ▾"; laptop: het datumbereik "30 nov – 6 dec ▾". Tik = glazen maandpaneel. */
+/* ══ maandkiezer ══
+ Gsm: de titel in de Planner wordt "december ▾"; laptop: het datumbereik "30 nov – 6 dec ▾". Tik = glazen maandpaneel. */
 button.pl-range { border: 0; background: transparent; cursor: pointer; padding: 6px 8px; border-radius: 10px; align-items: center; gap: 6px; }
 @media (min-width: 721px) { button.pl-range { display: inline-flex; } }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) { button.pl-range { display: none; } }
@@ -1328,14 +1328,14 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mp-title:focus-visible { outline: 2px solid var(--accent); }
 .mp-title .mp-caret { border-left-width: 6px; border-right-width: 6px; border-top-width: 7px; }
 .mp-title small { font-weight: 500; color: var(--muted); }
-/* lists-v82 (Bjorn): terug naar het glas van v80 (het doorzichtigere glas van v81 was niet naar zijn zin) */
+/* terug naar het glas van v80 (het doorzichtigere glas van v81 was niet naar zijn zin) */
 .mpanel { position: fixed; z-index: 40; box-sizing: border-box; padding: 12px 12px 14px; border-radius: 24px;
   background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
   border: 1px solid var(--gl-line); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 var(--glass-hi, rgba(255,255,255,.08));
   transform-origin: top center; animation: mpIn .7s cubic-bezier(.25,.8,.25,1) both; touch-action: pan-y; overflow: hidden; will-change: transform, opacity, clip-path; }
 .mp-grid { touch-action: pan-y; will-change: transform; }
-.mpanel.closing { animation: mpOut .5s cubic-bezier(.4,0,.2,1) both; pointer-events: none; } /* lists-v84 (Bjorn): trager in en uit */
-/* lists-v83 (Bjorn: "vloeiender open en toe"): het paneel vouwt van boven naar beneden open (zoals Google Agenda) en weer dicht */
+.mpanel.closing { animation: mpOut .5s cubic-bezier(.4,0,.2,1) both; pointer-events: none; } /* trager in en uit */
+/* het paneel vouwt van boven naar beneden open (zoals Google Agenda) en weer dicht */
 @keyframes mpIn { from { opacity: 0; transform: translateY(-14px); clip-path: inset(0 0 100% 0 round 24px); } 40% { opacity: 1; } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } }
 @keyframes mpOut { from { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0 round 24px); } }
 .mpanel.opening > * { animation: mpKids .6s cubic-bezier(.25,.8,.25,1) .1s both; }
@@ -1365,9 +1365,9 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mp-months .mp-year { flex: none; align-self: center; font: 700 .85rem var(--font-body); color: var(--fg); padding: 0 2px 0 6px; }
 .mp-foot { display: flex; justify-content: center; margin-top: 10px; }
 @media (pointer: coarse) { .mp-months .toggle { min-height: 44px; } .mp-day { min-height: 50px; } }
-/* lists-v83: ook bij "Verminder beweging" (staat op Bjorns iPhone aan) openen, sluiten en schuiven met animatie */
+/* ook bij "Verminder beweging" (staat op Bjorns iPhone aan) openen, sluiten en schuiven met animatie */
 
-/* ══ lists-v78: subtaken afvinken met dezelfde animatie als taken ══ */
+/* ══ subtaken afvinken met dezelfde animatie als taken ══ */
 .sh-sname { position: relative; flex: 1; min-width: 0; display: flex; }
 .sh-sname input.txt { flex: 1; min-width: 0; }
 .sh-sname::after { content: ""; position: absolute; left: 11px; top: calc(50% + 1px); height: 1.5px; width: min(var(--tw, 0px), calc(100% - 22px));
@@ -1379,7 +1379,7 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .sh-subs li.just-done > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1), ckRing .65s ease-out; }
 .sh-subs li.just-undone > .check { animation: ckPop .4s cubic-bezier(.32,.72,0,1); }
 
-/* ══ lists-v77 (2/12, Bjorns vragen op de gsm) ══ */
+/* ══ ══ */
 /* iPhone: geen dubbeltik-zoom; in de planner geen blauwe tekstselectie of vergrootglas bij lang indrukken en slepen */
 html { touch-action: manipulation; }
 @media (pointer: coarse) {
@@ -1405,7 +1405,7 @@ form.sh-addsub input.txt { flex: 1; min-width: 0; }
 form.sh-addsub button { flex: none; width: 44px; border-radius: 12px; border: 1px solid var(--card-line); background: transparent; color: var(--accent); font: 600 22px/1 var(--font-body); cursor: pointer; }
 form.sh-addsub:has(input:not(:placeholder-shown)) button { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
-/* ══ lists-v44 (premium stap 3): skeletons ══ */
+/* ══ skeletons ══ */
 #loading { display: flex; flex-direction: column; gap: 10px; flex: none; }
 #loading[hidden] { display: none; }
 #loading > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1427,7 +1427,7 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @media (min-width: 721px) { #loading { max-width: 760px; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } body.just-loaded main.scroller > section { animation: none; } }
 
-/* ══ lists-v45 (premium stap 4): opstartscherm ══ */
+/* ══ opstartscherm ══ */
 #splash { position: fixed; inset: 0; z-index: 100; background: #101418; pointer-events: none; transition: opacity .4s ease; will-change: opacity; }
 #splash.out { opacity: 0; }
 .sp-logo { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 24px; display: grid; place-items: center;
@@ -1444,7 +1444,7 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @keyframes spFade { to { opacity: 1; } }
 @keyframes spSlide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .sp-logo path { animation: none; stroke-dashoffset: 0; } .sp-word, .sp-tag, .sp-bar { animation: none; opacity: 1; } .sp-bar i { animation: none; } #splash { transition: none; } }
-/* Winkelmenuutje (lists-v55): klein, glas, onder of boven de pil */
+/* Winkelmenuutje: klein, glas, onder of boven de pil */
 .shoppop { position: fixed; z-index: 40; display: flex; gap: 4px; padding: 5px; border-radius: 16px;
   background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent);
@@ -1456,12 +1456,11 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @media (pointer: coarse) { .shoppop button { min-height: 44px; font-size: .9rem; } }
 .icon.shop-pill.pop-on span { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @media (prefers-reduced-motion: reduce) { .shoppop { animation: none; } }
-/* ══ lists-v56: Snel toevoegen (laptop rechts) en slimme Vast-lijst ══ */
+/* ══ Snel toevoegen (laptop rechts) en slimme Vast-lijst ══ */
 .lcol { display: contents; }
 .quick-wrap { display: none; }
 .quick, .quick-std { display: flex; flex-direction: column; gap: 14px; }
 .quick { padding: 14px; border-radius: var(--r); border: 1px solid var(--card-line); background: var(--card); }
-.qgroup { display: flex; flex-direction: column; gap: 8px; }
 .qtitle { font: 600 11.5px var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
 .qchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .qchip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 100%; padding: 0 13px 0 10px; border-radius: 999px;
@@ -1483,12 +1482,12 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
   #viewList > div > #listSide { grid-column: 2; }
   #viewList .quick-wrap { display: flex; flex-direction: column; gap: 16px; }
   #viewList #listSide > .actions { display: none; }
-  #tabStd { display: none; } /* lists-v72: Vast zit op de laptop in Boodschappen (toevoegbalk + Snel toevoegen) */
+  #tabStd { display: none; } /* Vast zit op de laptop in Boodschappen (toevoegbalk + Snel toevoegen) */
   #viewList .quick-wrap > .sugg { margin-top: -8px; }
   #viewStd > div > #stdRecent { grid-area: 2 / 2; }
   #viewStd:has(#suggStd:not([hidden])) #stdRecent { display: none; }
 }
-/* ══ lists-v57: lampje in de Brain dump (optie A: stralen pulseren om en om, gloeidraad gloeit mee) ══ */
+/* ══ lampje in de Brain dump (optie A: stralen pulseren om en om, gloeidraad gloeit mee) ══ */
 .pl-col.dump .pl-head .row { align-items: center; }
 .idea-bulb { display: inline-flex; width: 32px; height: 32px; margin: -6px -4px -6px auto; color: var(--glass-gold, var(--accent)); flex: none; }
 .idea-bulb svg { width: 100%; height: 100%; overflow: visible; }
@@ -1500,7 +1499,7 @@ body.just-loaded main.scroller > section { animation: skIn .4s cubic-bezier(.32,
 @keyframes ibPulse { 0%, 100% { transform: scale(.82); opacity: .35; } 50% { transform: scale(1.06); opacity: 1; } }
 @keyframes ibGlow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .idea-bulb .ib-rays line, .idea-bulb .ib-fil { animation: none; opacity: 1; transform: none; } }
-/* ══ lists-v58: Snel toevoegen in drie vakken (Lidl, Action, Overal), ook bovenaan Vast ══ */
+/* ══ Snel toevoegen in drie vakken (Lidl, Action, Overal), ook bovenaan Vast ══ */
 .qboxes { display: flex; flex-direction: column; gap: 8px; }
 .qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .qbox { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border-radius: 14px; border: 1px solid var(--card-line);
@@ -1525,13 +1524,13 @@ body.qdrag .qbox { border-style: dashed; }
 @media (pointer: coarse) { .qbox .qchip { min-height: 44px; } .qchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 #stdRecent .qgrid { grid-template-columns: 1fr; }
 @media (min-width: 560px) { #stdRecent .qgrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
-/* lists-v59: vuilbakje in het winkelmenuutje */
+/* vuilbakje in het winkelmenuutje */
 .shoppop { align-items: center; }
 .shoppop .sp-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: color-mix(in srgb, var(--glass-gold, var(--accent)) 30%, transparent); }
 .shoppop .sp-trash { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; color: var(--muted); }
 .shoppop .sp-trash:hover, .shoppop .sp-trash:focus-visible { color: var(--neg); background: color-mix(in srgb, var(--neg) 16%, transparent); }
 .shoppop .sp-trash svg.i { width: 17px; height: 17px; }
-/* lists-v73: potloodje in het menuutje + hernoemen in het chipje + invoegstreepje bij slepen */
+/* potloodje in het menuutje + hernoemen in het chipje + invoegstreepje bij slepen */
 .shoppop .sp-edit { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; color: var(--muted); }
 .shoppop .sp-edit:hover, .shoppop .sp-edit:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .shoppop .sp-edit svg.i { width: 16px; height: 16px; }
@@ -1539,7 +1538,7 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 .qchip.ins-before { box-shadow: -5px 0 0 -2px var(--accent); }
 .qchip.ins-after { box-shadow: 5px 0 0 -2px var(--accent); }
 .qchip.pop-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-/* ══ lists-v60: Vast op de gsm, eenvoudig per winkel ══ */
+/* ══ Vast op de gsm, eenvoudig per winkel ══ */
 .vphone { display: flex; flex-direction: column; gap: 10px; }
 .vseg { display: flex; gap: 3px; padding: 4px; border-radius: 999px; border: 1px solid var(--card-line); background: var(--card); }
 .vseg button { flex: 1; min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 .95rem var(--font-body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -1575,24 +1574,24 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 .vdel { min-height: 48px; margin-top: 4px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--neg) 45%, transparent);
   background: color-mix(in srgb, var(--neg) 10%, transparent); color: var(--neg); font: 600 .95rem var(--font-body); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .vsheet, .vsheet-back { transition: none; } }
-/* lists-v60/61: opstartscherm zonder haperen. Tekst in de systeemletter (Inter van Google komt later binnen en deed "Ordo" verspringen). */
+/* opstartscherm zonder haperen. Tekst in de systeemletter (Inter van Google komt later binnen en deed "Ordo" verspringen). */
 .sp-word, .sp-tag { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; will-change: transform, opacity; }
 /* Vinkje: weer getekend (Bjorn vond dat mooier dan de veer-versie); de tekenanimatie zelf is licht, het haperen kwam van letter + wegvagen. */
 .sp-bar i { will-change: transform; }
 /* 1/12: logo en tekst op een vaste hoogte (zie script na #splash) */
 #splash .sp-logo { top: var(--sp-cy, 50%); }
 #splash .sp-txt { top: calc(var(--sp-cy, 50%) + 64px); }
-/* lists-v67: gsm, Planner: dagvak veegbaar (zie daySwipe); zijwaarts doet de browser niets, omhoog/omlaag scrolt gewoon */
+/* gsm, Planner: dagvak veegbaar (zie daySwipe); zijwaarts doet de browser niets, omhoog/omlaag scrolt gewoon */
 @media (max-width: 720px) { body.plan .pl-board { touch-action: pan-y pinch-zoom; } body.plan .pl-board.swiping { will-change: transform, opacity; } body.plan .wrap { overflow-x: clip; } }
-/* ══ lists-v65 (1/12, Bjorns keuze na voorbeeld): opstartscherm met landschap (Ellie-stijl), vaste afbeelding ══
-   Nacht = donker thema (standaard), dag = licht thema; het script na #splash kiest vóór het eerste beeld (zelfde regel als applyTheme).
-   Logo + tekst ongewijzigd in het midden; tekst crème met zachte schaduw zodat hij leesbaar is op de lucht. */
+/* ══ opstartscherm met landschap (Ellie-stijl), vaste afbeelding ══
+ Nacht = donker thema (standaard), dag = licht thema; het script na #splash kiest vóór het eerste beeld (zelfde regel als applyTheme).
+ Logo + tekst ongewijzigd in het midden; tekst crème met zachte schaduw zodat hij leesbaar is op de lucht. */
 #splash { background: #101418 url("splash/bg-nacht.jpg") center / cover no-repeat; }
 #splash.day { background-color: #5893C3; background-image: url("splash/bg-dag.jpg"); }
-/* lists-v68 (Bjorns keuze na voorbeeld): liggend scherm (laptop, liggende gsm) = eigen breed landschap met drie wolken, 2880×1800 */
+/* liggend scherm (laptop, liggende gsm) = eigen breed landschap met drie wolken, 2880×1800 */
 @media (orientation: landscape) { #splash { background-image: url("splash/bg-laptop-nacht.jpg"); } #splash.day { background-image: url("splash/bg-laptop-dag.jpg"); } }
-/* lists-v74 (2/12, Bjorns vraag): opstartscherm volgt het seizoen (script na #splash zet .s-lente / .s-herfst / .s-winter; zomer = de beelden hierboven).
-   Lente vanaf 20/3, zomer vanaf 21/6, herfst vanaf 23/9, winter vanaf 21/12. Testen: ?seizoen=lente|zomer|herfst|winter. */
+/* opstartscherm volgt het seizoen (script na #splash zet .s-lente / .s-herfst / .s-winter; zomer = de beelden hierboven).
+ Lente vanaf 20/3, zomer vanaf 21/6, herfst vanaf 23/9, winter vanaf 21/12. Testen: ?seizoen=lente|zomer|herfst|winter. */
 #splash.s-lente { background-image: url("splash/lente/bg-nacht.jpg"); } #splash.s-lente.day { background-color: #5A93C6; background-image: url("splash/lente/bg-dag.jpg"); }
 @media (orientation: landscape) { #splash.s-lente { background-image: url("splash/lente/bg-laptop-nacht.jpg"); } #splash.s-lente.day { background-image: url("splash/lente/bg-laptop-dag.jpg"); } }
 #splash.s-herfst { background-image: url("splash/herfst/bg-nacht.jpg"); } #splash.s-herfst.day { background-color: #4C7AA3; background-image: url("splash/herfst/bg-dag.jpg"); }
@@ -1604,9 +1603,9 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 #splash.day .sp-tag { color: #FBF6EE; }
 #splash .sp-bar { background: rgba(251,246,238,.25); }
 #splash .sp-logo { box-shadow: 0 0 0 1px rgba(220,201,166,.25), 0 20px 50px rgba(16,20,24,.45), 0 0 60px rgba(176,141,87,.25); }
-/* ══ lists-v55 (30/11, Bjorns vraag): Planner op de laptop, icoonstrook klapt open bij muis erover ══
-   Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
-   (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
+/* ══ Planner op de laptop, icoonstrook klapt open bij muis erover ══
+ Alleen in de Planner en alleen met een muis. De strook wordt een glazen paneel met de namen dat óver de kalender schuift
+ (de kalender verspringt niet); muis weg = terug de smalle icoonstrook. Iconen blijven op dezelfde plek staan. */
 @media (min-width: 900px) and (min-height: 501px) and (hover: hover) and (pointer: fine) {
   body.plan .tabs { overflow: hidden; z-index: 30; transition: width .26s cubic-bezier(.22,.8,.24,1) .08s, box-shadow .26s, background .26s; }
   body.plan .tabs button { justify-content: flex-start; padding: 0 0 0 16px; gap: 14px; white-space: nowrap; }
@@ -1634,11 +1633,11 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
 <body class="boot">
-<!-- lists-v45 (premium stap 4): opstartscherm. Het logovlak staat precies waar het iOS-opstartbeeld het toont; daarna tekent het vinkje zich. -->
+<!-- opstartscherm. Het logovlak staat precies waar het iOS-opstartbeeld het toont; daarna tekent het vinkje zich. -->
 <div id="splash" aria-hidden="true"><div class="sp-logo"><svg viewBox="0 0 52 52" fill="none"><defs><linearGradient id="spg" x1="10" y1="12" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#DCC9A6"/><stop offset="1" stop-color="#B08D57"/></linearGradient></defs><path d="M12 27l9 9 19-20" stroke="url(#spg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <script>/* Opstartscherm op het midden van het fysieke scherm (1/12): bij het openen is de app op de iPhone heel even minder hoog
    (zonder de zone onder de klok); met top: 50% sprong het logo daardoor ± 30 pt omlaag. screen.height verandert niet. */
-/* lists-v75 (2/12, Bjorn): geïnstalleerde app op de laptop (eigen venster, muis) opent gemaximaliseerd: zo groot als het scherm zonder taakbalk. */(function(){try{if(!navigator.standalone&&matchMedia('(display-mode: standalone)').matches&&matchMedia('(pointer: fine)').matches){var w=screen.availWidth,h=screen.availHeight;if(window.outerWidth<w-8||window.outerHeight<h-8){window.moveTo(screen.availLeft||0,screen.availTop||0);window.resizeTo(w,h)}}}catch(e){}})();(function(){try{var s=document.getElementById('splash');try{var q=(location.search.match(/[?&]seizoen=(lente|zomer|herfst|winter)/)||[])[1],d=new Date(),md=(d.getMonth()+1)*100+d.getDate(),z=q||(md>=1221||md<320?'winter':md<621?'lente':md<923?'zomer':'herfst');if(z!=='zomer')s.classList.add('s-'+z)}catch(e){}try{var t=localStorage.getItem('lists-theme')||'dark';if(t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))s.classList.add('day')}catch(e){}if(s&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&matchMedia('(pointer: coarse)').matches&&screen.height>screen.width)s.style.setProperty('--sp-cy',(screen.height/2)+'px')}catch(e){}})();</script>
+/* geïnstalleerde app op de laptop (eigen venster, muis) opent gemaximaliseerd: zo groot als het scherm zonder taakbalk. */(function(){try{if(!navigator.standalone&&matchMedia('(display-mode: standalone)').matches&&matchMedia('(pointer: fine)').matches){var w=screen.availWidth,h=screen.availHeight;if(window.outerWidth<w-8||window.outerHeight<h-8){window.moveTo(screen.availLeft||0,screen.availTop||0);window.resizeTo(w,h)}}}catch(e){}})();(function(){try{var s=document.getElementById('splash');try{var q=(location.search.match(/[?&]seizoen=(lente|zomer|herfst|winter)/)||[])[1],d=new Date(),md=(d.getMonth()+1)*100+d.getDate(),z=q||(md>=1221||md<320?'winter':md<621?'lente':md<923?'zomer':'herfst');if(z!=='zomer')s.classList.add('s-'+z)}catch(e){}try{var t=localStorage.getItem('lists-theme')||'dark';if(t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))s.classList.add('day')}catch(e){}if(s&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&matchMedia('(pointer: coarse)').matches&&screen.height>screen.width)s.style.setProperty('--sp-cy',(screen.height/2)+'px')}catch(e){}})();</script>
 <div class="sp-txt"><div class="sp-word">Ordo</div><div class="sp-tag">Orde uit chaos.</div><div class="sp-bar"><i></i></div></div></div>
 
 <div class="wrap">
@@ -1670,7 +1669,7 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
     <div class="actions"><button class="btn" id="btnAccept" type="button">Accepteren</button><button class="btn ghost" id="btnDecline" type="button">Weigeren</button></div>
   </div>
 
-  <!-- lists-v44: skeletons tijdens het laden (vorm van je lijst met een zachte glans) in plaats van "Laden…" -->
+  <!-- skeletons tijdens het laden (vorm van je lijst met een zachte glans) in plaats van "Laden…" -->
   <div id="loading" role="status"><strong id="loadingText">Laden…</strong>
     <div class="sk-list" aria-hidden="true"><div class="sk sk-title"></div><div class="sk sk-sub"></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1 w2"></i><i class="sk sk-l2"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1"></i></div></div><div class="sk-card"><i class="sk sk-box"></i><div class="sk-lines"><i class="sk sk-l1 w3"></i><i class="sk sk-l2"></i></div></div></div></div>
 
@@ -1849,12 +1848,12 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="msg"></span><button id="btnUndo" type="button" hidden>Ongedaan maken</button></div>
 
 <script>
-// lists-v45: opstartscherm minstens ± 1,2 s tonen (zodat de animatie af is), dan wegvagen zodra de lijsten er zijn of het inlogscherm klaarstaat.
-// lists-v60 (Bjorn: "opstartscherm hapert soms op de gsm"): pas wegvagen twee beeldjes nadat de app eronder getekend is,
+// opstartscherm minstens ± 1,2 s tonen (zodat de animatie af is), dan wegvagen zodra de lijsten er zijn of het inlogscherm klaarstaat.
+// pas wegvagen twee beeldjes nadat de app eronder getekend is,
 // zodat het wegvagen niet samenvalt met de eerste zware tekenbeurt; alleen doorzichtigheid (geen vergroting).
 function hideSplash() {
   const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3690; // lists-v62: trager; lists-v68 (Bjorn): 4 s; lists-v74 (Bjorn): 3,69 s, op gsm én laptop
+  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3690; // trager; 4 s; 3,69 s, op gsm én laptop
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     sp.classList.add("out"); setTimeout(() => sp.remove(), 450);
   })), Math.max(0, min - performance.now()));
@@ -1909,21 +1908,21 @@ function placeChrome() {
   document.body.classList.toggle("compact", compactLand.matches);
 }
 compactLand.addEventListener?.("change", () => { placeChrome(); if (view === "task") { $("plBoard").dataset.mode = ""; renderTasks(); } });
-const wideList = matchMedia("(min-width: 1240px) and (min-height: 501px)"); // lists-v72: hier geen Vast-pagina
+const wideList = matchMedia("(min-width: 1240px) and (min-height: 501px)"); // hier geen Vast-pagina
 function setView(v) {
   if (v === "std" && wideList.matches) v = "list";
   if (!VIEWS[v]) v = "task";
   view = v;
   for (const [k, [tab, sec]] of Object.entries(VIEWS)) { $(tab).setAttribute("aria-selected", k === v); $(sec).hidden = k !== v; }
   $("title").textContent = VIEWS[v][2];
-  if (window.mpReady) { closeMonthPanel(); if (v === "task") planTitle(); } // lists-v80 (pas na het laden van de maandkiezer)
+  if (window.mpReady) { closeMonthPanel(); if (v === "task") planTitle(); }
   document.body.classList.toggle("wide", v === "ch"); // laptop: breder, voor twee kolommen
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
   placeChrome();
   if (typeof setSub === "function") setSub();
 }
-// lists-v30 (29/11): pagina's schuiven opzij bij het wisselen van lijst, zoals Aurum v68. Richting volgt de menubalk:
+// pagina's schuiven opzij bij het wisselen van lijst, zoals Aurum v68. Richting volgt de menubalk:
 // naar een icoon rechts (of lager op de laptop) = nieuwe pagina van rechts. Alleen de inhoud schuift, de menubalk blijft staan.
 // View Transitions-API (Safari 18+, Chrome); zonder die API of met 'beperk beweging' wisselt de pagina zoals vroeger.
 const VIEW_ORDER = Object.keys(VIEWS);
@@ -1979,7 +1978,7 @@ function applyTheme() {
   // Themaknop rechtsboven (28/11): zon in donker, maan in licht
   const t = light ? "Donker thema" : "Licht thema";
   $("btnThemeTgl").setAttribute("aria-label", t); $("btnThemeTgl").title = t;
-  // lists-v49: geanimeerd (zon B: stralen per paar, maan C: wiegen + sterretjes); CSS onder .themebtn
+  // geanimeerd (zon B: stralen per paar, maan C: wiegen + sterretjes); CSS onder .themebtn
   $("thIcon").innerHTML = light
     ? '<path class="mn" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path class="st s1" d="M19 2.50l0.60 1.40 1.40 0.60-1.40 0.60-0.60 1.40-0.60-1.40-1.40-0.60 1.40-0.60Z"/><path class="st s2" d="M22 7.50l0.39 0.91 0.91 0.39-0.91 0.39-0.39 0.91-0.39-0.91-0.91-0.39 0.91-0.39Z"/><path class="st s3" d="M15.6 0.50l0.33 0.77 0.77 0.33-0.77 0.33-0.33 0.77-0.33-0.77-0.77-0.33 0.77-0.33Z"/><path class="st s4" d="M23.2 2.20l0.30 0.70 0.70 0.30-0.70 0.30-0.30 0.70-0.30-0.70-0.70-0.30 0.70-0.30Z"/><path class="st s5" d="M16.6 6.50l0.27 0.63 0.63 0.27-0.63 0.27-0.27 0.63-0.27-0.63-0.63-0.27 0.63-0.27Z"/>'
     : '<circle cx="12" cy="12" r="4"/><path class="ry" pathLength="1" d="M12 4V.5"/><path class="ry" pathLength="1" d="M12 20v3.5"/><path class="ry r2" pathLength="1" d="M6.34 6.34L3.87 3.87"/><path class="ry r2" pathLength="1" d="M17.66 17.66l2.47 2.47"/><path class="ry r3" pathLength="1" d="M4 12H.5"/><path class="ry r3" pathLength="1" d="M20 12h3.5"/><path class="ry r4" pathLength="1" d="M6.34 17.66l-2.47 2.47"/><path class="ry r4" pathLength="1" d="M17.66 6.34l2.47-2.47"/>';
@@ -2022,7 +2021,7 @@ function nameLabel(forId, text) {
   const t = document.createElement("span"); t.className = "nm"; t.textContent = text; l.append(t); return l; // .nm: streep-animatie
 }
 // ── Vegen met de vinger: naar rechts = afvinken (groen), naar links = weghalen (rood, met "Ongedaan maken").
-// lists-v79 (Bjorn: "actie uitgevoerd in de app = iPhone-toetsenbord sluiten"). Op de iPhone krijgt een knop geen focus,
+// . Op de iPhone krijgt een knop geen focus,
 // dus na tikken op +, een eitje, een vakje, vegen enz. bleef het tekstveld actief en het toetsenbord open.
 // Nu: na elke actie (klik op iets dat geen invoerveld is, formulier versturen, Enter) gaat de focus weg en sluit het toetsenbord.
 // Pas ná de eigen code van die actie (setTimeout 0), zodat ook een veld dat zichzelf opnieuw focust (bv. subtaak +) sluit.
@@ -2205,7 +2204,7 @@ const AISLE_CHECK = ["Huishouden", "Drogisterij", "Diepvries", "Dranken", "Ontbi
 const aisleOf = name => { const n = name.toLocaleLowerCase("nl"); const hit = AISLE_CHECK.find(i => AISLES[i][1].test(n)); return hit ?? AISLES.length - 1; };
 let byAisle = pref.get("lists-aisle") === "1";
 
-// ── Winkels (lists-v54, Bjorns vraag 30/11: niet alles is voor de Lidl). Kolom shop in lists_items (migratie 012).
+// ── Winkels (niet alles is voor de Lidl). Kolom shop in lists_items (migratie 012).
 // Leeg = "Overal" (in elke winkel te koop). Filter bovenaan: Alles / Lidl / Action; bij een winkel zie je die winkel + Overal.
 // Een tik op de pil van een item wisselt Overal → Lidl → Action → Overal. Nieuwe winkel: alleen aan SHOPS toevoegen.
 const SHOPS = ["Lidl", "Action"];
@@ -2214,7 +2213,7 @@ const shopOf = it => SHOPS.includes(it.shop) ? it.shop : null;
 const shopName = s => s || "Overal";
 let shopView = pref.get("lists-shop") || ""; if (!SHOPS.includes(shopView)) shopView = "";
 const inShopView = it => !shopView || shopOf(it) === shopView || shopOf(it) === null;
-// Klein glazen menuutje met de winkels (lists-v55, Bjorns vraag): muis erover op de laptop, tik op de gsm. Eén klik = winkel gekozen.
+// Klein glazen menuutje met de winkels: muis erover op de laptop, tik op de gsm. Eén klik = winkel gekozen.
 let shopPopTimer = null;
 function closeShopPop() { clearTimeout(shopPopTimer); $("shopPop")?.remove(); document.querySelector(".shop-pill.pop-on")?.classList.remove("pop-on"); }
 function setShop(it, next) {
@@ -2222,7 +2221,7 @@ function setShop(it, next) {
   col.doc(it.id).update({ shop: next });
   say(`${it.name}: ${shopName(next)}${shopView && next && next !== shopView ? " (staat nu bij " + next + ")" : ""}.`);
 }
-// trash = { label, fn }: vuilbakje achteraan in het menuutje (lists-v59). Chipje = item wissen, item op je lijst = van de lijst halen, Vast = verwijderen.
+// trash = { label, fn }: vuilbakje achteraan in het menuutje. Chipje = item wissen, item op je lijst = van de lijst halen, Vast = verwijderen.
 function openShopPop(it, pill, trash, edit) {
   if ($("shopPop")?.dataset.id === it.id) return;
   closeShopPop();
@@ -2232,7 +2231,7 @@ function openShopPop(it, pill, trash, edit) {
     b.setAttribute("aria-checked", shopOf(it) === s); b.onclick = e => { e.stopPropagation(); setShop(it, s); };
     pop.append(b);
   }
-  if (edit) { // lists-v73: hernoemen (vaste items in Snel toevoegen)
+  if (edit) { // hernoemen (vaste items in Snel toevoegen)
     pop.append(el("span", "sp-sep"));
     const p = el("button", "sp-edit"); p.type = "button"; p.title = "Naam aanpassen"; p.setAttribute("aria-label", "Naam aanpassen: " + it.name); p.setAttribute("role", "menuitem");
     p.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["✎"]}</svg>`;
@@ -2273,7 +2272,7 @@ function shopPill(it, trash) {
 document.addEventListener("click", e => { if (!e.target.closest?.("#shopPop, .shop-pill, .qchip")) closeShopPop(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeShopPop(); });
 document.addEventListener("scroll", closeShopPop, true);
-// ── Vast op de gsm (lists-v60): bovenaan één winkel kiezen; per item "+ Lijst" en ⋯ (glazen paneel: winkel, naam, verwijderen);
+// ── Vast op de gsm: bovenaan één winkel kiezen; per item "+ Lijst" en ⋯ (glazen paneel: winkel, naam, verwijderen);
 // daaronder "Eerder gekocht" voor die winkel. Geen kopjes, geen lang indrukken.
 let stdShop = pref.get("lists-stdshop") || SHOPS[0];
 if (![...SHOPS, "Overal"].includes(stdShop)) stdShop = SHOPS[0];
@@ -2348,7 +2347,7 @@ function openVSheet(it) {
   requestAnimationFrame(() => back.classList.add("open"));
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeVSheet(); });
-// ── Snel toevoegen (lists-v56, Bjorns keuze): laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
+// ── Snel toevoegen: laptop rechts naast de lijst; op de gsm "Eerder gekocht" bovenaan Vast.
 // Vast = vaste items die nog niet op je lijst staan. Eerder gekocht = andere items die al eens op je lijst stonden, laatst gebruikt eerst.
 // Bij een winkelfilter alleen wat bij die winkel of Overal hoort. Eén tik = op je lijst (met de winkel die het item al heeft).
 const recentItems = (n, all) => items.filter(i => !i.standard && !i.onList && (all || inShopView(i))).sort((a, b) => (updAt.get(b.id) || b.created || 0) - (updAt.get(a.id) || a.created || 0)).slice(0, n);
@@ -2362,7 +2361,7 @@ function quickChip(it, kind) {
   let longT = null, longDone = false;
   b.onclick = e => { if (longDone) { longDone = false; e.preventDefault(); return; } closeShopPop(); addToList(it.name); say(`${it.name} staat op je lijst${shopOf(it) ? " (" + shopOf(it) + ")" : ""}.`); };
   const trash = { label: kind === "recent" ? "Vergeten" : "Vast item verwijderen", fn: () => removeWithUndo(col, [it], null, kind === "recent" ? `${it.name} vergeten.` : `${it.name} verwijderd.`) };
-  const edit = kind === "vast" ? () => renameChip(b, it) : null; // lists-v73
+  const edit = kind === "vast" ? () => renameChip(b, it) : null;
   b.oncontextmenu = e => { e.preventDefault(); openShopPop(it, b, trash, edit); };
   b.addEventListener("touchstart", () => { longDone = false; clearTimeout(longT); longT = setTimeout(() => { longDone = true; navigator.vibrate?.(10); openShopPop(it, b, trash, edit); }, 480); }, { passive: true });
   hoverPop(b, it, trash, edit);
@@ -2371,7 +2370,7 @@ function quickChip(it, kind) {
     b.draggable = true;
     b.ondragstart = e => { closeShopPop(); chipDrag = it; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.name); b.classList.add("dragging"); document.body.classList.add("qdrag"); };
     b.ondragend = () => { chipDrag = null; b.classList.remove("dragging"); document.body.classList.remove("qdrag"); document.querySelectorAll(".qbox.over, .qchip.ins-before, .qchip.ins-after").forEach(x => x.classList.remove("over", "ins-before", "ins-after")); };
-    // lists-v73: een vast item op een ander vast item laten vallen = volgorde aanpassen (en winkel van dat vak)
+    // een vast item op een ander vast item laten vallen = volgorde aanpassen (en winkel van dat vak)
     if (kind === "vast") {
       const side = e => { const r = b.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? "before" : "after"; };
       b.ondragover = e => { if (!chipDrag?.standard || chipDrag === it) return; e.preventDefault(); e.dataTransfer.dropEffect = "move";
@@ -2385,7 +2384,7 @@ function quickChip(it, kind) {
   }
   return b;
 }
-// lists-v73: volgorde van vaste items (zelfde stdOrder als vroeger op de Vast-pagina) + winkel van het vak waar je het laat vallen
+// volgorde van vaste items (zelfde stdOrder als vroeger op de Vast-pagina) + winkel van het vak waar je het laat vallen
 function moveStd(moved, target, sd) {
   const all = items.filter(i => i.standard).sort((a, b) => ord(a, b, "stdOrder") || a.name.localeCompare(b.name, "nl"));
   const from = all.indexOf(moved), t = all.indexOf(target); if (from < 0 || t < 0) return;
@@ -2393,7 +2392,7 @@ function moveStd(moved, target, sd) {
   if (shopOf(target) !== shopOf(moved)) col.doc(moved.id).update({ shop: shopOf(target) });
   reorder(all, from, to, "stdOrder", col);
 }
-// lists-v73: naam aanpassen in het chipje zelf. Enter of klik ernaast = bewaren, Esc = annuleren.
+// naam aanpassen in het chipje zelf. Enter of klik ernaast = bewaren, Esc = annuleren.
 function renameChip(b, it) {
   if (!b.isConnected) return;
   const inp = el("input", "qchip qedit"); inp.value = it.name; inp.setAttribute("aria-label", "Nieuwe naam voor " + it.name);
@@ -2531,7 +2530,7 @@ function renderShopping(force) {
     const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
     if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
     li.append(btn("", "✕", "Van lijst halen", off));
-    swipe(li, { text: it.done ? "Terug op lijst" : "In mandje", tone: "pos", fn: () => cb.click() }, // lists-v78: met animatie
+    swipe(li, { text: it.done ? "Terug op lijst" : "In mandje", tone: "pos", fn: () => cb.click() }, // met animatie
       { text: "Van lijst", tone: "neg", fn: off });
     const [group, key] = it.done ? [doneGroup, "done"] : groupOf.get(it.id) || [openGroup, "open"];
     li.dataset.group = key;
@@ -2548,11 +2547,11 @@ function renderShopping(force) {
   $("lblListDoneText").textContent = `In mandje · ${doneGroup.length}`;
 
   const us = $("ulStd"); us.replaceChildren();
-  // Gsm (lists-v60, Bjorns keuze na voorbeeld): eenvoudige Vast-weergave per winkel, zie drawStdPhone. Laptop: zoals hieronder.
+  // Gsm: eenvoudige Vast-weergave per winkel, zie drawStdPhone. Laptop: zoals hieronder.
   const phoneVast = narrow.matches;
   $("stdPhone").hidden = !phoneVast;
   if (phoneVast) { us.hidden = true; $("stdRecent").hidden = true; $("emptyStd").hidden = true; drawStdPhone(std); return; }
-  // Slimme Vast-lijst (lists-v58, Bjorns vraag): per winkel (Lidl, Action, Overal); binnen elke winkel eerst wat nog niet
+  // Slimme Vast-lijst: per winkel (Lidl, Action, Overal); binnen elke winkel eerst wat nog niet
   // op je lijst staat, daarna wat er al op staat. Verslepen binnen dezelfde winkel. Winkel wisselen via de pil.
   const stdOff = std.filter(i => !i.onList), stdSeq = [];
   for (const sh of SHOP_ORDER) {
@@ -2624,7 +2623,7 @@ function nextDay(k, r) {
   const d = dparse(k), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1);
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dkey(d);
 }
-// ── Herhalingen vooruit tonen (lists-v38, Bjorns melding "herhalen doet niets"). Een herhalende taak bestaat in de database één keer;
+// ── Herhalingen vooruit tonen. Een herhalende taak bestaat in de database één keer;
 // de volgende keer wordt echt zodra je deze afvinkt (setDone). Tot dan tonen kalender, tijdlijn en dagkolommen de komende keren als voorbeeld.
 let rIdx = null;
 function repIndex() {
@@ -2633,7 +2632,7 @@ function repIndex() {
   for (const t of tasks) {
     if (!t.repeat || t.done || t.later) continue;
     let k = where(t);
-    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat); if (k > end) break; if (k < today()) continue; (m.get(k) || m.set(k, []).get(k)).push(t); } // lists-v69: geen voorbeelden op voorbije dagen
+    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat); if (k > end) break; if (k < today()) continue; (m.get(k) || m.set(k, []).get(k)).push(t); } // geen voorbeelden op voorbije dagen
   }
   return rIdx = m;
 }
@@ -2669,7 +2668,7 @@ function repList(k) {
 const LABEL_COLORS = ["#B08D57", "#7FA7C9", "#8DBF98", "#E0907E", "#B99BD6", "#D9AE63"];
 const labelColor = l => LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
 
-// lists-v69 (Bjorn): een open taak blijft op de dag waarop ze gepland is, ook als die dag voorbij is (niet meer doorschuiven naar vandaag).
+// een open taak blijft op de dag waarop ze gepland is, ook als die dag voorbij is (niet meer doorschuiven naar vandaag).
 const where = t => t.later ? "dump" : t.done ? (t.day || dkey(new Date(t.doneAt || t.created || Date.now())))
   : (t.day || today());
 const groupOf = key => tasks.filter(t => !t.done && where(t) === key).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
@@ -2696,12 +2695,12 @@ function parseQuick(raw) {
 const homeDay = () => addDays(today(), -1);
 let plStart = homeDay(), plDay = today(), plDump = false;
 const narrow = matchMedia("(max-width: 720px)");
-narrow.addEventListener?.("change", () => renderShopping(true)); // Vast: gsm-weergave ↔ laptop-weergave (lists-v60)
+narrow.addEventListener?.("change", () => renderShopping(true)); // Vast: gsm-weergave ↔ laptop-weergave
 narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
 
 // Telefoon: dagbalk met een stip als er iets open staat, en de Brain dump vast ernaast.
-// lists-v64 (Bjorns vraag): met de vinger door de dagen vegen. 4 weken terug tot 16 weken vooruit (rond de gekozen dag);
+// met de vinger door de dagen vegen. 4 weken terug tot 16 weken vooruit (rond de gekozen dag);
 // telkens 7 dagen in beeld. Kies je een dag buiten beeld (Vandaag, pijltjes), dan schuift de balk naar die week.
 const WK_BACK = 4, WK_AHEAD = 16;
 let wkFrom = null;
@@ -2739,7 +2738,7 @@ function renderWeek() {
   });
 }
 
-// Brain dump: geanimeerd lampje i.p.v. "zonder dag" (lists-v57, Bjorns keuze A met 5 stralen). De Planner tekent vaak opnieuw;
+// Brain dump: geanimeerd lampje i.p.v. "zonder dag". De Planner tekent vaak opnieuw;
 // een negatieve vertraging volgens de klok laat de animatie doorlopen in plaats van telkens opnieuw te beginnen.
 function ideaBulb() {
   const w = el("span", "idea-bulb"); w.title = "Ideeën zonder dag"; w.setAttribute("role", "img"); w.setAttribute("aria-label", "Ideeën zonder dag");
@@ -2831,15 +2830,15 @@ function addTask(key, raw) {
 
 // Afvinken. Een doorgeschoven taak telt voor de dag waarop je hem afvinkt.
 // Herhalende taak: de volgende staat meteen klaar op de volgende dag (en de afgevinkte herhaalt zelf niet meer).
-// lists-v43 (premium stap 2): afvinken met een bevestiging. Het vakje veert in met een gouden ring, een streep trekt zich
+// afvinken met een bevestiging. Het vakje veert in met een gouden ring, een streep trekt zich
 // van links naar rechts door de naam; pas daarna (± een halve seconde) schuift de taak naar "Klaar".
 // Is daarmee alles van vandaag gedaan, dan verschijnt kort "Alles klaar voor vandaag".
 let animHold = false;
-// lists-v48: na het doorstrepen blijft het item ruim een seconde staan voor het naar "Klaar" schuift (Bjorn: "voelt te snel").
+// na het doorstrepen blijft het item ruim een seconde staan voor het naar "Klaar" schuift (Bjorn: "voelt te snel").
 const FLAIR_DONE_MS = 1150, FLAIR_UNDO_MS = 600;
-// lists-v46: dezelfde bevestiging in alle lijsten (Boodschappen, Challenges, Later kopen): eerst de animatie, dan pas opslaan/verschuiven.
+// dezelfde bevestiging in alle lijsten (Boodschappen, Challenges, Later kopen): eerst de animatie, dan pas opslaan/verschuiven.
 function withFlair(li, fn) {
-  li.classList.add("just-done"); // lists-v78: ook bij "Verminder beweging" (staat vaak aan op de iPhone) animHold = true;
+  li.classList.add("just-done"); // ook bij "Verminder beweging" (staat vaak aan op de iPhone) animHold = true;
   setTimeout(() => li.classList.add("leaving"), FLAIR_DONE_MS - 220); // zacht wegvagen vlak voor het verschuift
   setTimeout(() => { animHold = false; fn(); }, FLAIR_DONE_MS);
 }
@@ -2848,12 +2847,12 @@ function flourish(text) {
   const d = el("div", "all-done", text); d.id = "allDone"; d.setAttribute("role", "status");
   document.body.append(d); setTimeout(() => d.remove(), 2200);
 }
-// lists-v47: terug openzetten speelt de animatie omgekeerd (streep trekt zich terug van rechts naar links, vakje veert), dan pas opslaan.
+// terug openzetten speelt de animatie omgekeerd (streep trekt zich terug van rechts naar links, vakje veert), dan pas opslaan.
 function undoWithFlair(li, fn) {
-  li.classList.add("just-undone"); // lists-v78: ook bij "Verminder beweging" animHold = true;
+  li.classList.add("just-undone"); // ook bij "Verminder beweging" animHold = true;
   setTimeout(() => { animHold = false; fn(); }, FLAIR_UNDO_MS);
 }
-// lists-v70 (Bjorn): het blok van dezelfde taak in de agenda speelt tegelijk dezelfde animatie (streep links → rechts, vervagen)
+// het blok van dezelfde taak in de agenda speelt tegelijk dezelfde animatie (streep links → rechts, vervagen)
 function tlFlair(t, cls) {
   document.querySelectorAll(`.tl-block[data-id="${t.id}"]`).forEach(b => { b.classList.remove("just-done", "just-undone"); void b.offsetWidth; b.classList.add(cls); });
 }
@@ -2870,7 +2869,7 @@ function setDone(t, v) {
   if (v && !t.later && where(t) !== t.day) patch.day = where(t);
   if (!(v && t.repeat)) { taskCol.doc(t.id).update(patch); return; }
   let next = nextDay(t.later ? today() : where(t), t.repeat); const nid = crypto.randomUUID();
-  for (let n = 0; next < today() && n < 1100; n++) next = nextDay(next, t.repeat); // lists-v69: oude herhaling afgevinkt → volgende keer vanaf vandaag, niet in het verleden
+  for (let n = 0; next < today() && n < 1100; n++) next = nextDay(next, t.repeat); // oude herhaling afgevinkt → volgende keer vanaf vandaag, niet in het verleden
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, nid);
@@ -2977,7 +2976,7 @@ function needFill(sc, step, width) {
 function updateRange(x, step) {
   const k = addDays(RANGE_START, clampIdx(Math.round(x / step)));
   plStart = k;
-  $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`; rangeCaret(); planTitle(); // lists-v80
+  $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`; rangeCaret(); planTitle();
   const t0 = today();
   $("plToday").classList.toggle("on", k === homeDay());
 }
@@ -3086,7 +3085,7 @@ function renderTasks(force) {
     board.replaceChildren(...(plDump ? [column("dump")] : plMode === "cal" ? [allDay(plDay), timeline([plDay], false)] : [column(plDay)]));
     $("plRange").textContent = plDump ? "Brain dump" : dayLong(plDay);
     $("plToday").classList.toggle("on", plDay === t0 && !plDump);
-    renderWeek(); planTitle(); // lists-v80
+    renderWeek(); planTitle();
   } else if (mode === "tasks") {
     const sidePanel = side("Tijdlijn", timeline([plSel], false));
     let days = !fresh && board.querySelector(":scope > .pl-days");
@@ -3238,7 +3237,7 @@ function tlCol(key, isToday) {
   return col;
 }
 
-// lists-v71: subtaakteller voor het agendablok (zelfde telling als de takenkolom)
+// subtaakteller voor het agendablok (zelfde telling als de takenkolom)
 function tlSub(t, b, meta) {
   const subs = t.subtasks || []; if (!subs.length) return;
   const d = subs.filter(x => x.done).length, c = el("span", "tl-sub" + (d === subs.length ? " all" : ""));
@@ -3251,7 +3250,7 @@ function block(it) {
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
-  const nm = el("b"); nm.append(el("span", "nm", t.name)); b.append(nm); // lists-v70: .nm voor de geanimeerde streep (zoals in de takenkolom)
+  const nm = el("b"); nm.append(el("span", "nm", t.name)); b.append(nm); // .nm voor de geanimeerde streep (zoals in de takenkolom)
   // Tijd alleen tonen als het blok hoog genoeg is voor titel + tijd (hangt af van de uurhoogte van het scherm)
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(t, b, m); }
   else { b.classList.add("short"); tlSub(t, b); } // kort blok: naam op één regel, teller rechts
@@ -3266,7 +3265,7 @@ function block(it) {
 }
 
 // Laptop: een blok verslepen naar een ander uur of een andere dag, of aan de onderrand trekken voor de duur.
-// Gsm (lists-v37): na lang indrukken kun je het blok met je vinger verschuiven (touch = true, opgeroepen vanuit lang indrukken).
+// Gsm: na lang indrukken kun je het blok met je vinger verschuiven (touch = true, opgeroepen vanuit lang indrukken).
 let touchDragging = false;
 document.addEventListener("touchmove", e => { if (touchDragging) e.preventDefault(); }, { passive: false });
 function blockDrag(e, b, t, touch) {
@@ -3310,7 +3309,7 @@ function blockDrag(e, b, t, touch) {
   };
   addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
-// lists-v77 (Bjorn: "tijdens het verplaatsen moet scrollen naar onder en boven nog werken"): zolang je vinger of muis bij de boven- of
+// zolang je vinger of muis bij de boven- of
 // onderrand staat, scrolt de agenda vanzelf verder (sneller naarmate je dichter bij de rand zit), ook als je niet beweegt.
 // De onderrand houdt rekening met de menubalk die op de gsm over de agenda ligt. again() zet het spookblok opnieuw onder je vinger.
 let asRaf = 0, asPt = null, asAgain = null;
@@ -3344,7 +3343,7 @@ function scheduleAt(t, day, start) {
 }
 
 let plHideDump = pref.get("lists-pl-hide-dump") === "1", plHideSide = pref.get("lists-pl-hide-side") === "1";
-// lists-v87/v88 (3/12, Bjorns vraag + filmpjes): Brain dump (links) en paneel rechts schuiven vloeiend weg en terug.
+// Brain dump (links) en paneel rechts schuiven vloeiend weg en terug.
 // v88: de agenda in het midden rekt mee. Dezelfde dagen blijven in beeld (geen extra dagen die even opduiken, geen sprong
 // naar een andere dag aan het einde): de dagkolommen worden beeld per beeld breder of smaller, en daarna wordt het bord
 // met exact dezelfde breedte en scrollpositie opnieuw opgebouwd.
@@ -3540,7 +3539,7 @@ function shiftDays(n) {
   if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
   const [sc, step] = scroller(); sc?.scrollBy({ left: n * 7 * step, behavior: "smooth" });
 }
-// lists-v67 (Bjorns vraag): gsm, Planner: zijwaarts vegen over het dagvak = vorige/volgende dag (zoals de dagbalk erboven).
+// gsm, Planner: zijwaarts vegen over het dagvak = vorige/volgende dag (zoals de dagbalk erboven).
 // Het vak volgt je vinger; ver genoeg of snel genoeg losgelaten → het schuift weg en de nieuwe dag schuift binnen, anders veert het terug.
 // Niet tijdens slepen, niet op een taak die zelf een veegactie heeft, niet in de Brain dump. Omhoog/omlaag blijft gewoon scrollen.
 (function daySwipe() {
@@ -3595,7 +3594,7 @@ $("plToday").onclick = () => {
   const left = clampIdx(dayIdx(homeDay())) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
-// ── lists-v80 (Bjorns vraag 2/12: "verder vooruit plannen", maandkiezer zoals Google Agenda) ─────────────────────────────
+// ── ─────────────────────────────
 // Gsm: in de Planner wordt de titel de maand ("december ▾"; jaartal erbij als het niet dit jaar is). Laptop: het datumbereik.
 // Tik → glazen paneel met de maand (puntjes: goud = Ordo-taak, agendakleur = Google-afspraak), pijltjes en vegen voor
 // vorige/volgende maand, en een veegbare rij maandknoppen. Tik op een dag = daarheen springen (gsm: die dag; laptop: die week).
@@ -3678,11 +3677,11 @@ function drawMonthPanel(dir) {
   if (on) { if (keep != null) months.scrollLeft = keep; const l = on.offsetLeft - months.offsetLeft, inView = l >= months.scrollLeft && l + on.offsetWidth <= months.scrollLeft + months.clientWidth;
     if (!inView) months.scrollTo({ left: l - months.clientWidth / 2 + on.offsetWidth / 2, behavior: keep == null ? "auto" : "smooth" }); }
 }
-// lists-v81 (Bjorn: "meer sliden naar de volgende en weer terug"): de maand schuift echt weg en de nieuwe schuift van de andere kant binnen
+// de maand schuift echt weg en de nieuwe schuift van de andere kant binnen
 let mpBusy = false, mpNoTap = 0;
 function mpSlide(dir, m, fromX) {
   const p = $("monthPanel"), g = p?.querySelector(".mp-grid"); if (!g || mpBusy) return;
-  mpBusy = true; const w = g.clientWidth; // lists-v83: ook bij "Verminder beweging"
+  mpBusy = true; const w = g.clientWidth; // ook bij "Verminder beweging"
   g.style.transition = `transform ${fromX ? .16 : .2}s ease-in, opacity .18s ease-in`; g.style.transform = `translateX(${-dir * w}px)`; g.style.opacity = "0";
   setTimeout(() => {
     mpMonth = m; drawMonthPanel();
@@ -3703,7 +3702,7 @@ function mpPick(k) {
   const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 }
-// Vegen in het paneel (lists-v81): de maand volgt je vinger. Ver of snel genoeg losgelaten → schuift weg, volgende/vorige maand
+// Vegen in het paneel: de maand volgt je vinger. Ver of snel genoeg losgelaten → schuift weg, volgende/vorige maand
 // schuift binnen; anders veert hij terug. Aan het begin of einde van het bereik voelt hij stroef en veert altijd terug.
 // Niet over de maandknoppen (die scrollen zelf) of de kop.
 function mpSwipe(p) {
@@ -3759,7 +3758,7 @@ function openSheet(t) {
   sheet = { id: t.id, name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
     repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
   sheet.orig = JSON.stringify(sheetData());
-  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // lists-v77: altijd bovenaan beginnen
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
   if (!matchMedia("(pointer: coarse)").matches) $("sh-name")?.focus();
 }
 function sheetData() {
@@ -3776,7 +3775,7 @@ function hideSheet() {
   b.classList.add("closing");
   setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 280);
 }
-// lists-v40: elke wijziging in het taakblad wordt meteen uitgevoerd (de kalender erachter verandert mee).
+// elke wijziging in het taakblad wordt meteen uitgevoerd (de kalender erachter verandert mee).
 // Tekstvelden na een korte pauze in het typen, knoppen en keuzelijsten meteen. Sluiten bewaart wat nog wachtte.
 let sheetTimer = null;
 function sheetSave() {
@@ -3801,7 +3800,7 @@ function sheetSave() {
   s.orig = cur; s.changed = true; s.lastPlace = place;
 }
 const sheetSoon = () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSave, 400); };
-let sheetPending = null; // lists-v77: subtaak die nog in het veld staat
+let sheetPending = null; // subtaak die nog in het veld staat
 function closeSheet(save) {
   if (!sheet) return;
   if (save) { try { sheetPending?.(); } catch (e) {} sheetSave(); } else clearTimeout(sheetTimer);
@@ -3826,12 +3825,12 @@ function openGSheet(ev) {
     minutes: ev.allDay ? null : Math.max(15, Math.min(720, Math.round((e0 - s0) / 60000))), label: "", repeat: "", link: "",
     notes: ev.location ? `Plaats: ${ev.location}` : "", subtasks: [] };
   sheet.orig = JSON.stringify(sheetData());
-  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // lists-v77: altijd bovenaan beginnen
+  drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
 }
 $("sheet").onclick = e => { if (e.target === $("sheet")) closeSheet(true); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) closeSheet(true); });
 
-// lists-v78: breedte van de tekst in een subtaakveld (voor de streep, die net zo lang is als de tekst)
+// breedte van de tekst in een subtaakveld (voor de streep, die net zo lang is als de tekst)
 let subCtx = null;
 function subTextW(inp) {
   subCtx ||= document.createElement("canvas").getContext("2d");
@@ -3855,7 +3854,7 @@ function drawSheet(focusId) {
   const when = sec("Wanneer", rowOf(tog("Vandaag", s.place === t0, () => s.place = t0), tog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(t0, 1)),
     tog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
 
-  // lists-v77 (Bjorn: "minuten en uren aanduiden werkt niet vlot"): uur en kwartier met eitjes, duur met eitjes + −/+.
+  // uur en kwartier met eitjes, duur met eitjes + −/+.
   // Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
   const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Precieze begintijd");
   const pill = (text, fn) => { const b = el("button", "toggle", text); b.type = "button"; b.onclick = () => { fn(); syncTime(); sheetSave(); }; return b; };
@@ -3899,12 +3898,12 @@ function drawSheet(focusId) {
   for (const [v, txt] of [["", "Geen lijst"], ...Object.entries(LINKS)]) lnk.add(new Option(txt, v, false, v === s.link));
   lnk.onchange = () => { s.link = lnk.value; sheetSave(); };
 
-  // lists-v77 (Bjorn: "subtaken invullen op de gsm gaat niet"): veld + knop in een formulier (de iPhone-toets verstuurt
+  // veld + knop in een formulier (de iPhone-toets verstuurt
   // het formulier betrouwbaar), nieuwe subtaak verschijnt zonder het blad opnieuw te tekenen (toetsenbord blijft open),
   // en wat nog in het veld staat wordt ook bewaard als je ernaast tikt of het blad sluit.
   const subs = el("ul", "sh-subs");
   const subLi = x => {
-    // lists-v78: zelfde animatie als bij taken (vakje veert, streep van links naar rechts, en terug)
+    // zelfde animatie als bij taken (vakje veert, streep van links naar rechts, en terug)
     const li = el("li", x.done ? "done" : ""), cb = checkbox("sh-s" + x.id, x.done, "Subtaak klaar", v => {
       x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); sheetSave(); });
     const inp = el("input", "txt"); inp.value = x.name; inp.maxLength = 200; inp.setAttribute("aria-label", "Subtaak"); inp.enterKeyHint = "done";
@@ -4164,7 +4163,7 @@ function addToList(name) {
 function addToStd(name, shopQ) {
   const ex = exists(name), stdOrder = nextOrder(items.filter(i => i.standard), "stdOrder");
   // Op de gsm krijgt een nieuw vast item de winkel die bovenaan gekozen is (Overal = geen winkel).
-  // lists-v72: vanuit de toevoegbalk in Boodschappen (laptop) de winkel van de filter bovenaan (shopQ).
+  // vanuit de toevoegbalk in Boodschappen (laptop) de winkel van de filter bovenaan (shopQ).
   const shop = shopQ !== undefined ? (shopQ ? { shop: shopQ } : {}) : narrow.matches && stdShop !== "Overal" ? { shop: stdShop } : {};
   return ex ? col.doc(ex.id).update({ standard: true, ...(ex.standard ? {} : { stdOrder }) })
                     : col.add({ name, standard: true, onList: false, done: false, stdOrder, created: Date.now(), ...shop });
@@ -4215,7 +4214,7 @@ function suggest(inputId, boxId, skip, pick) {
 }
 const drawSuggList = suggest("inList", "suggList", i => i.onList && !i.done, addToList);
 const drawSuggStd = suggest("inStd", "suggStd", i => i.standard, addToStd);
-// lists-v72 (Bjorns vraag 2/12): nieuw vast item toevoegen vanuit Boodschappen (laptop, boven Snel toevoegen)
+// nieuw vast item toevoegen vanuit Boodschappen (laptop, boven Snel toevoegen)
 const addStdQ = name => { addToStd(name, shopView || null); say(`${name} is een vast item${shopView ? " (" + shopView + ")" : ""}.`); };
 const drawSuggStdQ = suggest("inStdQ", "suggStdQ", i => i.standard, addStdQ);
 $("addStdQ").onsubmit = e => {
@@ -4256,7 +4255,7 @@ function removeWithUndo(store, list, patchFor, doneMsg) {
   bulk(steps, s => s.patch ? store.doc(s.row.id).update(s.patch) : store.doc(s.row.id).delete(), doneMsg,
     () => bulk(steps, s => s.patch ? store.doc(s.row.id).update(back(s)) : store.restore(s.row.id), "Teruggezet."));
 }
-// ── Verplaats naar… (lists-v31, Bjorns vraag 30/11) ─────────────────────────────────────────────
+// ── Verplaats naar… ─────────────────────────────────────────────
 // Laptop: rechtermuisklik op een taak (kaart of blok in de kalender). Gsm: taak lang indrukken.
 // Een taak verhuist naar Boodschappen, Later kopen of Challenges (Persoonlijk/Sales): daar komt een nieuwe regel
 // met dezelfde naam, de taak verdwijnt uit de planner. "Ongedaan maken" zet alles terug.
@@ -4420,7 +4419,7 @@ document.addEventListener("pointerdown", e => {
   if (!host || e.target.closest(".grip, .check, input, select, form, .peek, .tl-resize")) return;
   const x0 = e.clientX, y0 = e.clientY;
   let fired = false;
-  document.body.classList.add("press-active"); // lists-v77: iPhone selecteert anders tekst (blauw) of toont het vergrootglas
+  document.body.classList.add("press-active"); // iPhone selecteert anders tekst (blauw) of toont het vergrootglas
   const stop = () => { clearTimeout(timer); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
     setTimeout(() => document.body.classList.remove("press-active"), 0); };
   const move = ev => { if (ev.pointerId === e.pointerId && !fired && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) stop(); };
@@ -4476,7 +4475,7 @@ function toRow(data) {
   for (const [k, v] of Object.entries(data)) row[COLUMNS[k] || k] = TIMES.has(k) && v != null ? new Date(v).toISOString() : v;
   return row;
 }
-const updAt = new Map(); // laatst gewijzigd per id (lists-v56: "Eerder gekocht"); niet als veld, anders gaat het mee bij opslaan
+const updAt = new Map(); // laatst gewijzigd per id ("Eerder gekocht"); niet als veld, anders gaat het mee bij opslaan
 function fromRow(row) {
   const data = {};
   if (row.id && row.updated_at) updAt.set(row.id, Date.parse(row.updated_at));
@@ -4589,7 +4588,7 @@ const taskCol = collection("lists_tasks", r => {
   tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
   if (!$("analytics").hidden) drawAnalytics();
 });
-// ── Google Agenda (lists-v34, Bjorns vraag 30/11): afspraken alleen lezen, als eigen laag in de Planner ─────────────
+// ── Google Agenda: afspraken alleen lezen, als eigen laag in de Planner ─────────────
 // De geheime iCal-adressen staan per gebruiker in lists_calendar_feeds (RLS). De edge function lists-gcal haalt ze op bij Google,
 // klapt herhalingen uit en geeft de afspraken van een periode terug. Ordo bewaart niets in Google en kopieert niets naar taken:
 // wijzig of wis je iets in Google, dan volgt Ordo bij de volgende verversing (bij openen, terugkomen na 5 min, elke 10 min).
@@ -4606,7 +4605,7 @@ const feedCol = collection("lists_calendar_feeds", r => {
 let gTimer = null;
 const gFeed = id => feeds.find(f => f.id === id);
 const gKey = ev => ev.feed + "|" + ev.uid, gByKey = k => gEvents.find(ev => gKey(ev) === k);
-// Verbergen in Ordo (lists-v37): per agenda een lijst sleutels; één keer = uid, hele reeks = "s:" + uid zonder datum
+// Verbergen in Ordo: per agenda een lijst sleutels; één keer = uid, hele reeks = "s:" + uid zonder datum
 const gSeries = ev => ev.uid.replace(/@\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z?)?$/, "");
 // "f:<reeks>|<begin>" = deze en volgende keren
 function gHideInfo(f) {
@@ -4689,7 +4688,7 @@ function gBlock(it) {
   b.addEventListener("pointerdown", e => gBlockDrag(e, b, ev));
   return b;
 }
-// Google-blok verslepen (lists-v39): Google zelf verandert niet (alleen lezen). Ordo maakt een eigen taak op het nieuwe uur
+// Google-blok verslepen: Google zelf verandert niet (alleen lezen). Ordo maakt een eigen taak op het nieuwe uur
 // en verbergt deze keer van de Google-afspraak, zodat hij in Ordo verschoven lijkt. Ongedaan maken zet alles terug.
 function gBlockDrag(e, b, ev, touch) {
   if (touch ? dragging : e.pointerType !== "mouse" || e.button !== 0 || dragging) return;
