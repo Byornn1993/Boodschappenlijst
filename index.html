@@ -167,6 +167,8 @@ li.done .name { color: var(--muted); text-decoration: line-through; text-decorat
 body.drag-active, body.drag-active * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .list li > .icon { margin-inline: -4px; }
 @media (max-width: 420px) { .list li { gap: 8px; padding-inline: 12px; } }
+.vast-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: .12em; }
+li.done .vast-dot { background: var(--muted); opacity: .6; }
 .tag { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--accent); font-weight: 600;
   background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
 .section-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 4px 2px -8px;
@@ -2556,8 +2558,9 @@ function shopItemLi(it, [group, key]) {
     col.doc(it.id).update({ done: true });
     if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
   }));
-  li.append(cb, nameLabel(cb.id, it.name));
-  if (it.standard) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "vast"; li.append(t); }
+  const name = nameLabel(cb.id, it.name); li.append(cb, name);
+  // Vast item: klein gouden puntje voor de naam (Bjorns keuze A, 3/12) in plaats van het label VAST, zodat de naam op de gsm ruimte houdt.
+  if (it.standard) { const d = el("span", "vast-dot"); d.setAttribute("role", "img"); d.setAttribute("aria-label", "vast item"); d.title = "Vast item"; name.prepend(d); }
   if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
   const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
   if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
