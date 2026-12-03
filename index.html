@@ -3344,8 +3344,62 @@ function scheduleAt(t, day, start) {
 }
 
 let plHideDump = pref.get("lists-pl-hide-dump") === "1", plHideSide = pref.get("lists-pl-hide-side") === "1";
-$("plDumpToggle").onclick = () => { plHideDump = !plHideDump; pref.set("lists-pl-hide-dump", plHideDump ? "1" : "0"); $("plBoard").dataset.mode = ""; renderTasks(); };
-$("plSideToggle").onclick = () => { plHideSide = !plHideSide; pref.set("lists-pl-hide-side", plHideSide ? "1" : "0"); $("plBoard").dataset.mode = ""; renderTasks(); };
+// lists-v87 (3/12, Bjorns vraag + filmpje): Brain dump (links) en paneel rechts schuiven vloeiend weg en terug i.p.v. te verspringen.
+// De kolom van het paneel krimpt of groeit (grid-template-columns), de agenda in het midden schuift mee; het paneel zelf houdt zijn breedte
+// en glijdt buiten beeld (links: translateX, rechts: vanzelf). Daarna wordt het bord zoals altijd opnieuw opgebouwd.
+const PL_SLIDE_MS = 480, PL_SLIDE_EASE = "cubic-bezier(.32,.72,0,1)";
+let plSliding = false;
+function plFlip(which) {
+  if (which === "dump") { plHideDump = !plHideDump; pref.set("lists-pl-hide-dump", plHideDump ? "1" : "0"); }
+  else { plHideSide = !plHideSide; pref.set("lists-pl-hide-side", plHideSide ? "1" : "0"); }
+  $("plBoard").dataset.mode = ""; renderTasks();
+}
+function plSlide(which) {
+  const board = $("plBoard"), isDump = which === "dump";
+  if (plSliding) return;
+  if (narrow.matches || !board.clientWidth || (!isDump && matchMedia("(max-width: 1180px)").matches)) return plFlip(which);
+  const G = parseFloat(getComputedStyle(board).columnGap) || 14;
+  const W = parseFloat(board.style.getPropertyValue(isDump ? "--dump-w" : "--side-w")) || (isDump ? 250 : 300);
+  const sel = isDump ? ":scope > .pl-col.dump" : ":scope > .pl-side";
+  const parts = () => ({ panel: board.querySelector(sel), mid: [...board.children].find(c => !c.matches(".pl-col.dump, .pl-side")) });
+  // Kolommen precies zoals de kinderen van het bord, met deze breedte voor het bewegende paneel
+  const tracks = w => [...board.children].map(c => c.matches(".pl-col.dump") ? (isDump ? w : board.style.getPropertyValue("--dump-w")) : c.matches(".pl-side") ? (isDump ? board.style.getPropertyValue("--side-w") : w) : "minmax(0, 1fr)").map(v => typeof v === "number" ? v + "px" : v).join(" ");
+  const marginProp = isDump ? "marginLeft" : "marginRight";
+  const run = (panel, mid, from, to, after) => {
+    plSliding = true;
+    board.style.overflow = "hidden"; board.style.transition = "none";
+    Object.assign(panel.style, { width: W + "px", minWidth: W + "px", transition: "none" });
+    if (mid) mid.style.transition = "none";
+    const set = p => { // p = 1: paneel helemaal in beeld, 0: weg
+      board.style.gridTemplateColumns = tracks(Math.round(W * p * 100) / 100);
+      panel.style.opacity = String(p);
+      if (isDump) panel.style.transform = `translateX(${-W * (1 - p)}px)`;
+      if (mid) mid.style[marginProp] = `${-G * (1 - p)}px`;
+    };
+    set(from); void board.offsetWidth;
+    const tr = `${PL_SLIDE_MS}ms ${PL_SLIDE_EASE}`;
+    board.style.transition = `grid-template-columns ${tr}`;
+    panel.style.transition = `opacity ${Math.round(PL_SLIDE_MS * .8)}ms ease, transform ${tr}`;
+    if (mid) mid.style.transition = `margin ${tr}`;
+    set(to);
+    setTimeout(() => { plSliding = false; board.style.transition = ""; board.style.overflow = ""; after(); }, PL_SLIDE_MS + 40);
+  };
+  const { panel, mid } = parts();
+  if (panel) { // wegschuiven, daarna het bord zonder paneel opbouwen
+    run(panel, mid, 1, 0, () => plFlip(which));
+  } else { // eerst het bord mét paneel opbouwen, dan het paneel laten inschuiven
+    plFlip(which);
+    const p2 = parts(); if (!p2.panel) return;
+    const final = board.style.gridTemplateColumns;
+    run(p2.panel, p2.mid, 0, 1, () => {
+      for (const k of ["width", "minWidth", "opacity", "transform", "transition"]) p2.panel.style[k] = "";
+      if (p2.mid) { p2.mid.style[marginProp] = ""; p2.mid.style.transition = ""; }
+      board.style.gridTemplateColumns = final;
+    });
+  }
+}
+$("plDumpToggle").onclick = () => plSlide("dump");
+$("plSideToggle").onclick = () => plSlide("side");
 function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = homeDay(); $("plBoard").replaceChildren(); renderTasks(); }
 $("plModeCal").onclick = () => setMode("cal");
 $("plModeTasks").onclick = () => setMode("tasks");
