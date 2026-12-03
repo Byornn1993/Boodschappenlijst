@@ -2039,8 +2039,13 @@ function nameLabel(forId, text) {
 const touchUI = MQ.touch;
 const isTyping = n => n && (n.matches?.("textarea, [contenteditable], [contenteditable] *") || (n.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/.test(n.type)));
 function closeKeyboard() { setTimeout(() => { const a = document.activeElement; if (isTyping(a)) a.blur(); }, 0); }
+// 3/12 (Bjorn: "kan niets meer toevoegen in de agenda op de gsm"): tik je op een lege plek in de agenda, dan opent de klik zelf een
+// nieuw veld en zet de cursor erin. Dat veld mag niet meteen weer dicht: alleen sluiten als de focus al vóór de tik in een veld stond.
+let focusBeforeClick = null;
+document.addEventListener("click", () => { focusBeforeClick = document.activeElement; }, true);
 document.addEventListener("click", e => {
   if (!touchUI.matches || !isTyping(document.activeElement)) return;
+  if (document.activeElement !== focusBeforeClick) return; // deze tik opende zelf een tekstveld: laten staan
   const t = e.target, ctrl = t.closest?.("label")?.control, field = t.closest?.("input, textarea, select, [contenteditable]");
   // In een (ander) tekstveld of keuzelijst tikken, of op het label ervan: dat is typen, geen actie
   if ((field && (isTyping(field) || field.tagName === "SELECT")) || (ctrl && (isTyping(ctrl) || ctrl.tagName === "SELECT"))) return;
