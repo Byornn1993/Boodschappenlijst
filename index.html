@@ -3298,11 +3298,14 @@ function block(it) {
 // Gsm: na lang indrukken kun je het blok met je vinger verschuiven (touch = true, opgeroepen vanuit lang indrukken).
 let touchDragging = false;
 document.addEventListener("touchmove", e => { if (touchDragging) e.preventDefault(); }, { passive: false });
-function blockDrag(e, b, t, touch) {
-  if (touch ? dragging || t.done : e.pointerType !== "mouse" || e.button !== 0 || dragging || t.done) return;
+// Slepen in de tijdlijn (stap 7, 3/12): één motor voor eigen taken (blockDrag) en Google-blokken (gBlockDrag).
+// o: { touch, start (min., voor formaat wijzigen), minutes, label, resize (onderrand slepen, alleen met de muis), onResize(min), onDrop(dag, start) }
+function tlDrag(e, b, o) {
+  const touch = o.touch;
+  if (touch ? dragging : e.pointerType !== "mouse" || e.button !== 0 || dragging) return;
   if (!touch) e.preventDefault(); else touchDragging = true;
-  const resize = !touch && e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
-  const s0 = mins(t.startTime), m0 = t.minutes || 30, grab = y0 - b.getBoundingClientRect().top;
+  const resize = !touch && !!o.resize && e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
+  const m0 = o.minutes, grab = y0 - b.getBoundingClientRect().top;
   let on = false, drop = null, ghost = null;
   const move = ev => {
     if (ev.pointerId !== e.pointerId) return;
@@ -3314,14 +3317,14 @@ function blockDrag(e, b, t, touch) {
     }
     ev.preventDefault();
     if (resize) {
-      const m = Math.min(1440 - s0, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX)));
+      const m = Math.min(1440 - o.start, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX)));
       b.style.height = m * HPX / 60 - 2 + "px"; drop = { minutes: m }; return;
     }
     const col = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".tl-col");
     if (!col) { ghost.remove(); drop = null; return; }
-    const s = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
-    ghost.style.top = s * HPX / 60 + "px"; ghost.textContent = `${hm(s)} · ${t.name}`; col.append(ghost);
-    drop = { day: col.dataset.day, start: s };
+    const st = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
+    ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${o.label}`; col.append(ghost);
+    drop = { day: col.dataset.day, start: st };
     tlAutoScroll(ev, () => move(ev));
   };
   const end = ev => {
@@ -3332,12 +3335,18 @@ function blockDrag(e, b, t, touch) {
     ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
     dragging = false; dragSuppress = Date.now() + 300;
     if (ev.type === "pointerup" && drop) {
-      if (drop.minutes) taskCol.doc(t.id).update({ minutes: drop.minutes });
-      else scheduleAt(t, drop.day, drop.start);
+      if (drop.minutes) o.onResize(drop.minutes);
+      else o.onDrop(drop.day, drop.start);
     }
     renderLater = false; render();
   };
   addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+}
+// Eigen taak: verplaatsen (dag en uur) of met de onderrand langer/korter maken.
+function blockDrag(e, b, t, touch) {
+  if (t.done) return;
+  tlDrag(e, b, { touch, start: mins(t.startTime), minutes: t.minutes || 30, label: t.name, resize: true,
+    onResize: m => taskCol.doc(t.id).update({ minutes: m }), onDrop: (day, start) => scheduleAt(t, day, start) });
 }
 // zolang je vinger of muis bij de boven- of
 // onderrand staat, scrolt de agenda vanzelf verder (sneller naarmate je dichter bij de rand zit), ook als je niet beweegt.
@@ -4742,47 +4751,20 @@ function gBlock(it) {
 }
 // Google-blok verslepen: Google zelf verandert niet (alleen lezen). Ordo maakt een eigen taak op het nieuwe uur
 // en verbergt deze keer van de Google-afspraak, zodat hij in Ordo verschoven lijkt. Ongedaan maken zet alles terug.
+// Google-afspraak: verslepen maakt er een Ordo-taak van op het nieuwe uur en verbergt het origineel in Ordo (Google blijft ongewijzigd).
 function gBlockDrag(e, b, ev, touch) {
-  if (touch ? dragging : e.pointerType !== "mouse" || e.button !== 0 || dragging) return;
-  if (!touch) e.preventDefault(); else touchDragging = true;
-  const x0 = e.clientX, y0 = e.clientY, grab = y0 - b.getBoundingClientRect().top;
   const s = new Date(ev.start), en = new Date(ev.end), m0 = ev.allDay ? 60 : Math.max(15, Math.min(720, Math.round((en - s) / 60000)));
-  let on = false, drop = null, ghost = null;
-  const move = x => {
-    if (x.pointerId !== e.pointerId) return;
-    if (!on) {
-      if (Math.hypot(x.clientX - x0, x.clientY - y0) < (touch ? 8 : 4)) return;
-      on = true; dragging = true; document.body.classList.add("drag-active"); if (touch) closeCtx();
-      b.classList.add("pl-lifted"); ghost = el("div", "tl-ghost"); ghost.style.height = m0 * HPX / 60 + "px";
-    }
-    x.preventDefault();
-    const col = document.elementFromPoint(x.clientX, x.clientY)?.closest(".tl-col");
-    if (!col) { ghost.remove(); drop = null; return; }
-    const st = clampStart(snap((x.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
-    ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${ev.title}`; col.append(ghost);
-    drop = { day: col.dataset.day, start: st }; tlAutoScroll(x, () => move(x));
-  };
-  const end = x => {
-    if (x.pointerId !== e.pointerId) return;
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    touchDragging = false; tlAutoStop();
-    if (!on) return;
-    ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
-    dragging = false; dragSuppress = Date.now() + 300;
-    const same = drop && !ev.allDay && drop.day === dkey(s) && drop.start === s.getHours() * 60 + s.getMinutes();
-    if (x.type === "pointerup" && drop && !same) {
-      const f = gFeed(ev.feed), id = crypto.randomUUID(), name = ev.title.trim().slice(0, 200) || "Afspraak";
-      taskCol.add({ name, link: null, later: false, day: drop.day, startTime: hm(drop.start), minutes: m0, subtasks: [], done: false, doneAt: null,
-        sortOrder: nextOrder(groupOf(drop.day), "sortOrder"), created: Date.now() }, id);
-      if (f && !f.hidden.includes(ev.uid)) feedCol.doc(f.id).update({ hidden: [...f.hidden, ev.uid].slice(-2000) });
-      say(`${name} staat in Ordo nu op ${dayLong(drop.day)} om ${hm(drop.start)}. In Google is niets veranderd.`, () => {
-        taskCol.doc(id).delete(); const g = f && gFeed(f.id); if (g) feedCol.doc(g.id).update({ hidden: g.hidden.filter(k => k !== ev.uid) });
-        say("Teruggezet.");
-      });
-    }
-    renderLater = false; render();
-  };
-  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  tlDrag(e, b, { touch, minutes: m0, label: ev.title, onDrop: (day, start) => {
+    if (!ev.allDay && day === dkey(s) && start === s.getHours() * 60 + s.getMinutes()) return; // niet echt verplaatst
+    const f = gFeed(ev.feed), id = crypto.randomUUID(), name = ev.title.trim().slice(0, 200) || "Afspraak";
+    taskCol.add({ name, link: null, later: false, day, startTime: hm(start), minutes: m0, subtasks: [], done: false, doneAt: null,
+      sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
+    if (f && !f.hidden.includes(ev.uid)) feedCol.doc(f.id).update({ hidden: [...f.hidden, ev.uid].slice(-2000) });
+    say(`${name} staat in Ordo nu op ${dayLong(day)} om ${hm(start)}. In Google is niets veranderd.`, () => {
+      taskCol.doc(id).delete(); const g = f && gFeed(f.id); if (g) feedCol.doc(g.id).update({ hidden: g.hidden.filter(k => k !== ev.uid) });
+      say("Teruggezet.");
+    });
+  } });
 }
 function gChip(ev, cls = "g-chip", tag = "button") {
   const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
