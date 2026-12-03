@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 2 december 2026
+- **Stand van dit document:** 3 december 2026
 
 ---
 
@@ -28,6 +28,12 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 ---
 
 ## 2. Huidige status
+
+**lists-v90 (3/12, verbeterplan stap 2):** het lichte thema staat nog maar **één keer** in de CSS (`:root[data-theme="light"]`, ook voor het glas). `data-theme` is nu altijd `light` of `dark`, ook bij "automatisch": een klein script in `<head>` zet het vóór de eerste tekening, `applyTheme()` houdt het bij (ook als het toestel wisselt). Neveneffect (verbetering): bij "automatisch" op een licht toestel gebruikten het uitklapmenu van de Planner (laptop) en de laadbalkjes nog de donkere stijl; nu de lichte. Getest in Chromium: licht/donker/automatisch op 4 maten × 5 tabbladen, schermvergelijking met v89 identiek behalve dat ene uitklapmenu; automatisch volgt het toestel. Niet op de iPhone getest. CACHE `lists-v90`.
+
+**lists-v89 (3/12, verbeterplan stap 1, rapport `rapporten/2026-12-03-ordo-codeanalyse.md` in het Claude-project):** opruimen zonder zichtbaar effect. Versiemarkeringen ("lists-vNN (Bjorn): …") uit de opmerkingen gehaald, de uitleg zelf blijft; de geschiedenis staat in git en hier. README bijgewerkt (Ordo, Planner, winkels, Google Agenda). Ongebruikte stijl `.qgroup` weg. iOS-opstartbeelden `splash/splash-*.png` verliesvrij gecomprimeerd (24,2 → 14,8 MB, pixel-identiek). Schermvergelijking voor/na: identiek. CACHE `lists-v89`.
+
+**Volgende stappen verbeterplan:** 3 ontwerpvariabelen (lettergroottes, afrondingen, bewegingen, lagen), 4 CSS-lagen samenvoegen, 5 schermbreedtes centraliseren, 6 één helper voor menuutjes, 7 één sleepmotor (iPhone-test verplicht), 8 grote functies opsplitsen, 9 Bjorns keuzes (opstartscherm korter, animaties rustiger). Gezien bij het testen: op een smalle gsm (390 px) breekt een korte naam in Boodschappen af ("Mel k") als er een VAST- en winkelpil naast staan.
 
 **lists-v88 (3/12, Bjorns filmpje "werkt niet netjes", na voorbeeld `Design apps`/chat: nu vs nieuw):** schuiven van Brain dump / paneel rechts: de agenda in het midden **rekt mee** in plaats van eerst extra dagen te tonen en aan het einde te verspringen. `plStretch()` past per beeld (requestAnimationFrame, 0,48 s, ease-out) de breedte van de dagkolommen en spacers aan (Kalender: `calW`, Taken: `COL_W`/`--col-w`) en houdt de eerste zichtbare dag vast (`plAnchor()`, als kommagetal); na het schuiven wordt het bord opgebouwd en met `plRestore()` exact op dezelfde plek gezet (vroeger sprong het naar de afgeronde `plStart`). Getest in Chromium 1440×900: Kalender en Taken, beide panelen, positie na elke klik identiek, geen JS-fouten. Niet op Bjorns laptop getest. CACHE `lists-v88`.
 
