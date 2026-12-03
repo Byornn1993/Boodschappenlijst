@@ -135,6 +135,9 @@ form.add select, .fld select { height: 46px; box-sizing: border-box; font: var(-
 form.add select option, .fld select option { background: var(--surface); color: var(--fg); }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 3/12 (Bjorn: "bij Iets toevoegen klopt het design niet"): invoervelden krijgen bij focus een gouden rand met een zachte gloed,
+   zoals de velden in het taakblad, in plaats van een losse dubbele rand eromheen. Knoppen houden hun focusrand (toetsenbord). */
+form.add input:focus, form.add select:focus, .fld input:focus, .fld select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
 form.add button, .btn { font: 600 var(--fs-body) var(--font-body); border: 1px solid var(--accent); border-radius: var(--r-md); padding: 0 18px; min-height: 46px;
   background: var(--accent); color: var(--accent-fg); cursor: pointer; }
 form.add button:hover, .btn:hover { background: color-mix(in srgb, var(--accent) 86%, white); }
