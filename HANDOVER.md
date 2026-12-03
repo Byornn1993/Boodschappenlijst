@@ -29,6 +29,8 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
+**lists-v101 (3/12, Bjorn: "kan niets meer toevoegen in de agenda op de gsm"):** fout sinds lists-v79: tik op een lege plek in de agenda opent een veld (`tlCol` → `.tl-input` + focus), maar de luisteraar "toetsenbord sluit na elke actie" zag die tik als actie en blurde het veld meteen (leeg → weg). Nu onthoudt een capture-luisteraar de focus vóór de tik (`focusBeforeClick`); alleen als de focus al in een veld stond, sluit het toetsenbord. Getest: toevoegen op vandaag en op een andere dag werkt; Voeg toe/vinkjes sluiten het toetsenbord nog. CACHE `lists-v101`.
+
 **lists-v100 (3/12, Bjorn: "bij Iets toevoegen klopt het design niet"):** invoervelden bovenaan de lijsten (`form.add`, `.fld`) kregen bij focus een losse dubbele rand (outline 2px op 2px afstand; in licht thema donkerbruin). Nu zoals het taakblad: `border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft)`. Knoppen houden hun focusrand. CACHE `lists-v100`.
 
 **lists-v99 (3/12, Bjorn: "weken sliden van maandag t/m zondag, gsm en laptop"):** gsm-dagbalk klikt alleen vast op maandag (`button.mon`, `scroll-snap-stop: always`: één veeg = één week). Laptop Kalender opent op de maandag (`weekIdx`), klikt na zijwaarts scrollen vast op de dichtstbijzijnde maandag (`snapWeek`, 160 ms na het laatste scrollen), Vandaag = maandag van deze week. Pijltjes (Kalender én Taken) = maandag van volgende/vorige week. Laptop Taken blijft vrij scrollen en opent op gisteren (±4 dagen in beeld, anders is het weekend onbereikbaar). Getest in Chromium op laptop en gsm. CACHE `lists-v99`.
