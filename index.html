@@ -389,7 +389,9 @@ li.card.pl-lifted { opacity: .3; }
   .pl-week .wk-scroll { display: flex; gap: 4px; padding-top: 10px; margin-top: -10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; position: relative; }
   .pl-week .wk-scroll::-webkit-scrollbar { display: none; }
-  .pl-week .wk-scroll > button { flex: 0 0 calc((100% - 24px) / 7); scroll-snap-align: start; }
+  .pl-week .wk-scroll > button { flex: 0 0 calc((100% - 24px) / 7); scroll-snap-align: none; }
+  /* 3/12 (Bjorn): de dagbalk schuift per week, maandag t/m zondag; één veeg = één week */
+  .pl-week .wk-scroll > button.mon { scroll-snap-align: start; scroll-snap-stop: always; }
   .pl-week .wk-scroll > button[data-m]::before { content: attr(data-m); position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
     font: 700 var(--fs-micro) var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
   .pl-week .wk-scroll > button[data-m] { padding-top: 9px; }
@@ -2761,7 +2763,7 @@ function renderWeek() {
   const btns = Array.from({ length: (WK_BACK + WK_AHEAD) * 7 }, (_, i) => {
     const k = addDays(wkFrom, i), b = el("button"); b.dataset.k = k;
     if (dparse(k).getDate() === 1) b.dataset.m = fmtShort.format(dparse(k)).replace(/^\d+\s*/, "").replace(".", "");
-    b.type = "button"; b.className = k === t0 ? "today" : ""; b.setAttribute("aria-pressed", !plDump && k === plDay);
+    b.type = "button"; b.className = (k === t0 ? "today" : "") + (dparse(k).getDay() === 1 ? " mon" : ""); b.setAttribute("aria-pressed", !plDump && k === plDay);
     b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2)); const n = el("b", null, dparse(k).getDate()); b.append(n);
     { const c = shiftOf(k); if (c && c !== "vrij") b.append(el("em", "wk-shift " + c.toLowerCase(), c)); }
     if (groupOf(k).length) b.append(el("i"));
@@ -3025,7 +3027,7 @@ function updateRange(x, step) {
   plStart = k;
   $("plRange").textContent = `${fmtDay(k)} – ${fmtDay(addDays(k, 6))}`; rangeCaret(); planTitle();
   const t0 = today();
-  $("plToday").classList.toggle("on", k === homeDay());
+  $("plToday").classList.toggle("on", k === (plMode === "cal" ? mondayOf(t0) : homeDay()));
 }
 
 // Breed scherm, Taken: met muis of vinger zijwaarts door de dagen.
@@ -3062,9 +3064,11 @@ function calShell() {
   for (let h = 1; h < 24; h++) { const l = el("span", null, `${pad(h)}:00`); l.style.top = h * HPX + "px"; gut.append(l); }
   body.style.height = 24 * HPX + "px"; body.append(gut, el("div", "tl-track"));
   sc.append(body); wrap.append(hd, sc);
+  let snapT = 0, lastX = 0;
   sc.addEventListener("scroll", () => {
     hd.scrollLeft = sc.scrollLeft;
     if (needFill(sc, calW, sc.clientWidth - 46)) fillCal(wrap); else updateRange(sc.scrollLeft, calW);
+    if (sc.scrollLeft !== lastX) { lastX = sc.scrollLeft; clearTimeout(snapT); snapT = setTimeout(() => snapWeek(sc), 160); } // alleen bij zijwaarts scrollen
   });
   return wrap;
 }
@@ -3154,7 +3158,7 @@ function renderTasks(force) {
     if (!wrap) {
       wrap = calShell();
       board.replaceChildren(...lay(wrap, sidePanel));
-      fillCal(wrap, clampIdx(dayIdx(plStart)) * calW);
+      fillCal(wrap, weekIdx(dayIdx(plStart)) * calW); // altijd vanaf een maandag
     } else {
       swap(sidePanel);
       fillCal(wrap);
@@ -3590,10 +3594,21 @@ function drawAnalytics() {
 }
 
 // Laptop: de pijltjes schuiven een week op, Vandaag schuift terug naar vandaag. Telefoon: een dag verder of terug.
+// 3/12 (Bjorn): weken schuiven van maandag t/m zondag. weekIdx = index van de maandag van de week waarin index i valt (+ n weken).
+const weekIdx = (i, n = 0) => clampIdx(dayIdx(mondayOf(addDays(RANGE_START, Math.round(i)))) + n * 7);
+// Kalender (7 kolommen = één week): na het scrollen netjes op de dichtstbijzijnde maandag gaan staan.
+function snapWeek(sc) {
+  if (plMode !== "cal" || narrow.matches || !sc.isConnected) return;
+  const i = sc.scrollLeft / calW, a = weekIdx(i), target = (i - a > 3.5 ? weekIdx(i, 1) : a) * calW;
+  if (Math.abs(sc.scrollLeft - target) > 1) sc.scrollTo({ left: target, behavior: MQ.reduce.matches ? "auto" : "smooth" });
+}
 const scroller = () => plMode === "tasks" ? [document.querySelector(".pl-days"), COL_STEP] : [document.querySelector(".tl.week .tl-scroll"), calW];
 function shiftDays(n) {
   if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
-  const [sc, step] = scroller(); sc?.scrollBy({ left: n * 7 * step, behavior: "smooth" });
+  const [sc, step] = scroller(); if (!sc) return;
+  // naar de maandag van de volgende week; terug = naar de maandag van deze week, of van de vorige als je al op een maandag staat
+  const cur = sc.scrollLeft / step, target = n > 0 ? weekIdx(cur, 1) : cur - weekIdx(cur) > .5 ? weekIdx(cur) : weekIdx(cur, -1);
+  sc.scrollTo({ left: target * step, behavior: "smooth" });
 }
 // gsm, Planner: zijwaarts vegen over het dagvak = vorige/volgende dag (zoals de dagbalk erboven).
 // Het vak volgt je vinger; ver genoeg of snel genoeg losgelaten → het schuift weg en de nieuwe dag schuift binnen, anders veert het terug.
@@ -3647,7 +3662,7 @@ $("plToday").onclick = () => {
   if (narrow.matches) { renderTasks(); return; }
   renderTasks();
   const [sc, step] = scroller();
-  const left = clampIdx(dayIdx(homeDay())) * step;
+  const left = (plMode === "cal" ? weekIdx(dayIdx(t0)) : clampIdx(dayIdx(homeDay()))) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
 // ── ─────────────────────────────
