@@ -2,7 +2,7 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v85";
+const CACHE = "lists-v86";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
 const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", SUPABASE_JS]; // lists-v76: opstartbeelden niet meer vooraf (zie splash())
 const INDEX = new URL("./", self.registration.scope).href;
@@ -13,7 +13,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => (k.startsWith("lists-") && k !== CACHE) || k === "splash-seizoen").map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => (k.startsWith("lists-") && k !== CACHE) || (k.startsWith("splash-seizoen") && k !== SPLASH)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -56,7 +56,7 @@ async function asset(req, e) {
 
 // Opstartbeelden (splash/…jpg): eigen bewaarplek die een update overleeft. Pas ophalen als het beeld nodig is (alleen het huidige seizoen),
 // daarna altijd uit deze bewaarplek: zo wordt elk beeld maar één keer gedownload (2/12, Bjorn: zuinig met data, offline hoeft niet per se).
-const SPLASH = "splash-seizoen-2"; // lists-v85: nieuwe beelden (3/12), oude bewaarplek "splash-seizoen" wordt gewist
+const SPLASH = "splash-seizoen-3"; // lists-v86: herfst terug naar het originele design (3/12); oude bewaarplekken worden gewist
 async function splash(req) {
   const c = await caches.open(SPLASH);
   const hit = await c.match(req, { ignoreSearch: true });
