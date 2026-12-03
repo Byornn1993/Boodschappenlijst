@@ -1420,6 +1420,9 @@ body.just-loaded main.scroller > section { animation: skIn .4s var(--ease-out) b
 /* ══ opstartscherm ══ */
 #splash { position: fixed; inset: 0; z-index: var(--z-splash); pointer-events: none; transition: opacity .4s ease; will-change: opacity; }
 #splash.out { opacity: 0; }
+/* 3/12 (Bjorn: "opstartscherm hapert op de laptop"): zolang het opstartscherm het hele scherm bedekt, wordt de app eronder niet getekend.
+   Die tekende anders elk beeldje opnieuw (laadbalkjes die glanzen, lampje, Planner) en deed het logo en de tekst haperen. Bij het wegvagen (.out) is hij er gewoon. */
+body:has(> #splash:not(.out)) > :not(#splash) { visibility: hidden; }
 .sp-logo { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: var(--r-2xl); display: grid; place-items: center;
   background: linear-gradient(180deg, #2C3E50, #101418); box-shadow: 0 0 0 1px rgba(220,201,166,.2), 0 20px 50px rgba(0,0,0,.5), 0 0 60px rgba(176,141,87,.18); }
 .sp-logo svg { width: 52px; height: 52px; }
@@ -2173,7 +2176,18 @@ function dragStart(e, li, drop) {
 // Tijdens het slepen niet opnieuw tekenen (bv. door een sync), anders verdwijnt de regel onder je vinger.
 // Zolang nog niet alles is opgehaald staat er "Laden…" en geen "Je lijst is leeg".
 let loaded = false;
+// Opstartscherm eerst rustig laten spelen (3/12, Bjorn: "haperen op de laptop"): het logo, de naam en de slogan bewegen tot ±1,9 s.
+// Het eerste zware tekenwerk van de app (de Planner met al zijn dagen) viel net in die tijd en deed de animatie haperen.
+// Zolang het opstartscherm nog speelt, wacht render() tot daarna; het scherm blijft toch tot 3,69 s staan, dus je ziet niets later.
+const SPLASH_CALM = 1950;
+let splashRenderT = 0;
+function splashBusy() {
+  const sp = document.getElementById("splash");
+  return sp && !sp.dataset.out && !MQ.reduce.matches ? Math.max(0, SPLASH_CALM - performance.now()) : 0;
+}
 function render() {
+  const sw = splashBusy();
+  if (sw > 0) { if (!splashRenderT) splashRenderT = setTimeout(() => { splashRenderT = 0; render(); }, sw); return; }
   if (dragging || animHold) { renderLater = true; if (animHold) setTimeout(() => { if (!animHold && renderLater) { renderLater = false; render(); } }, FLAIR_DONE_MS + 60); return; }
   const focused = document.activeElement?.dataset?.grip;
   const was = loaded; loaded = tables.every(t => t.ready); $("loading").hidden = loaded;
