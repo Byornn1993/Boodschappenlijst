@@ -26,6 +26,7 @@ Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt,
 
 ## Harde regels
 - **Geen productiemigratie zonder expliciet "ja" van Bjorn.** Schrijf ze in `supabase/migrations/00X_….sql`, test ze met een script in `tests/db/`, leg uit wat ze doet. Daarna (met zijn ok): uitvoeren in de SQL Editor via zijn Chrome, voor en na tellen, datum in `supabase/migrations/LOG.md`.
+- **Pushen doet Bjorn zelf (afspraak 5/12):** Claude commit lokaal na een groene rooktest en zegt Bjorn dat hij `..\Push Ordo.cmd` kan dubbelklikken. Claude pusht niet zelf.
 - **Volgorde:** nieuwe kolom of tabel eerst in de database, dan pas de app pushen.
 - Secret/service role key, databasewachtwoord en wachtwoorden van Bjorn of Stéphanie: **nooit vragen, nooit invullen, nooit in de code**. De publishable key mag publiek. Geen e-mailadressen in de code (repo is publiek).
 - Geen accounts aanmaken en geen wachtwoorden kiezen: dat doet Bjorn zelf in Supabase.
