@@ -1362,6 +1362,21 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 @media (pointer: coarse) { .mp-months .toggle { min-height: 44px; } .mp-day { min-height: 50px; } }
 /* ook bij "Verminder beweging" (staat op Bjorns iPhone aan) openen, sluiten en schuiven met animatie */
 
+/* ══ lists-v103: "Taken volbracht" op de taakkaart zelf (alle subtaken af) ══ */
+.cheering { position: relative; }
+.card-cheer { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none; white-space: nowrap; overflow: hidden;
+  border-radius: inherit; font: 700 var(--fs-sm) var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+  background: var(--glass), color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 24px rgba(176,141,87,.28);
+  animation: cheerIn .45s var(--ease-out) both; }
+.card-cheer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255,236,200,.28) 50%, transparent 65%);
+  transform: translateX(-100%); animation: cheerShine 1s .25s var(--ease-in-out) both; }
+.card-cheer.out { animation: cheerOut .25s ease-in both; }
+.tl-block .card-cheer { font-size: var(--fs-xs); letter-spacing: .06em; }
+@keyframes cheerIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes cheerOut { to { opacity: 0; } }
+@keyframes cheerShine { to { transform: translateX(100%); } }
+
 /* ══ subtaken afvinken met dezelfde animatie als taken ══ */
 .sh-sname { position: relative; flex: 1; min-width: 0; display: flex; }
 .sh-sname input.txt { flex: 1; min-width: 0; }
@@ -3895,19 +3910,29 @@ function closeSheet(save) {
   const place = s.lastPlace;
   say(place === "dump" ? "Opgeslagen, staat in je Brain dump." : place && place !== today() ? `Opgeslagen, staat op ${dayLong(place)}.` : "Opgeslagen.");
 }
-// lists-v102: laatste subtaak afgevinkt → "Taken volbracht", blad sluit en de taak zelf wordt afgevinkt (met de gewone animatie).
-// Even wachten zodat je de streep over de laatste subtaak nog ziet; vink je intussen iets terug af, dan gebeurt er niets.
+// lists-v102/v103: laatste subtaak afgevinkt → blad sluit, "Taken volbracht" verschijnt óp de taak in de lijst (en op het agendablok),
+// daarna wordt de taak afgevinkt met de gewone animatie. Even wachten zodat je de streep over de laatste subtaak nog ziet;
+// vink je intussen iets terug open, dan gebeurt er niets.
 function subsAllDone(s) {
   setTimeout(() => {
     if (sheet !== s || !s.id || !s.subtasks.length || !s.subtasks.every(y => y.done)) return;
     sheetSave(); s.changed = false; // geen "Opgeslagen."-melding over de viering heen
     closeSheet(true);
-    flourish("✦ Taken volbracht ✦");
     const t = tasks.find(x => x.id === s.id); if (!t || t.done) return;
     setTimeout(() => {
-      const li = document.querySelector(`.card[data-id="${t.id}"]`);
-      if (li) doneWithFlair(li, t); else { tlFlair(t, "just-done"); setDone(t, true); allDoneCheck(t); }
-    }, 300);
+      const hosts = [...document.querySelectorAll(`.card[data-id="${t.id}"], .tl-block[data-id="${t.id}"]`)];
+      if (!hosts.length) flourish("✦ Taken volbracht ✦");
+      const cheers = hosts.map(h => { h.classList.add("cheering"); const c = el("span", "card-cheer", "✦ Taken volbracht ✦"); c.setAttribute("role", "status"); h.append(c); return c; });
+      setTimeout(() => {
+        cheers.forEach(c => c.classList.add("out"));
+        setTimeout(() => {
+          cheers.forEach(c => { c.parentElement?.classList.remove("cheering"); c.remove(); });
+          const cur = tasks.find(x => x.id === t.id) || t; if (cur.done) return;
+          const li = document.querySelector(`.card[data-id="${t.id}"]`);
+          if (li) doneWithFlair(li, cur); else { tlFlair(cur, "just-done"); setDone(cur, true); allDoneCheck(cur); }
+        }, 250);
+      }, 1300);
+    }, 320);
   }, 650);
 }
 // Linkerklik op een Google-afspraak: hetzelfde taakblad. Pas je iets aan, dan wordt het een Ordo-taak (Google verandert niet).
