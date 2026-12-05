@@ -29,14 +29,14 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v106 (5/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v107 (5/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v107** (5/12): schermbreedtes vastgelegd (420 / 600 / 720 / 900 / 1180 / 1240).
 - **lists-v106** (5/12): afrondingen op één schaal (menubalk en bladen 28 px).
 - **lists-v105** (5/12): nieuw agendablok: duur kiezen (klikken en slepen op de laptop, greepje onderaan op gsm en laptop), daarna het onderwerp typen.
 - **lists-v104** (5/12): opstartscherm volledig 3x per dag ('s morgens, 's middags, 's avonds), anders kort (±1 s).
 - **lists-v103** (5/12): "Taken volbracht" op de taakkaart zelf in plaats van midden op het scherm.
-- **lists-v102** (5/12): laatste subtaak afvinken = taak af, het blad sluit vanzelf.
 
 Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-05-ordo-onderhoudsplan.md`). Nog door Bjorn te testen op de iPhone: Google-afspraken verslepen (v96), panelen openschuiven op de laptop (v88).
 

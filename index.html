@@ -22,7 +22,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1080x2340.png">
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>/* Schermbreedtes (lists-v107, onderhoud stap 5). CSS kan geen variabelen in @media gebruiken, dus dit is de vaste lijst; gebruik geen andere:
+   420  heel smalle gsm (≤ 420)            600  smal: Analytics, snelle vaste items (≤ 600 / ≥ 601)
+   720  gsm ↔ groter (≤ 720 / ≥ 721) = MQ.narrow, de hoofdgrens   900  zijbalk links (≥ 900, hoogte ≥ 501)
+   1180 Planner zonder vast paneel rechts (≤ 1180) = MQ.noSide       1240 breed: Vast in Boodschappen (≥ 1240) = MQ.wideList
+   Hoogtes: ≤ 500 = gsm liggend (MQ.compactLand), ≤ 540 = lage laptop of tablet liggend. */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Ordo</title>
 <meta name="theme-color" content="#101418">
 <script>/* Thema vóór de eerste tekening: data-theme is altijd "light" of "dark" (ook bij "automatisch"). */try{var t=localStorage.getItem('lists-theme')||'dark';document.documentElement.setAttribute('data-theme',t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark')}catch(e){}</script>
@@ -1553,7 +1558,7 @@ body.qdrag .qbox { border-style: dashed; }
 @media (hover: none) { .qlegend small { display: none; } }
 @media (pointer: coarse) { .qbox .qchip { min-height: 44px; } .qchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 #stdRecent .qgrid { grid-template-columns: 1fr; }
-@media (min-width: 560px) { #stdRecent .qgrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+@media (min-width: 601px) { #stdRecent .qgrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
 /* vuilbakje in het winkelmenuutje */
 .shoppop { align-items: center; }
 .shoppop .sp-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: color-mix(in srgb, var(--glass-gold, var(--accent)) 30%, transparent); }
