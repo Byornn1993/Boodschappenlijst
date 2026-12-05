@@ -2100,41 +2100,38 @@ document.addEventListener("pointerdown", e => {
   const li = e.target.closest(".list li");
   if (!li?.swipe || e.target.closest(".grip, input:not(.check), select, form")) return;
   if (li.closest(".pl-days")) return; // breed scherm, Taken: vinger zijwaarts = door de dagen scrollen
-  const ul = li.parentElement, x0 = e.clientX, y0 = e.clientY, w = li.offsetWidth, limit = Math.min(110, w * .35);
-  let dx = 0, on = false, under = null;
+  const ul = li.parentElement, w = li.offsetWidth, limit = Math.min(110, w * .35);
+  let dx = 0, under = null;
   const act = () => dx > 0 ? li.swipe.right : li.swipe.left;
-  const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
-  const reset = () => {
-    li.classList.remove("swiping"); li.style.transform = li.style.transition = ""; under?.remove();
-    dragging = false; if (renderLater) { renderLater = false; render(); }
-  };
-  const move = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    const mx = ev.clientX - x0, my = ev.clientY - y0;
-    if (!on) {
-      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return stop(); // omhoog/omlaag = gewoon scrollen
-      if (Math.abs(mx) < 12) return;
-      if (!$("ctxMenu").hidden) return stop(); // lang ingedrukt: het menu staat open, niet vegen
-      on = true; dragging = true; li.classList.add("swiping");
+  drag(e, {
+    bodyClass: false, prevent: false, suppress: 0,
+    canStart: (ev, mx, my) => {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return "stop"; // omhoog/omlaag = gewoon scrollen
+      if (Math.abs(mx) < 12) return false;
+      if (!$("ctxMenu").hidden) return "stop"; // lang ingedrukt: het menu staat open, niet vegen
+      return true;
+    },
+    start: () => {
+      li.classList.add("swiping");
       under = document.createElement("div"); under.className = "swipe-under"; under.setAttribute("aria-hidden", "true");
       under.style.top = li.offsetTop + "px"; under.style.height = li.offsetHeight + "px"; ul.append(under);
-    }
-    dx = act() ? mx : mx / 4; // geen actie die kant op: alleen een beetje meegeven
-    const a = act();
-    li.style.transform = `translateX(${dx}px)`;
-    under.className = `swipe-under ${dx > 0 ? "right" : "left"} ${a?.tone || ""}${a && Math.abs(dx) > limit ? " armed" : ""}`;
-    under.textContent = a ? a.text : "";
-  };
-  const up = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    stop(); if (!on) return;
-    swipedUntil = Date.now() + 450;
-    const a = act(), go = ev.type === "pointerup" && a && Math.abs(dx) > limit;
-    li.style.transition = "transform .18s ease";
-    li.style.transform = go ? `translateX(${dx > 0 ? w : -w}px)` : "";
-    setTimeout(() => { reset(); if (go) a.fn(); }, 180);
-  };
-  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    },
+    move: (ev, mx) => {
+      dx = act() ? mx : mx / 4; // geen actie die kant op: alleen een beetje meegeven
+      const a = act();
+      li.style.transform = `translateX(${dx}px)`;
+      under.className = `swipe-under ${dx > 0 ? "right" : "left"} ${a?.tone || ""}${a && Math.abs(dx) > limit ? " armed" : ""}`;
+      under.textContent = a ? a.text : "";
+    },
+    end: (ev, ok) => {
+      swipedUntil = Date.now() + 450;
+      const a = act(), go = ok && a && Math.abs(dx) > limit;
+      li.style.transition = "transform .18s ease";
+      li.style.transform = go ? `translateX(${dx > 0 ? w : -w}px)` : "";
+      setTimeout(() => { li.classList.remove("swiping"); li.style.transform = li.style.transition = ""; under?.remove(); if (go) a.fn(); }, 180);
+      return 180;
+    },
+  });
 });
 // Na het vegen geen losse tik meer laten doorkomen (anders vinkt het label alsnog af)
 document.addEventListener("click", e => { if (e.isTrusted && Date.now() < swipedUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -2180,6 +2177,52 @@ function grip(li, group, item, key, store) {
   return g;
 }
 
+// ── Eén sleepmotor (lists-v109, onderhoud stap 7 deel 2). Alle slepen en vegen delen dezelfde basis: alleen dezelfde vinger/muis volgen,
+// pas beginnen na een drempel, `dragging` en `drag-active` zetten, en aan het einde alles opruimen (luisteraars, meescrollen,
+// dragSuppress, een uitgestelde render). Elke gebruiker geeft alleen zijn eigen stukken mee:
+//   threshold  px voor het slepen begint (0 = meteen)          canStart(ev, dx, dy) → true | false | "stop" (in plaats van threshold)
+//   start(ev)  begint echt   move(ev, dx, dy)   end(ev, ok) → eventueel ms wachten vóór het opruimen (ok = losgelaten, niet geannuleerd)
+//   touchLock  pagina niet laten scrollen ("now" = al vanaf het neerzetten)   bodyClass (standaard aan)   prevent (standaard aan)
+//   suppress   ms dat een klik daarna genegeerd wordt (standaard 300, 0 = niet)   cancel()  losgelaten vóór het slepen begon
+function drag(e, o) {
+  const x0 = e.clientX, y0 = e.clientY;
+  let on = false;
+  if (o.touchLock === "now") touchDragging = true;
+  const stop = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); };
+  const begin = ev => {
+    on = true; dragging = true;
+    if (o.bodyClass !== false) document.body.classList.add("drag-active");
+    if (o.touchLock) touchDragging = true;
+    o.start?.(ev);
+  };
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if (!on) {
+      const go = o.canStart ? o.canStart(ev, dx, dy) : Math.hypot(dx, dy) >= (o.threshold ?? 0);
+      if (go === "stop") { stop(); if (o.touchLock) touchDragging = false; return; }
+      if (!go) return;
+      begin(ev);
+    }
+    if (o.prevent !== false) ev.preventDefault();
+    o.move?.(ev, dx, dy);
+  };
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    stop(); tlAutoStop(); if (o.touchLock) touchDragging = false;
+    if (!on) return o.cancel?.();
+    if (o.bodyClass !== false) document.body.classList.remove("drag-active");
+    const done = () => {
+      dragging = false; if (o.suppress !== 0) dragSuppress = Date.now() + (o.suppress ?? 300);
+      if (renderLater) { renderLater = false; render(); }
+    };
+    const wait = o.end?.(ev, ev.type === "pointerup");
+    if (wait) setTimeout(done, wait); else done();
+  };
+  if (o.threshold === 0 && !o.canStart) begin(e);
+  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+}
+
 function dragStart(e, li, drop) {
   if (e.button > 0 || dragging) return;
   const ul = li.parentElement;
@@ -2189,37 +2232,33 @@ function dragStart(e, li, drop) {
   e.preventDefault();
   const rects = sibs.map(s => s.getBoundingClientRect()), h = rects[idx].height;
   // Scrollen gebeurt niet meer op de pagina maar in de dichtstbijzijnde scrollende doos (lijst, kolom of het middenstuk)
-  const sp = scrollParent(ul), y0 = e.clientY, sy0 = sp.scrollTop;
+  const sp = scrollParent(ul), sy0 = sp.scrollTop;
   const minDy = rects[0].top - rects[idx].top, maxDy = rects[rects.length - 1].bottom - rects[idx].bottom;
   let to = idx;
   const bar = document.querySelector(".tabs"), barH = getComputedStyle(bar).position === "fixed" && bar.getBoundingClientRect().top > innerHeight / 2 ? bar.offsetHeight : 0;
-  dragging = true; ul.classList.add("sorting"); li.classList.add("dragging"); document.body.classList.add("drag-active");
-  const move = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    ev.preventDefault();
-    // De regel blijft binnen de lijst, maar de vinger bepaalt waar hij landt.
-    const raw = ev.clientY - y0 + sp.scrollTop - sy0, dy = Math.min(maxDy, Math.max(minDy, raw));
-    li.style.transform = `translateY(${dy}px)`;
-    const mid = rects[idx].top + h / 2 + raw;
-    to = sibs.reduce((n, s, i) => n + (i !== idx && rects[i].top + rects[i].height / 2 < mid ? 1 : 0), 0);
-    sibs.forEach((s, i) => {
-      if (i === idx) return;
-      const shift = idx < to && i > idx && i <= to ? -h : to < idx && i >= to && i < idx ? h : 0;
-      s.style.transform = shift ? `translateY(${shift}px)` : "";
-    });
-    const sr = sp.getBoundingClientRect();
-    if (ev.clientY < sr.top + 50) sp.scrollBy(0, -10); else if (ev.clientY > Math.min(sr.bottom, innerHeight - barH) - 50) sp.scrollBy(0, 10);
-  };
-  const end = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    sibs.forEach(s => s.style.transform = "");
-    ul.classList.remove("sorting"); li.classList.remove("dragging"); document.body.classList.remove("drag-active");
-    dragging = false;
-    if (ev.type === "pointerup" && to !== idx) drop(to);
-    if (renderLater) { renderLater = false; render(); }
-  };
-  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  drag(e, {
+    threshold: 0, suppress: 0,
+    start: () => { ul.classList.add("sorting"); li.classList.add("dragging"); },
+    move: (ev, _dx, dy0) => {
+      // De regel blijft binnen de lijst, maar de vinger bepaalt waar hij landt.
+      const raw = dy0 + sp.scrollTop - sy0, dy = Math.min(maxDy, Math.max(minDy, raw));
+      li.style.transform = `translateY(${dy}px)`;
+      const mid = rects[idx].top + h / 2 + raw;
+      to = sibs.reduce((n, s, i) => n + (i !== idx && rects[i].top + rects[i].height / 2 < mid ? 1 : 0), 0);
+      sibs.forEach((s, i) => {
+        if (i === idx) return;
+        const shift = idx < to && i > idx && i <= to ? -h : to < idx && i >= to && i < idx ? h : 0;
+        s.style.transform = shift ? `translateY(${shift}px)` : "";
+      });
+      const sr = sp.getBoundingClientRect();
+      if (ev.clientY < sr.top + 50) sp.scrollBy(0, -10); else if (ev.clientY > Math.min(sr.bottom, innerHeight - barH) - 50) sp.scrollBy(0, 10);
+    },
+    end: (ev, ok) => {
+      sibs.forEach(s => s.style.transform = "");
+      ul.classList.remove("sorting"); li.classList.remove("dragging");
+      if (ok && to !== idx) { dragging = false; drop(to); }
+    },
+  });
 }
 
 // Tijdens het slepen niet opnieuw tekenen (bv. door een sync), anders verdwijnt de regel onder je vinger.
@@ -2993,53 +3032,46 @@ function moveTask(t, key, idx) {
 // Telefoon: volgorde met het greepje, naar een andere dag via de taak zelf (tik erop).
 function cardDrag(e, li, t) {
   if (e.pointerType !== "mouse" || e.button !== 0 || dragging || e.target.closest(".check, button, input, select, a")) return;
-  const x0 = e.clientX, y0 = e.clientY, r = li.getBoundingClientRect(), ox = x0 - r.left, oy = y0 - r.top;
+  const r = li.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
   const days = document.querySelector(".pl-days");
   let ghost = null, mark = null, drop = null, tg = null;
-  const move = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    if (!ghost) {
-      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
-      dragging = true; document.body.classList.add("drag-active");
+  drag(e, {
+    threshold: 6,
+    start: () => {
       ghost = el("ul", "list plan pl-ghost"); ghost.style.width = r.width + "px"; ghost.append(li.cloneNode(true)); document.body.append(ghost);
       li.classList.add("pl-lifted"); mark = el("li", "pl-mark");
-    }
-    ev.preventDefault();
-    ghost.style.transform = `translate(${ev.clientX - ox}px, ${ev.clientY - oy}px) rotate(1.5deg)`;
-    const hit = document.elementFromPoint(ev.clientX, ev.clientY), tc = hit?.closest(".tl-col");
-    if (tc) {
-      // Boven de tijdlijn: de taak krijgt het uur waar je hem loslaat
-      mark.remove(); document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
-      const s = clampStart(snap((ev.clientY - tc.getBoundingClientRect().top) * 60 / HPX - 15));
-      tg ||= el("div", "tl-ghost"); tg.style.top = s * HPX / 60 + "px"; tg.style.height = (t.minutes || 30) * HPX / 60 + "px";
-      tg.textContent = `${hm(s)} · ${t.name}`; tc.append(tg);
-      drop = { key: tc.dataset.day, start: s }; tlAutoScroll(ev); return;
-    }
-    tg?.remove();
-    const col = hit?.closest(".pl-col");
-    document.querySelectorAll(".pl-col.over").forEach(c => c !== col && c.classList.remove("over"));
-    if (!col) { mark.remove(); drop = null; }
-    else {
-      col.classList.add("over");
-      const ul = col.querySelector(".open-list"), cards = [...ul.children].filter(x => x.classList.contains("card") && x !== li);
-      const idx = cards.filter(c => { const b = c.getBoundingClientRect(); return b.top + b.height / 2 < ev.clientY; }).length;
-      ul.insertBefore(mark, cards[idx] || null);
-      drop = { key: col.dataset.key, idx };
-    }
-    if (days) { const b = days.getBoundingClientRect(); days.scrollLeft += ev.clientX < b.left + 50 && ev.clientX > b.left ? -16 : ev.clientX > b.right - 50 ? 16 : 0; }
-    if (col) { const r = col.getBoundingClientRect(); if (ev.clientY < r.top + 50) col.scrollBy(0, -12); else if (ev.clientY > r.bottom - 50) col.scrollBy(0, 12); }
-  };
-  const end = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    if (!ghost) return;
-    ghost.remove(); mark.remove(); tg?.remove(); li.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
-    document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
-    dragging = false; dragSuppress = Date.now() + 300;
-    if (ev.type === "pointerup" && drop) drop.start != null ? scheduleAt(t, drop.key, drop.start) : moveTask(t, drop.key, drop.idx);
-    if (renderLater) { renderLater = false; render(); }
-  };
-  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    },
+    move: ev => {
+      ghost.style.transform = `translate(${ev.clientX - ox}px, ${ev.clientY - oy}px) rotate(1.5deg)`;
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY), tc = hit?.closest(".tl-col");
+      if (tc) {
+        // Boven de tijdlijn: de taak krijgt het uur waar je hem loslaat
+        mark.remove(); document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
+        const s = clampStart(snap((ev.clientY - tc.getBoundingClientRect().top) * 60 / HPX - 15));
+        tg ||= el("div", "tl-ghost"); tg.style.top = s * HPX / 60 + "px"; tg.style.height = (t.minutes || 30) * HPX / 60 + "px";
+        tg.textContent = `${hm(s)} · ${t.name}`; tc.append(tg);
+        drop = { key: tc.dataset.day, start: s }; tlAutoScroll(ev); return;
+      }
+      tg?.remove();
+      const col = hit?.closest(".pl-col");
+      document.querySelectorAll(".pl-col.over").forEach(c => c !== col && c.classList.remove("over"));
+      if (!col) { mark.remove(); drop = null; }
+      else {
+        col.classList.add("over");
+        const ul = col.querySelector(".open-list"), cards = [...ul.children].filter(x => x.classList.contains("card") && x !== li);
+        const idx = cards.filter(c => { const b = c.getBoundingClientRect(); return b.top + b.height / 2 < ev.clientY; }).length;
+        ul.insertBefore(mark, cards[idx] || null);
+        drop = { key: col.dataset.key, idx };
+      }
+      if (days) { const b = days.getBoundingClientRect(); days.scrollLeft += ev.clientX < b.left + 50 && ev.clientX > b.left ? -16 : ev.clientX > b.right - 50 ? 16 : 0; }
+      if (col) { const cr = col.getBoundingClientRect(); if (ev.clientY < cr.top + 50) col.scrollBy(0, -12); else if (ev.clientY > cr.bottom - 50) col.scrollBy(0, 12); }
+    },
+    end: (ev, ok) => {
+      ghost.remove(); mark.remove(); tg?.remove(); li.classList.remove("pl-lifted");
+      document.querySelectorAll(".pl-col.over").forEach(c => c.classList.remove("over"));
+      if (ok && drop) { dragging = false; drop.start != null ? scheduleAt(t, drop.key, drop.start) : moveTask(t, drop.key, drop.idx); }
+    },
+  });
 }
 
 // Twee weergaven, zoals in Ellie. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
@@ -3321,36 +3353,29 @@ function tlCol(key, isToday) {
   };
   col.onpointerdown = e => {
     if (e.pointerType !== "mouse" || e.button !== 0 || e.target !== col || dragging) return;
-    const top = () => col.getBoundingClientRect().top, y0 = e.clientY;
-    const a = Math.max(0, Math.floor((y0 - top()) * 60 / HPX / SNAP) * SNAP);
-    let on = false, ghost = null, span = null;
+    const top = () => col.getBoundingClientRect().top;
+    const a = Math.max(0, Math.floor((e.clientY - top()) * 60 / HPX / SNAP) * SNAP);
+    let ghost = null, span = null;
     const calc = ev => {
       const b = (ev.clientY - top()) * 60 / HPX;
       let s = a, en = Math.ceil(b / SNAP) * SNAP;
       if (b < a) { s = Math.max(0, Math.floor(b / SNAP) * SNAP); en = a + SNAP; }
       en = Math.min(1440, Math.max(s + SNAP, en)); return { s, m: en - s };
     };
-    const move = ev => {
-      if (ev.pointerId !== e.pointerId) return;
-      if (!on) {
-        if (Math.abs(ev.clientY - y0) < 6) return;
-        on = true; dragging = true; document.body.classList.add("drag-active");
+    drag(e, {
+      canStart: (ev, dx, dy) => Math.abs(dy) >= 6,
+      start: () => {
         document.querySelector(".tl-new .tl-input")?.blur(); // een vorig nieuw blok eerst bewaren
         ghost = el("div", "tl-ghost"); col.append(ghost);
-      }
-      ev.preventDefault(); span = calc(ev);
-      ghost.style.top = span.s * HPX / 60 + "px"; ghost.style.height = span.m * HPX / 60 + "px";
-      ghost.textContent = `${hm(span.s)}–${hm(span.s + span.m)}`;
-      tlAutoScroll(ev, () => move(ev));
-    };
-    const end = ev => {
-      if (ev.pointerId !== e.pointerId) return;
-      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); tlAutoStop();
-      if (!on) return;
-      ghost.remove(); dragging = false; document.body.classList.remove("drag-active"); dragSuppress = Date.now() + 300;
-      if (ev.type === "pointerup" && span) tlNew(col, key, span.s, span.m);
-    };
-    addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+      },
+      move: function mv(ev) {
+        span = calc(ev);
+        ghost.style.top = span.s * HPX / 60 + "px"; ghost.style.height = span.m * HPX / 60 + "px";
+        ghost.textContent = `${hm(span.s)}–${hm(span.s + span.m)}`;
+        tlAutoScroll(ev, () => mv(ev));
+      },
+      end: (ev, ok) => { ghost.remove(); if (ok && span) { dragging = false; tlNew(col, key, span.s, span.m); } },
+    });
   };
   return col;
 }
@@ -3388,18 +3413,17 @@ function tlNew(col, key, s, m) {
   grip.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
-    resizing = true; dragging = true; if (e.pointerType !== "mouse") touchDragging = true;
-    b.classList.add("resizing");
-    const y0 = e.clientY, m0 = m;
-    const move = ev => { if (ev.pointerId !== e.pointerId) return; ev.preventDefault(); m = Math.min(1440 - s, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX))); size(); };
-    const end = ev => {
-      if (ev.pointerId !== e.pointerId) return;
-      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-      dragging = false; touchDragging = false; dragSuppress = Date.now() + 300; b.classList.remove("resizing");
-      if (document.activeElement !== inp) inp.focus({ preventScroll: true });
-      resizing = false;
-    };
-    addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    resizing = true; const m0 = m;
+    drag(e, {
+      threshold: 0, bodyClass: false, touchLock: e.pointerType !== "mouse",
+      start: () => b.classList.add("resizing"),
+      move: (ev, _dx, dy) => { m = Math.min(1440 - s, Math.max(SNAP, snap(m0 + dy * 60 / HPX))); size(); },
+      end: () => {
+        b.classList.remove("resizing");
+        if (document.activeElement !== inp) inp.focus({ preventScroll: true });
+        resizing = false;
+      },
+    });
   });
   b.onclick = e => { e.stopPropagation(); if (e.target !== inp) inp.focus({ preventScroll: true }); };
   col.append(b); inp.focus({ preventScroll: true });
@@ -3441,44 +3465,38 @@ document.addEventListener("touchmove", e => { if (touchDragging) e.preventDefaul
 function tlDrag(e, b, o) {
   const touch = o.touch;
   if (touch ? dragging : e.pointerType !== "mouse" || e.button !== 0 || dragging) return;
-  if (!touch) e.preventDefault(); else touchDragging = true;
-  const resize = !touch && !!o.resize && e.target.classList.contains("tl-resize"), x0 = e.clientX, y0 = e.clientY;
-  const m0 = o.minutes, grab = y0 - b.getBoundingClientRect().top;
-  let on = false, drop = null, ghost = null;
-  const move = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    if (!on) {
-      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < (touch ? 8 : 4)) return;
-      on = true; dragging = true; document.body.classList.add("drag-active");
+  if (!touch) e.preventDefault();
+  const resize = !touch && !!o.resize && e.target.classList.contains("tl-resize");
+  const m0 = o.minutes, grab = e.clientY - b.getBoundingClientRect().top;
+  let drop = null, ghost = null;
+  drag(e, {
+    threshold: touch ? 8 : 4, touchLock: touch ? "now" : false,
+    start: () => {
       if (touch) closeCtx(); // menu weg zodra je begint te schuiven
       if (!resize) { b.classList.add("pl-lifted"); ghost = el("div", "tl-ghost"); ghost.style.height = m0 * HPX / 60 + "px"; }
-    }
-    ev.preventDefault();
-    if (resize) {
-      const m = Math.min(1440 - o.start, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX)));
-      b.style.height = m * HPX / 60 - 2 + "px"; drop = { minutes: m }; return;
-    }
-    const col = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".tl-col");
-    if (!col) { ghost.remove(); drop = null; return; }
-    const st = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
-    ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${o.label}`; col.append(ghost);
-    drop = { day: col.dataset.day, start: st };
-    tlAutoScroll(ev, () => move(ev));
-  };
-  const end = ev => {
-    if (ev.pointerId !== e.pointerId) return;
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
-    touchDragging = false; tlAutoStop();
-    if (!on) return;
-    ghost?.remove(); b.classList.remove("pl-lifted"); document.body.classList.remove("drag-active");
-    dragging = false; dragSuppress = Date.now() + 300;
-    if (ev.type === "pointerup" && drop) {
-      if (drop.minutes) o.onResize(drop.minutes);
-      else o.onDrop(drop.day, drop.start);
-    }
-    renderLater = false; render();
-  };
-  addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    },
+    move: function mv(ev, _dx, dy) {
+      if (resize) {
+        const m = Math.min(1440 - o.start, Math.max(SNAP, snap(m0 + dy * 60 / HPX)));
+        b.style.height = m * HPX / 60 - 2 + "px"; drop = { minutes: m }; return;
+      }
+      const col = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".tl-col");
+      if (!col) { ghost.remove(); drop = null; return; }
+      const st = clampStart(snap((ev.clientY - grab - col.getBoundingClientRect().top) * 60 / HPX));
+      ghost.style.top = st * HPX / 60 + "px"; ghost.textContent = `${hm(st)} · ${o.label}`; col.append(ghost);
+      drop = { day: col.dataset.day, start: st };
+      tlAutoScroll(ev, () => mv(ev, _dx, dy));
+    },
+    end: (ev, ok) => {
+      ghost?.remove(); b.classList.remove("pl-lifted");
+      dragging = false;
+      if (ok && drop) {
+        if (drop.minutes) o.onResize(drop.minutes);
+        else o.onDrop(drop.day, drop.start);
+      }
+      renderLater = false; render();
+    },
+  });
 }
 // Eigen taak: verplaatsen (dag en uur) of met de onderrand langer/korter maken.
 function blockDrag(e, b, t, touch) {

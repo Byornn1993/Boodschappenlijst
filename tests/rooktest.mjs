@@ -97,6 +97,15 @@ async function slot(page, hour) {
   }, hour);
 }
 
+// Vinger-slepen via Chromium (CDP): van (x, y) in stappen naar (x2, y2).
+async function fingerDrag(ctx, page, x, y, x2, y2, { steps = 10, hold = 0 } = {}) {
+  const cdp = await ctx.newCDPSession(page);
+  const send = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }] });
+  await send('touchStart', x, y); if (hold) await page.waitForTimeout(hold);
+  for (let i = 1; i <= steps; i++) { await send('touchMove', x + ((x2 - x) * i) / steps, y + ((y2 - y) * i) / steps); await page.waitForTimeout(25); }
+  await send('touchEnd'); await page.waitForTimeout(450);
+}
+
 try {
   // ── Gsm staand: alle handelingen ──
   {
@@ -163,6 +172,26 @@ try {
     it = (await db(page, 'lists_items')).find((x) => x.name === 'Rooktest melk');
     check(`${L}: boodschap afvinken (in mandje)`, !!it && it.done === true);
 
+
+    // Volgorde slepen met het greepje (twee boodschappen) en vegen naar rechts = afvinken
+    await addVia(page, '#inList', 'Rooktest brood'); await addVia(page, '#inList', 'Rooktest kaas');
+    {
+      await page.evaluate(() => document.activeElement?.blur()); await page.waitForTimeout(300); // toetsenbord dicht: greepjes verschijnen
+      const rowOf = (n) => page.locator('.list li:visible', { hasText: n }).first();
+      const gA = await rowOf('Rooktest brood').locator('.grip').boundingBox(), gB = await rowOf('Rooktest kaas').locator('.grip').boundingBox();
+      if (gA && gB) {
+        const before = await page.evaluate(() => [...document.querySelectorAll('.list li .name')].map((n) => n.textContent.trim()).filter((n) => /Rooktest (brood|kaas)/.test(n)));
+        await fingerDrag(ctx, page, gB.x + gB.width / 2, gB.y + gB.height / 2, gB.x + gB.width / 2, gA.y + 2, { steps: 12 });
+        const after = await page.evaluate(() => [...document.querySelectorAll('.list li .name')].map((n) => n.textContent.trim()).filter((n) => /Rooktest (brood|kaas)/.test(n)));
+        check(`${L}: volgorde slepen met het greepje`, before.join() !== after.join() && after[0] === 'Rooktest kaas', `${before.join(' > ')} → ${after.join(' > ')}`);
+      } else check(`${L}: greepjes gevonden`, false);
+      const row = await rowOf('Rooktest brood').boundingBox();
+      await fingerDrag(ctx, page, row.x + 60, row.y + row.height / 2, row.x + 60 + 200, row.y + row.height / 2, { steps: 10 });
+      await page.waitForTimeout(2600); // vegen → afvink-animatie → pas dan in de database
+      const it2 = (await db(page, 'lists_items')).find((x) => x.name === 'Rooktest brood');
+      check(`${L}: vegen naar rechts = in mandje`, !!it2 && it2.done === true);
+    }
+
     // Vast, Challenges, Later kopen
     await tap(page, touch, '#tabStd'); await page.waitForTimeout(400);
     if (await page.locator('#inStd').isVisible()) {
@@ -204,6 +233,20 @@ try {
     await addVia(page, `input[placeholder="+ Taak toevoegen"] >> nth=${n}`, 'Rooktest dagtaak');
     const d = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest dagtaak');
     check(`${L}: taak op een dag toevoegen`, !!d && !!d.day);
+    // Kaart slepen naar de volgende dagkolom (Taken)
+    {
+      const card = page.locator('li.card:visible', { hasText: 'Rooktest dagtaak' }).first();
+      await card.scrollIntoViewIfNeeded().catch(() => {}); await card.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
+      const cb = await card.boundingBox();
+      const day0 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest dagtaak')?.day;
+      const target = await page.evaluate((x) => { const cols = [...document.querySelectorAll('.pl-col')].map((c) => c.getBoundingClientRect()).filter((r) => r.left > x + 40 && r.right <= innerWidth); return cols[0] ? { x: cols[0].left + cols[0].width / 2, y: cols[0].top + 140 } : null; }, cb.x + cb.width);
+      if (target) {
+        await page.mouse.move(cb.x + 30, cb.y + cb.height / 2); await page.mouse.down();
+        await page.mouse.move(target.x, target.y, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(500);
+        const day1 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest dagtaak')?.day;
+        check(`${L}: kaart naar een andere dag slepen`, !!day1 && day1 !== day0, `${day0} → ${day1}`);
+      } else check(`${L}: tweede dagkolom in beeld`, false);
+    }
     // Kalender: klikken en slepen van 14:00 tot 15:30 = blok van 90 min, daarna typen (lists-v105)
     await tap(page, touch, '#plModeCal'); await page.waitForTimeout(600);
     {
@@ -217,6 +260,20 @@ try {
         await page.keyboard.type('Rooktest sleepblok'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
         const t3 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
         check(`${L}: sleepblok bewaard als 14:00, 90 min`, !!t3 && t3.start_time?.startsWith('14:00') && t3.minutes === 90, t3 ? `${t3.start_time}, ${t3.minutes} min` : 'niet gevonden');
+        // Blok verslepen (1 uur later) en onderrand langer trekken (30 min)
+        {
+          const blk = page.locator('.tl-block', { hasText: 'Rooktest sleepblok' }).first();
+          let bb = await blk.boundingBox();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + 10); await page.mouse.down();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + 10 + p0.hpx, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(500);
+          let t5 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
+          check(`${L}: blok verslepen naar 15:00`, !!t5 && t5.start_time?.startsWith('15:00'), t5?.start_time);
+          bb = await page.locator('.tl-block', { hasText: 'Rooktest sleepblok' }).first().boundingBox();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height - 2); await page.mouse.down();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height - 2 + p0.hpx / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500);
+          t5 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
+          check(`${L}: blok langer trekken naar 120 min`, !!t5 && t5.minutes === 120, `${t5?.minutes} min`);
+        }
         // gewone klik: blok van 30 min, greepje met de muis 30 min langer
         const p1 = await slot(page, 17);
         await page.mouse.click(p1.x, p1.y + 3); await page.waitForTimeout(300);
