@@ -60,6 +60,7 @@
   --fs-micro:9px; --fs-2xs:10.5px; --fs-xs:11.5px; --fs-sm:12.5px; --fs-md:13px; --fs-ui:14px; --fs-body:15px; --fs-input:16px;
   --fs-lead:18px; --fs-head:20px; --fs-display:22px; --fs-display-lg:24px; --fs-title-sm:28px; --fs-title:30px;
   --r-xs:8px; --r-md:12px; --r-lg:18px; --r-xl:22px; --r-2xl:24px; --r-3xl:28px; /* 3xl: menubalk, bladen en grote glazen panelen (lists-v106) */
+  --t-fast:.16s; --t-norm:.3s; --t-slow:.5s; /* lists-v108: 3 tempo's — snel = menuutjes, normaal = bladen/panelen/pagina's, traag = zelden (afvinken heeft eigen feestelijke tijden) */
   --ease-out:cubic-bezier(.32,.72,0,1); --ease-in-out:cubic-bezier(.65,0,.35,1); --ease-std:cubic-bezier(.4,0,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
   --z-nav:15; --z-nav-brand:16; --z-toast:20; --z-share:26; --z-backdrop:30; --z-nav-plan:31; --z-menu:35; --z-popover:40; --z-celebrate:45; --z-sheet-top:60; --z-splash:100;
   color-scheme:dark; }
@@ -615,10 +616,10 @@ li.card.pl-lifted { opacity: .3; }
 }
 body.sheet-open { overflow: hidden; }
 /* blad schuift rustig omhoog (gsm) of van rechts in (laptop), en weer weg bij sluiten */
-#sheet:not([hidden]) { animation: shFade .32s ease-out both; }
-#sheet:not([hidden]) .sheet { animation: shUp .46s var(--ease-out) both; }
-#sheet.closing { animation: shFadeOut .28s ease-in both; pointer-events: none; }
-#sheet.closing .sheet { animation: shDown .28s var(--ease-in) both; }
+#sheet:not([hidden]) { animation: shFade var(--t-norm) ease-out both; }
+#sheet:not([hidden]) .sheet { animation: shUp var(--t-norm) var(--ease-out) both; }
+#sheet.closing { animation: shFadeOut var(--t-norm) ease-in both; pointer-events: none; }
+#sheet.closing .sheet { animation: shDown var(--t-norm) var(--ease-in) both; }
 @media (min-width: 721px) {
   #sheet:not([hidden]) .sheet { animation-name: shIn; }
   #sheet.closing .sheet { animation-name: shOut; }
@@ -1052,7 +1053,7 @@ body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 ::view-transition-group(page) { animation: none; overflow: hidden; }
 ::view-transition-group(nav), ::view-transition-group(brand), ::view-transition-new(nav), ::view-transition-new(brand) { animation: none; }
 ::view-transition-old(nav), ::view-transition-old(brand) { display: none; }
-::view-transition-old(page), ::view-transition-new(page) { height: 100%; object-fit: none; object-position: top; animation-duration: .34s;
+::view-transition-old(page), ::view-transition-new(page) { height: 100%; object-fit: none; object-position: top; animation-duration: var(--t-norm);
   animation-timing-function: var(--ease-out); animation-fill-mode: both; }
 ::view-transition-old(page) { animation-name: pgOutL; }
 ::view-transition-new(page) { animation-name: pgInR; }
@@ -1066,7 +1067,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .card, .tl-block { -webkit-touch-callout: none; }
 @media (pointer: coarse) { .card, .tl-block { -webkit-user-select: none; user-select: none; } }
 .ctxmenu { min-width: 240px; max-width: calc(100vw - 16px); background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
-  border-color: color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent); animation: ctxIn .14s ease-out; transform-origin: var(--ox, 0) var(--oy, 0); }
+  border-color: color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent); animation: ctxIn var(--t-fast) ease-out; transform-origin: var(--ox, 0) var(--oy, 0); }
 .ctxmenu .ctx-ttl { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
 .ctxmenu .ctx-sub { font: 600 var(--fs-2xs) var(--font-body); text-transform: uppercase; color: var(--accent); }
 .ctxmenu button.neg, .ctxmenu button.neg svg.i { color: var(--neg); }
@@ -1128,7 +1129,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-recur-back { z-index: var(--z-popover); align-items: center; justify-content: center; padding: 16px; background: rgba(8,10,12,.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .g-recur { width: min(440px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--r-xl); color: var(--fg);
   background: var(--glass), color-mix(in srgb, var(--bg) 60%, transparent); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
-  border: 1px solid var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); animation: ctxIn .16s ease-out; }
+  border: 1px solid var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); animation: ctxIn var(--t-fast) ease-out; }
 .g-recur h2 { margin: 0 0 4px; font: 700 var(--fs-lead) var(--font-display); }
 .g-recur > p { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-ui); line-height: 1.4; }
 .g-recur-opts { display: flex; flex-direction: column; gap: 4px; }
@@ -1248,7 +1249,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 /* ── Menu's: ⋮ en Verplaats naar… ── */
 .appmenu { background: var(--glass), color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
   border: 1px solid var(--gl-line); border-radius: var(--r-xl); padding: 8px; gap: 2px; min-width: 230px;
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px rgba(0,0,0,.5); animation: ctxIn .16s ease-out; transform-origin: var(--ox, 100%) var(--oy, 0); }
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px rgba(0,0,0,.5); animation: ctxIn var(--t-fast) ease-out; transform-origin: var(--ox, 100%) var(--oy, 0); }
 .appmenu button { border-radius: var(--r-md); font-weight: 600; transition: background .15s; }
 .appmenu button:hover, .appmenu button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px var(--gl-line); }
 .appmenu hr { border-top-color: var(--gl-line); margin: 6px 8px; }
@@ -1348,20 +1349,20 @@ button.pl-range:hover, button.pl-range[aria-expanded="true"] { background: color
 .mpanel { position: fixed; z-index: var(--z-popover); box-sizing: border-box; padding: 12px 12px 14px; border-radius: var(--r-2xl);
   background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
   border: 1px solid var(--gl-line); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 var(--glass-hi, rgba(255,255,255,.08));
-  transform-origin: top center; animation: mpIn .7s var(--ease-out) both; touch-action: pan-y; overflow: hidden; will-change: transform, opacity, clip-path; }
+  transform-origin: top center; animation: mpIn var(--t-norm) var(--ease-out) both; touch-action: pan-y; overflow: hidden; will-change: transform, opacity, clip-path; }
 .mp-grid { touch-action: pan-y; will-change: transform; }
-.mpanel.closing { animation: mpOut .5s var(--ease-std) both; pointer-events: none; } /* trager in en uit */
+.mpanel.closing { animation: mpOut var(--t-norm) var(--ease-std) both; pointer-events: none; } /* lists-v108: was .7 s in / .5 s uit */
 /* het paneel vouwt van boven naar beneden open (zoals Google Agenda) en weer dicht */
 @keyframes mpIn { from { opacity: 0; transform: translateY(-14px); clip-path: inset(0 0 100% 0 round 24px); } 40% { opacity: 1; } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } }
 @keyframes mpOut { from { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 24px); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0 round 24px); } }
-.mpanel.opening > * { animation: mpKids .6s var(--ease-out) .1s both; }
+.mpanel.opening > * { animation: mpKids var(--t-norm) var(--ease-out) .05s both; }
 .mpanel.closing > * { animation: none; }
 @keyframes mpKids { from { opacity: 0; transform: translateY(-8px); } }
 .mp-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
 .mp-head b { flex: 1; text-align: center; font: 650 var(--fs-input) var(--font-display); text-transform: capitalize; letter-spacing: -.01em; }
 .mp-head .icon { min-width: 44px; min-height: 40px; }
 .mp-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
-.mp-grid.slide-l { animation: mpL .26s var(--ease-out); } .mp-grid.slide-r { animation: mpR .26s var(--ease-out); }
+.mp-grid.slide-l { animation: mpL var(--t-norm) var(--ease-out); } .mp-grid.slide-r { animation: mpR var(--t-norm) var(--ease-out); }
 @keyframes mpL { from { opacity: 0; transform: translateX(28px); } } @keyframes mpR { from { opacity: 0; transform: translateX(-28px); } }
 .mp-wd { text-align: center; font: 600 var(--fs-xs) var(--font-body); color: var(--muted); text-transform: uppercase; padding: 2px 0 6px; }
 .mp-day { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 46px; padding-top: 4px; box-sizing: border-box; border-radius: var(--r); }
@@ -1483,7 +1484,7 @@ body:has(> #splash:not(.out)) > :not(#splash) { visibility: hidden; }
 .shoppop { position: fixed; z-index: var(--z-popover); display: flex; gap: 4px; padding: 5px; border-radius: var(--r-lg);
   background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent);
-  box-shadow: inset 0 1px 0 var(--glass-hi, transparent), 0 14px 34px -8px rgba(0,0,0,.5); transform-origin: var(--ox, 50%) var(--oy, 0); animation: ctxIn .14s ease-out; }
+  box-shadow: inset 0 1px 0 var(--glass-hi, transparent), 0 14px 34px -8px rgba(0,0,0,.5); transform-origin: var(--ox, 50%) var(--oy, 0); animation: ctxIn var(--t-fast) ease-out; }
 .shoppop button { min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--fg);
   font: 600 var(--fs-sm) var(--font-body); letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
 .shoppop button:hover, .shoppop button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
@@ -3523,7 +3524,7 @@ let plHideDump = pref.get("lists-pl-hide-dump") === "1", plHideSide = pref.get("
 // v88: de agenda in het midden rekt mee. Dezelfde dagen blijven in beeld (geen extra dagen die even opduiken, geen sprong
 // naar een andere dag aan het einde): de dagkolommen worden beeld per beeld breder of smaller, en daarna wordt het bord
 // met exact dezelfde breedte en scrollpositie opnieuw opgebouwd.
-const PL_SLIDE_MS = 480, plEase = t => 1 - Math.pow(1 - t, 4); // snel vertrekken, zacht uitlopen
+const PL_SLIDE_MS = 300, plEase = t => 1 - Math.pow(1 - t, 4); // snel vertrekken, zacht uitlopen
 let plSliding = false;
 function plFlip(which) {
   if (which === "dump") { plHideDump = !plHideDump; pref.set("lists-pl-hide-dump", plHideDump ? "1" : "0"); }
@@ -3805,7 +3806,7 @@ function rangeCaret() { if (!window.mpReady) return; const r = $("plRange"); if 
 function toggleMonthPanel(anchor) { if ($("monthPanel")) closeMonthPanel(); else openMonthPanel(anchor); }
 function closeMonthPanel() {
   const p = $("monthPanel"); if (!p) return;
-  p.id = ""; p.classList.add("closing"); setTimeout(() => p.remove(), 500);
+  p.id = ""; p.classList.add("closing"); setTimeout(() => p.remove(), 300); // = --t-norm
   document.querySelectorAll(".mp-title, #plRange").forEach(b => b.setAttribute("aria-expanded", "false"));
   removeEventListener("pointerdown", mpOutside, true); removeEventListener("keydown", mpKey, true); removeEventListener("resize", closeMonthPanel);
 }
@@ -3960,7 +3961,7 @@ function hideSheet() {
   if (b.hidden || b.classList.contains("closing")) return;
   if (MQ.reduce.matches) { b.hidden = true; return; }
   b.classList.add("closing");
-  setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 280);
+  setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 300); // = --t-norm
 }
 // elke wijziging in het taakblad wordt meteen uitgevoerd (de kalender erachter verandert mee).
 // Tekstvelden na een korte pauze in het typen, knoppen en keuzelijsten meteen. Sluiten bewaart wat nog wachtte.
