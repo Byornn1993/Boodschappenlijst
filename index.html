@@ -54,7 +54,7 @@
   /* Ontwerpvariabelen (stap 3, 3/12): gebruik deze in plaats van losse getallen. */
   --fs-micro:9px; --fs-2xs:10.5px; --fs-xs:11.5px; --fs-sm:12.5px; --fs-md:13px; --fs-ui:14px; --fs-body:15px; --fs-input:16px;
   --fs-lead:18px; --fs-head:20px; --fs-display:22px; --fs-display-lg:24px; --fs-title-sm:28px; --fs-title:30px;
-  --r-xs:8px; --r-md:12px; --r-lg:18px; --r-xl:22px; --r-2xl:24px;
+  --r-xs:8px; --r-md:12px; --r-lg:18px; --r-xl:22px; --r-2xl:24px; --r-3xl:28px; /* 3xl: menubalk, bladen en grote glazen panelen (lists-v106) */
   --ease-out:cubic-bezier(.32,.72,0,1); --ease-in-out:cubic-bezier(.65,0,.35,1); --ease-std:cubic-bezier(.4,0,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
   --z-nav:15; --z-nav-brand:16; --z-toast:20; --z-share:26; --z-backdrop:30; --z-nav-plan:31; --z-menu:35; --z-popover:40; --z-celebrate:45; --z-sheet-top:60; --z-splash:100;
   color-scheme:dark; }
@@ -384,7 +384,7 @@ li.card.done .chips { display: none; }
 .pl-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-popover); pointer-events: none; margin: 0; }
 .pl-ghost li.card { box-shadow: 0 16px 36px rgba(0,0,0,.42); border-color: var(--accent); }
 li.card.pl-lifted { opacity: .3; }
-.pl-mark { height: 3px; border-radius: 3px; background: var(--accent); margin: -3px 2px; list-style: none; }
+.pl-mark { height: 3px; border-radius: 999px; background: var(--accent); margin: -3px 2px; list-style: none; }
 
 @media (max-width: 720px) {
   .pl-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
@@ -500,7 +500,7 @@ li.card.pl-lifted { opacity: .3; }
 .tl-new small { display: none; padding: 0 4px; }
 .tl-new.roomy small { display: block; }
 .tl-new-grip { height: 12px; bottom: -4px; touch-action: none; z-index: 1; }
-.tl-new-grip::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--accent); }
+.tl-new-grip::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 26px; height: 3px; margin-left: -13px; border-radius: 999px; background: var(--accent); }
 .tl-new.resizing { box-shadow: var(--shadow), 0 0 0 3px var(--accent-soft); }
 @media (pointer: coarse) {
   .tl-new .tl-input { height: 28px; }
@@ -536,7 +536,7 @@ li.card.pl-lifted { opacity: .3; }
 .tl.week .tl-day .shift-tag { margin-left: 2px; }
 .pl-head .row { flex-wrap: wrap; }
 .pl-head .row .pl-shift { margin-right: auto; align-self: center; }
-.wk-shift { position: absolute; top: -6px; right: 1px; font: 700 var(--fs-micro)/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: 4px;
+.wk-shift { position: absolute; top: -6px; right: 1px; font: 700 var(--fs-micro)/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: var(--r-xs);
   color: #101418; background: var(--sc); }
 
 .tl-block.short { padding-block: 0; }
@@ -602,7 +602,7 @@ li.card.pl-lifted { opacity: .3; }
 /* Taakdetails: onderaan als blad op de telefoon, rechts als paneel op de laptop */
 .sheet-back { position: fixed; inset: 0; z-index: var(--z-backdrop); background: rgba(8,10,12,.55); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { box-sizing: border-box; width: 100%; max-height: 90vh; max-height: 90dvh; overflow-y: auto; color: var(--fg);
-  border-bottom: 0; border-radius: 18px 18px 0 0;
+  border-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0;
   display: flex; flex-direction: column; }
 @media (min-width: 721px) {
   .sheet-back { justify-content: flex-end; align-items: stretch; }
@@ -1001,12 +1001,12 @@ html { background: var(--bg); }
   background: var(--glass-gold); box-shadow: 0 0 6px var(--accent); }
 /* Gsm rechtop: zwevend onderaan */
 .tabs { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px));
-  padding: 5px; border-radius: 30px; }
+  padding: 5px; border-radius: var(--r-3xl); }
 .tabs button { min-height: 58px; padding: 7px 0 9px; border-radius: var(--r-2xl); }
 .scroller { --tabs-h: calc(96px + env(safe-area-inset-bottom, 0px)); }
 body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 721px) {
-  .tabs { left: 50%; right: auto; bottom: 14px; width: min(540px, calc(100% - 32px)); padding: 5px; border-radius: 30px; }
+  .tabs { left: 50%; right: auto; bottom: 14px; width: min(540px, calc(100% - 32px)); padding: 5px; border-radius: var(--r-3xl); }
   .tabs button { min-height: 60px; }
   .scroller { --tabs-h: 96px; }
   body .toast { bottom: 100px; }
@@ -1014,7 +1014,7 @@ body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 /* Gsm liggend (laag scherm): zwevende strook links */
 @media (min-width: 721px) and (max-height: 540px), (orientation: landscape) and (max-height: 500px) {
   .tabs { top: max(10px, env(safe-area-inset-top, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); right: auto;
-    transform: none; width: 64px; padding: 8px 6px; border-radius: 28px; grid-template-rows: repeat(5, minmax(0, 50px)); gap: 4px; align-content: center; }
+    transform: none; width: 64px; padding: 8px 6px; border-radius: var(--r-3xl); grid-template-rows: repeat(5, minmax(0, 50px)); gap: 4px; align-content: center; }
   .tabs button { min-height: 0; padding: 0; justify-content: center; border-radius: var(--r-xl); }
   .tabs button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tabs button[aria-selected="true"] { background: radial-gradient(ellipse 72% 78% at 50% 50%, var(--glass-glow), transparent 72%); }
@@ -1024,7 +1024,7 @@ body .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Laptop: zwevend glaspaneel links met tekst (Planner: smalle icoonstrook), 16 px van de randen */
 @media (min-width: 900px) and (min-height: 501px) {
-  .tabs { top: 16px; bottom: 16px; left: 16px; width: calc(var(--nav-w) - 4px); padding: 102px 12px 14px; border-radius: 30px; }
+  .tabs { top: 16px; bottom: 16px; left: 16px; width: calc(var(--nav-w) - 4px); padding: 102px 12px 14px; border-radius: var(--r-3xl); }
   .tabs button { min-height: 46px; padding: 0 14px; gap: 12px; border-radius: var(--r-lg); }
   .tabs button[aria-selected="true"] { background: linear-gradient(90deg, var(--glass-glow), transparent 85%); box-shadow: inset 0 1px 0 var(--glass-hi); font-weight: 600; }
   .tabs button[aria-selected="true"]::after { left: auto; right: 14px; top: 50%; bottom: auto; width: 5px; height: 5px; margin: -2.5px 0 0; box-shadow: 0 0 8px var(--accent); }
@@ -1183,7 +1183,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   border-bottom: 1px solid var(--gl-line); }
 .sh-top::before { content: "TAAK"; position: absolute; left: 24px; top: 14px; font: 700 var(--fs-2xs) var(--font-body); letter-spacing: .16em; color: var(--accent); }
 .sh-top textarea { background: transparent !important; border-color: transparent !important; padding-left: 4px; }
-.sh-top textarea:focus { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 8px 8px 0 0; }
+.sh-top textarea:focus { box-shadow: inset 0 -2px 0 var(--accent); border-radius: var(--r-xs) var(--r-xs) 0 0; }
 .sh-top .icon { border-radius: 50%; border: 1px solid var(--gl-line);
   background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); }
 
@@ -1204,14 +1204,14 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .sh-foot .btn.danger { border-color: transparent; background: color-mix(in srgb, var(--neg) 10%, transparent); }
 /* Gsm rechtop: blad met greepje */
 @media (max-width: 720px) {
-  .sheet { border-radius: 28px 28px 0 0; border-bottom: 0; }
+  .sheet { border-radius: var(--r-3xl) var(--r-3xl) 0 0; border-bottom: 0; }
   .sh-top { padding-top: 36px; }
   .sh-top::before { top: 22px; }
-  .sh-top::after { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 28%, transparent); }
+  .sh-top::after { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 28%, transparent); }
 }
 /* Laptop: zwevend paneel rechts (keuze A) */
 @media (min-width: 721px) {
-  .sheet { width: 480px; height: calc(100% - 32px); margin: 16px max(16px, env(safe-area-inset-right, 0px)) 16px 16px; border-radius: 26px; padding-bottom: 16px;
+  .sheet { width: 480px; height: calc(100% - 32px); margin: 16px max(16px, env(safe-area-inset-right, 0px)) 16px 16px; border-radius: var(--r-3xl); padding-bottom: 16px;
     box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); }
 
   .sh-foot { bottom: -16px; padding-bottom: 16px; }
@@ -1255,7 +1255,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 
 /* ── Analytics: zwevend glaspaneel ── */
 .an-panel { background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); }
-@media (min-width: 721px) { .an-panel { border-radius: 26px; border-color: var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); } }
+@media (min-width: 721px) { .an-panel { border-radius: var(--r-3xl); border-color: var(--gl-line); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 80px rgba(0,0,0,.55); } }
 .an-top .icon { border-radius: 50%; border: 1px solid var(--gl-line); background: color-mix(in srgb, var(--fg) 6%, transparent); }
 
 /* ── Delen (Planner, zwevend) en de melding onderaan ── */
@@ -1589,12 +1589,12 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 .vempty { margin: 2px 4px; color: var(--muted); font-size: var(--fs-ui); }
 .vsheet-back { position: fixed; inset: 0; z-index: var(--z-sheet-top); background: rgba(0,0,0,.45); display: flex; align-items: flex-end; opacity: 0; transition: opacity .2s; }
 .vsheet-back.open { opacity: 1; }
-.vsheet { box-sizing: border-box; width: 100%; padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0;
+.vsheet { box-sizing: border-box; width: 100%; padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-2xl) var(--r-2xl) 0 0;
   background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
   border-top: 1px solid color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent); box-shadow: 0 -18px 40px rgba(0,0,0,.4);
   display: flex; flex-direction: column; gap: 10px; transform: translateY(100%); transition: transform .26s var(--ease-out); }
 .vsheet-back.open .vsheet { transform: none; }
-.vgrab { width: 40px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 45%, transparent); margin: 0 auto 4px; }
+.vgrab { width: 40px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 45%, transparent); margin: 0 auto 4px; }
 .vsheet .vname { font: 700 var(--fs-lead) var(--font-body); width: 100%; box-sizing: border-box; color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: var(--r-md); padding: 8px 10px; min-height: 44px; }
 .vsheet .vname:focus { border-color: var(--accent); outline: none; background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .vlbl { font: 700 var(--fs-xs) var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 2px 4px -4px; }
