@@ -29,14 +29,14 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v104 (5/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v105 (5/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v105** (5/12): nieuw agendablok: duur kiezen (klikken en slepen op de laptop, greepje onderaan op gsm en laptop), daarna het onderwerp typen.
 - **lists-v104** (5/12): opstartscherm volledig 3x per dag ('s morgens, 's middags, 's avonds), anders kort (±1 s).
 - **lists-v103** (5/12): "Taken volbracht" op de taakkaart zelf in plaats van midden op het scherm.
 - **lists-v102** (5/12): laatste subtaak afvinken = taak af, het blad sluit vanzelf.
 - **lists-v101** (3/12): op de gsm weer taken toevoegen in de agenda (fout sinds v79).
-- **lists-v100** (3/12): invoervelden met een rustige gouden focusrand.
 
 Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-05-ordo-onderhoudsplan.md`). Nog door Bjorn te testen op de iPhone: Google-afspraken verslepen (v96), panelen openschuiven op de laptop (v88).
 
@@ -109,7 +109,7 @@ B lists/
 │  ├─ stub2.js             Nep-Supabase met meerdere gebruikers, huishoudens en Delen
 │  └─ db/migratie-00X.mjs  Tests van de migraties 005, 006 en 007 op PGlite (Postgres in Node)
 ├─ .claude/launch.json     Startinstelling voor de testserver (naam "lists-test")
-└─ import/                 Persoonlijke data van de eenmalige overzetting uit het oude artifact. Staat in .gitignore: NOOIT committen.
+└─ (import/ verplaatst naar ../Archief/ordo-import-2026-11 op 5/12/2026)
 ```
 
 **Opbouw van `index.html`, van boven naar onder:**

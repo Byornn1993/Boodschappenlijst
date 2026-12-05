@@ -491,6 +491,22 @@ li.card.pl-lifted { opacity: .3; }
   background: var(--accent-soft); color: var(--fg); font: 600 var(--fs-xs) var(--font-body); padding: 3px 6px; pointer-events: none; overflow: hidden; }
 .tl-input { position: absolute; left: 2px; right: 2px; z-index: 5; height: 26px; box-sizing: border-box; font: var(--fs-md) var(--font-body); padding: 0 6px;
   border-radius: var(--r-xs); border: 1px solid var(--accent); background: var(--input); color: var(--fg); outline: none; }
+/* lists-v105: nieuw blok in de agenda (klik of klik-en-sleep), met greepje onderaan om de duur te kiezen vóór je typt */
+.tl-block.tl-new { z-index: 6; cursor: text; padding: 2px 3px 8px; gap: 0; overflow: visible; --lc: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface)); outline: 1px solid var(--accent); }
+.tl-block.tl-new:hover { outline: 1px solid var(--accent); }
+.tl-new .tl-input { position: static; flex: none; width: 100%; height: 22px; border: 0; background: transparent; padding: 0 4px; font-weight: 600; }
+.tl-block.tl-new .tl-input, .tl-block.tl-new .tl-input:focus, .tl-block.tl-new .tl-input:focus-visible { border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; border-radius: 0; }
+.tl-new small { display: none; padding: 0 4px; }
+.tl-new.roomy small { display: block; }
+.tl-new-grip { height: 12px; bottom: -4px; touch-action: none; z-index: 1; }
+.tl-new-grip::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--accent); }
+.tl-new.resizing { box-shadow: var(--shadow), 0 0 0 3px var(--accent-soft); }
+@media (pointer: coarse) {
+  .tl-new .tl-input { height: 28px; }
+  .tl-new-grip { height: 26px; bottom: -13px; }
+  .tl-new-grip::after { bottom: 11px; width: 34px; height: 4px; margin-left: -17px; }
+}
 .tl-allday { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tl-allday > span { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin-right: 4px; }
 .tl-allday em { color: var(--muted); font-size: var(--fs-ui); }
@@ -2063,6 +2079,7 @@ document.addEventListener("click", e => {
   if (!touchUI.matches || !isTyping(document.activeElement)) return;
   if (document.activeElement !== focusBeforeClick) return; // deze tik opende zelf een tekstveld: laten staan
   const t = e.target, ctrl = t.closest?.("label")?.control, field = t.closest?.("input, textarea, select, [contenteditable]");
+  if (t.closest?.(".tl-new")) return; // nieuw agendablok: greepje of blok aantikken = verder typen
   // In een (ander) tekstveld of keuzelijst tikken, of op het label ervan: dat is typen, geen actie
   if ((field && (isTyping(field) || field.tagName === "SELECT")) || (ctrl && (isTyping(ctrl) || ctrl.tagName === "SELECT"))) return;
   closeKeyboard();
@@ -3290,26 +3307,96 @@ function tlCol(key, isToday) {
   }
   for (const it of timed) col.append(it.g ? gBlock(it) : it.rep ? repBlock(it) : block(it));
   if (isToday) { const n = el("div", "tl-now"); const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; col.append(n); }
-  // Klik op een lege plek: meteen een taak op dat uur typen
+  // Lege plek (lists-v105, Bjorn 5/12): klik = nieuw blok van 30 min; met de muis klikken en slepen = een blok met de duur die je sleept.
+  // Het nieuwe blok heeft een greepje onderaan: eerst langer/korter trekken, daarna het onderwerp typen (tlNew).
   col.onclick = e => {
     if (e.target !== col || Date.now() < dragSuppress) return;
-    const s = clampStart(Math.floor((e.clientY - col.getBoundingClientRect().top) * 60 / HPX / 30) * 30);
-    col.querySelector(".tl-input")?.remove();
-    const inp = el("input", "tl-input"); inp.style.top = s * HPX / 60 + "px"; inp.placeholder = `${hm(s)} nieuwe taak`;
-    inp.enterKeyHint = "done"; inp.setAttribute("aria-label", `Nieuwe taak om ${hm(s)} op ${dayLong(key)}`);
-    let done = false;
-    const finish = save => {
-      if (done) return; done = true;
-      const name = inp.value.trim().slice(0, 200); inp.remove();
-      if (save && name) taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: 30, subtasks: [], done: false, doneAt: null,
-        sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
-      else renderTasks(true);
+    tlNew(col, key, clampStart(Math.floor((e.clientY - col.getBoundingClientRect().top) * 60 / HPX / 30) * 30), 30);
+  };
+  col.onpointerdown = e => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || e.target !== col || dragging) return;
+    const top = () => col.getBoundingClientRect().top, y0 = e.clientY;
+    const a = Math.max(0, Math.floor((y0 - top()) * 60 / HPX / SNAP) * SNAP);
+    let on = false, ghost = null, span = null;
+    const calc = ev => {
+      const b = (ev.clientY - top()) * 60 / HPX;
+      let s = a, en = Math.ceil(b / SNAP) * SNAP;
+      if (b < a) { s = Math.max(0, Math.floor(b / SNAP) * SNAP); en = a + SNAP; }
+      en = Math.min(1440, Math.max(s + SNAP, en)); return { s, m: en - s };
     };
-    inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } if (ev.key === "Escape") { ev.stopPropagation(); finish(false); } };
-    inp.onblur = () => finish(true);
-    col.append(inp); inp.focus();
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!on) {
+        if (Math.abs(ev.clientY - y0) < 6) return;
+        on = true; dragging = true; document.body.classList.add("drag-active");
+        document.querySelector(".tl-new .tl-input")?.blur(); // een vorig nieuw blok eerst bewaren
+        ghost = el("div", "tl-ghost"); col.append(ghost);
+      }
+      ev.preventDefault(); span = calc(ev);
+      ghost.style.top = span.s * HPX / 60 + "px"; ghost.style.height = span.m * HPX / 60 + "px";
+      ghost.textContent = `${hm(span.s)}–${hm(span.s + span.m)}`;
+      tlAutoScroll(ev, () => move(ev));
+    };
+    const end = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); tlAutoStop();
+      if (!on) return;
+      ghost.remove(); dragging = false; document.body.classList.remove("drag-active"); dragSuppress = Date.now() + 300;
+      if (ev.type === "pointerup" && span) tlNew(col, key, span.s, span.m);
+    };
+    addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
   };
   return col;
+}
+
+// Nieuw blok in de agenda (lists-v105): begint op s (minuten na middernacht) en duurt m minuten.
+// Greepje onderaan = duur aanpassen (muis én vinger, per kwartier); het tekstveld houdt intussen de focus.
+// Enter of ernaast klikken = bewaren (met de gekozen duur), Escape of leeg laten = weg.
+function tlNew(col, key, s, m) {
+  document.querySelector(".tl-new .tl-input")?.blur(); // een vorig nieuw blok eerst bewaren
+  document.querySelector(".tl-new")?.remove();
+  m = Math.max(SNAP, Math.min(m, 1440 - s));
+  const b = el("div", "tl-block tl-new"), inp = el("input", "tl-input"), time = el("small"), grip = el("div", "tl-resize tl-new-grip");
+  b.style.top = s * HPX / 60 + "px"; b.style.left = "2px"; b.style.width = "calc(100% - 4px)";
+  grip.title = "Sleep om de duur te veranderen";
+  inp.enterKeyHint = "done";
+  const size = () => {
+    const h = m * HPX / 60 - 2, span = `${hm(s)}–${hm(s + m)}`;
+    b.style.height = Math.max(MQ.touch.matches ? 38 : 24, h) + "px";
+    time.textContent = span; b.classList.toggle("roomy", h >= 44);
+    inp.placeholder = h >= 44 ? "Onderwerp" : `${span} onderwerp`;
+    inp.setAttribute("aria-label", `Nieuwe taak van ${span} op ${dayLong(key)}`);
+  };
+  b.append(inp, time, grip); size();
+  let done = false, resizing = false;
+  const finish = save => {
+    if (done) return; done = true;
+    const name = inp.value.trim().slice(0, 200); b.remove();
+    if (save && name) taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: m, subtasks: [], done: false, doneAt: null,
+      sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
+    else renderTasks(true);
+  };
+  inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } if (ev.key === "Escape") { ev.stopPropagation(); finish(false); } };
+  inp.onblur = () => { if (!resizing) finish(true); };
+  grip.onmousedown = e => e.preventDefault(); // het tekstveld houdt de focus
+  grip.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    resizing = true; dragging = true; if (e.pointerType !== "mouse") touchDragging = true;
+    b.classList.add("resizing");
+    const y0 = e.clientY, m0 = m;
+    const move = ev => { if (ev.pointerId !== e.pointerId) return; ev.preventDefault(); m = Math.min(1440 - s, Math.max(SNAP, snap(m0 + (ev.clientY - y0) * 60 / HPX))); size(); };
+    const end = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+      dragging = false; touchDragging = false; dragSuppress = Date.now() + 300; b.classList.remove("resizing");
+      if (document.activeElement !== inp) inp.focus({ preventScroll: true });
+      resizing = false;
+    };
+    addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  });
+  b.onclick = e => { e.stopPropagation(); if (e.target !== inp) inp.focus({ preventScroll: true }); };
+  col.append(b); inp.focus({ preventScroll: true });
 }
 
 // subtaakteller voor het agendablok (zelfde telling als de takenkolom)

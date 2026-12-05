@@ -81,6 +81,22 @@ async function toggleTask(page, touch, name) {
   await page.waitForTimeout(1300); // afvink-animatie
 }
 
+// Een zichtbare agendakolom en het schermpunt van een uur erin (scrolt de agenda zo nodig tot dat uur).
+async function slot(page, hour) {
+  return page.evaluate((hour) => {
+    const cols = [...document.querySelectorAll('.tl-col')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.left >= 0 && r.right <= innerWidth; });
+    if (!cols.length) return null;
+    const sc = cols[0].closest('.tl-scroll') || document.querySelector('.tl-scroll');
+    let y = cols[0].getBoundingClientRect().top + hour * HPX;
+    if (sc && (y < 150 || y > innerHeight - 220)) sc.scrollTop += y - innerHeight / 3;
+    for (const col of cols) { // de eerste kolom die echt bovenop ligt (niet onder de zijbalk of de urenstrook)
+      const r = col.getBoundingClientRect(), x = r.left + r.width / 2; y = r.top + hour * HPX;
+      if (document.elementFromPoint(x, y + 3) === col) return { x, y, hpx: HPX, day: col.dataset.day };
+    }
+    return null;
+  }, hour);
+}
+
 try {
   // ── Gsm staand: alle handelingen ──
   {
@@ -101,6 +117,29 @@ try {
       await inp.fill('Rooktest agenda'); await inp.press('Enter'); await page.waitForTimeout(400);
       const t = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest agenda');
       check(`${L}: agendataak bewaard met uur`, !!t && !!t.start_time, t ? `start ${t.start_time}` : 'niet gevonden');
+    }
+
+
+    // Nieuw blok: tik, greepje een uur omlaag trekken (vinger), dan pas typen (lists-v105)
+    {
+      const p0 = await slot(page, 16);
+      if (p0) {
+        await page.touchscreen.tap(p0.x, p0.y + 4); await page.waitForTimeout(400);
+        const g = await page.locator('.tl-new .tl-new-grip').boundingBox();
+        check(`${L}: nieuw agendablok met greepje`, !!g);
+        if (g) {
+          const cdp = await ctx.newCDPSession(page), gx = g.x + g.width / 2, gy = g.y + g.height / 2;
+          const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: gx, y }] });
+          await touch('touchStart', gy);
+          for (let i = 1; i <= 8; i++) { await touch('touchMove', gy + (p0.hpx * i) / 8); await page.waitForTimeout(30); }
+          await touch('touchEnd', gy + p0.hpx); await page.waitForTimeout(300);
+          const stillFocused = await page.evaluate(() => document.activeElement?.closest('.tl-new') != null);
+          check(`${L}: tekstveld blijft actief na het slepen van het greepje`, stillFocused);
+          await page.keyboard.type('Rooktest greepje'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+          const t2 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest greepje');
+          check(`${L}: greepje = langere duur bewaard`, !!t2 && t2.minutes === 90, t2 ? `${t2.start_time}, ${t2.minutes} min` : 'niet gevonden');
+        }
+      }
     }
 
     // Taken: toevoegen, afvinken, terug openzetten
@@ -165,6 +204,29 @@ try {
     await addVia(page, `input[placeholder="+ Taak toevoegen"] >> nth=${n}`, 'Rooktest dagtaak');
     const d = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest dagtaak');
     check(`${L}: taak op een dag toevoegen`, !!d && !!d.day);
+    // Kalender: klikken en slepen van 14:00 tot 15:30 = blok van 90 min, daarna typen (lists-v105)
+    await tap(page, touch, '#plModeCal'); await page.waitForTimeout(600);
+    {
+      const p0 = await slot(page, 14);
+      check(`${L}: kalenderkolom in beeld`, !!p0);
+      if (p0) {
+        await page.mouse.move(p0.x, p0.y + 2); await page.mouse.down();
+        for (let i = 1; i <= 10; i++) await page.mouse.move(p0.x, p0.y + (p0.hpx * 1.5 * i) / 10 - 2);
+        await page.mouse.up(); await page.waitForTimeout(300);
+        check(`${L}: klik en sleep opent een nieuw blok`, (await page.locator('.tl-new').count()) === 1);
+        await page.keyboard.type('Rooktest sleepblok'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+        const t3 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
+        check(`${L}: sleepblok bewaard als 14:00, 90 min`, !!t3 && t3.start_time?.startsWith('14:00') && t3.minutes === 90, t3 ? `${t3.start_time}, ${t3.minutes} min` : 'niet gevonden');
+        // gewone klik: blok van 30 min, greepje met de muis 30 min langer
+        const p1 = await slot(page, 17);
+        await page.mouse.click(p1.x, p1.y + 3); await page.waitForTimeout(300);
+        const g = await page.locator('.tl-new .tl-new-grip').boundingBox();
+        if (g) { await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + p1.hpx / 2, { steps: 6 }); await page.mouse.up(); }
+        await page.keyboard.type('Rooktest klikblok'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+        const t4 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest klikblok');
+        check(`${L}: klik + greepje bewaard als 17:00, 60 min`, !!t4 && t4.start_time?.startsWith('17:00') && t4.minutes === 60, t4 ? `${t4.start_time}, ${t4.minutes} min` : 'niet gevonden');
+      }
+    }
     await tabs(page, L, touch, `laptop-${theme}`);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
