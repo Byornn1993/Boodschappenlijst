@@ -1,7 +1,7 @@
 # B lists (Boodschappenlijst): werkafspraken voor Claude
 
 Dit bestand wordt bij elke sessie in deze map automatisch gelezen. Houd het actueel.
-Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt, wat er nog moet.
+Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt, wat er nog moet. De versiegeschiedenis staat in [LOGBOEK.md](LOGBOEK.md): elke nieuwe versie krijgt daar bovenaan een korte uitleg; HANDOVER.md alleen aanpassen als de huidige stand verandert (en de lijst "Laatste vijf versies" bijwerken).
 
 ## Werkmap en data
 - Werk **altijd** in `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists` (git, branch `main`).
