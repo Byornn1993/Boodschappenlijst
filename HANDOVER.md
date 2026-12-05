@@ -43,7 +43,7 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 **Werkt en staat live:**
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).
-- Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live zodra Bjorn `Push B lists.cmd` heeft gedubbelklikt.
+- Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live sinds 27 november.
   - Brain dump = `later = true`. Op een dag = `later = false` + `day`. Open taak zonder dag of van een voorbije dag staat bij vandaag (alleen in beeld, met "sinds …"); afvinken zet `day` op de dag van afvinken.
   - Laptop: kaarten met de muis slepen tussen kolommen en naar de tijdlijn; blokken op de tijdlijn verslepen en aan de onderrand de duur trekken; klik op een leeg uur = taak typen.
   - Laptop: in Taken én Kalender lopen de dagen door van 1 januari van dit jaar tot en met 31 december 2028 (`RANGE_START`/`RANGE_END`). Alleen de dagen in beeld worden getekend, lege blokken links en rechts houden de schuifbalk juist. Pijltjes = een week verder. Bij openen, bij wisselen Kalender/Taken en met Vandaag staat **gisteren** links, zodat gisteren, vandaag en morgen altijd in beeld zijn (Bjorns wens, 27/11).
@@ -233,7 +233,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 
 ## 10. Volgende stappen
 
-1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken (de echte data ziet hij pas na de push).
+1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken.
 2. **Fase 3 Planner:** delen met Stéphanie (rooster staat er al in). Eventueel: uitzonderingen op het rooster (verlof, wissels).
 3. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
 4. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
