@@ -100,6 +100,7 @@ B lists/
 ├─ SUPABASE_SHARED.md      Afspraken over het gedeelde Supabase-project (kopie staat ook in Be Strong en Our Network)
 ├─ HANDOVER.md             Dit document (huidige stand)
 ├─ LOGBOEK.md              Versiegeschiedenis, nieuwste bovenaan
+├─ tests/rooktest.mjs      Rooktest vóór elke push (zie CLAUDE.md)
 ├─ CLAUDE.md               Werkafspraken voor Claude
 ├─ supabase/migrations/    Alle databasewijzigingen, op volgorde (001 t/m 007) + LOG.md (wanneer uitgevoerd)
 ├─ tests/

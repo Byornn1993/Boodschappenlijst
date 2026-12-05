@@ -40,3 +40,6 @@ Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt,
 
 ## Valkuilen
 Zie HANDOVER.md, sectie 9. De belangrijkste: `.wrap { min-height: 100lvh }` op aanraakschermen niet weghalen (iPhone-menubalk), `lists_my_household()` moet `volatile` blijven, en verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
+
+## Rooktest vóór elke push (sinds 5/12/2026)
+`node tests/rooktest.mjs` (Playwright + Chromium nodig, draait in de cloudwerkruimte: kopieer de map B lists erheen). Test gsm staand, gsm liggend en laptop licht/donker met de nagebootste database: inloggen, alle tabbladen, taak in de agenda (tik op lege plek), taak toevoegen/afvinken/terugzetten, boodschap, vast item, challenge, later kopen, geen JS-fouten, niets scrolt zijwaarts. **Alleen pushen bij 'Klaar om te pushen'.** Nieuwe functie? Breid de test uit.
