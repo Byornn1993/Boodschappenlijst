@@ -3895,6 +3895,21 @@ function closeSheet(save) {
   const place = s.lastPlace;
   say(place === "dump" ? "Opgeslagen, staat in je Brain dump." : place && place !== today() ? `Opgeslagen, staat op ${dayLong(place)}.` : "Opgeslagen.");
 }
+// lists-v102: laatste subtaak afgevinkt → "Taken volbracht", blad sluit en de taak zelf wordt afgevinkt (met de gewone animatie).
+// Even wachten zodat je de streep over de laatste subtaak nog ziet; vink je intussen iets terug af, dan gebeurt er niets.
+function subsAllDone(s) {
+  setTimeout(() => {
+    if (sheet !== s || !s.id || !s.subtasks.length || !s.subtasks.every(y => y.done)) return;
+    sheetSave(); s.changed = false; // geen "Opgeslagen."-melding over de viering heen
+    closeSheet(true);
+    flourish("✦ Taken volbracht ✦");
+    const t = tasks.find(x => x.id === s.id); if (!t || t.done) return;
+    setTimeout(() => {
+      const li = document.querySelector(`.card[data-id="${t.id}"]`);
+      if (li) doneWithFlair(li, t); else { tlFlair(t, "just-done"); setDone(t, true); allDoneCheck(t); }
+    }, 300);
+  }, 650);
+}
 // Linkerklik op een Google-afspraak: hetzelfde taakblad. Pas je iets aan, dan wordt het een Ordo-taak (Google verandert niet).
 function openGSheet(ev) {
   if (Date.now() < dragSuppress || Date.now() < swipedUntil) return;
@@ -4010,7 +4025,8 @@ function sheetSubtasks(s) {
   const subLi = x => {
     // zelfde animatie als bij taken (vakje veert, streep van links naar rechts, en terug)
     const li = el("li", x.done ? "done" : ""), cb = checkbox("sh-s" + x.id, x.done, "Subtaak klaar", v => {
-      x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); sheetSave(); });
+      x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); sheetSave();
+      if (v && s.subtasks.every(y => y.done)) subsAllDone(s); });
     const inp = el("input", "txt"); inp.value = x.name; inp.maxLength = 200; inp.setAttribute("aria-label", "Subtaak"); inp.enterKeyHint = "done";
     const wrap = el("span", "sh-sname"), tw = () => wrap.style.setProperty("--tw", subTextW(inp) + "px");
     inp.oninput = () => { x.name = inp.value; tw(); sheetSoon(); };
