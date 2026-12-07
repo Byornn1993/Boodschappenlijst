@@ -4,7 +4,7 @@
 
 Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees dit eerst, daarna `CLAUDE.md` (werkafspraken) en `SUPABASE_SHARED.md` (regels voor de gedeelde database).
 
-- **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists`
+- **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\Ordo app`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
 - **Stand van dit document:** 7 december 2026
@@ -107,7 +107,7 @@ B lists/
 - **Supabase** (Postgres met Row Level Security, Auth en Realtime) als database en login.
 - **GitHub Pages** als hosting (rechtstreeks vanaf `main`, map `/`).
 - **Service worker** (`sw.js`), cache-naam `lists-v26` (28/11).
-- **Tests:** Node (staat in `C:\Program Files\nodejs`) en PGlite, dat geleend wordt uit `..\Be strong\node_modules`. Er is geen Python op deze pc.
+- **Tests:** Node (staat in `C:\Program Files\nodejs`) en PGlite, dat geleend wordt uit `..\Athanor app\node_modules`. Er is geen Python op deze pc.
 
 ---
 
@@ -221,8 +221,8 @@ Alle apps staan in `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\` en hebb
 
 | App | Map | Verband met B lists |
 |---|---|---|
-| **Be Strong** (fitness) | `Magnus Opus\Be strong` | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in alle drie de repo's (Be Strong, B lists, Our Network): pas je hem aan, doe dat in alle drie. Be Strong levert ook PGlite voor de migratietests. |
-| **Our Network** | `Magnus Opus\Our Network` | Ook een gast-app in hetzelfde Supabase-project, met prefix `net_`. Nooit aanraken. |
-| **Be finance** (Bjorn Finance) | `Magnus Opus\Be finance` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
+| **Be Strong** (fitness) | `Magnus Opus\Athanor app` | **Eigenaar van het Supabase-project.** B lists is een gast-app met prefix `lists_`. Zelfde login. Raak nooit Be Strong-tabellen of -functies aan. `SUPABASE_SHARED.md` staat in alle drie de repo's (Be Strong, B lists, Our Network): pas je hem aan, doe dat in alle drie. Be Strong levert ook PGlite voor de migratietests. |
+| **Our Network** | `Magnus Opus\Unio app` | Ook een gast-app in hetzelfde Supabase-project, met prefix `net_`. Nooit aanraken. |
+| **Be finance** (Bjorn Finance) | `Magnus Opus\Aurum app` | Eigen, apart Supabase-project. Geen verband met de data van B lists. Nooit aanraken. |
 
 Bijnamen die Bjorn gebruikt: "B lists" of "Be list" = deze app, "B strong" = Be Strong, "B finance" = Be finance.

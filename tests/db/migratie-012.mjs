@@ -1,7 +1,7 @@
 // Test van migratie 012 (winkel per item) op PGlite. Start: node tests/db/migratie-012.mjs
 import { readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const { PGlite } = await import(process.env.PGLITE ? pathToFileURL(process.env.PGLITE).href : new URL('../../../Be strong/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url).href);
+const { PGlite } = await import(process.env.PGLITE ? pathToFileURL(process.env.PGLITE).href : new URL('../../../Athanor app/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url).href);
 const dir = new URL('../../supabase/migrations/', import.meta.url);
 const read = f => readFileSync(new URL(f, dir), 'utf8');
 const B = 'b0000000-0000-4000-8000-00000000000b', S = 'c0000000-0000-4000-8000-00000000000c';
