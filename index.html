@@ -3104,6 +3104,7 @@ function cardDrag(e, li, t) {
         drop = { key: tc.dataset.day, start: s }; tlAutoScroll(ev); return;
       }
       tg?.remove();
+      tlAutoStop(); // 7/12 (Bjorns filmpje): buiten de agenda (Brain dump, paneel rechts) mag de agenda niet blijven doorscrollen
       const col = hit?.closest(".pl-col");
       document.querySelectorAll(".pl-col.over").forEach(c => c !== col && c.classList.remove("over"));
       if (!col) { mark.remove(); drop = null; }
@@ -3114,7 +3115,8 @@ function cardDrag(e, li, t) {
         ul.insertBefore(mark, cards[idx] || null);
         drop = { key: col.dataset.key, idx };
       }
-      if (days) { const b = days.getBoundingClientRect(); days.scrollLeft += ev.clientX < b.left + 50 && ev.clientX > b.left ? -16 : ev.clientX > b.right - 50 ? 16 : 0; }
+      // dagen zijwaarts meeschuiven alleen als je aan de rand bínnen de dagen zit, niet boven de Brain dump of het paneel rechts
+      if (days) { const b = days.getBoundingClientRect(); if (ev.clientY > b.top && ev.clientY < b.bottom) days.scrollLeft += ev.clientX < b.left + 50 && ev.clientX > b.left ? -16 : ev.clientX > b.right - 50 && ev.clientX < b.right ? 16 : 0; }
       if (col) { const cr = col.getBoundingClientRect(); if (ev.clientY < cr.top + 50) col.scrollBy(0, -12); else if (ev.clientY > cr.bottom - 50) col.scrollBy(0, 12); }
     },
     end: (ev, ok) => {
@@ -3573,7 +3575,7 @@ function asStep() {
   const zone = MQ.touch.matches ? 70 : 44, speed = d => Math.round(4 + 18 * Math.min(1, d / zone));
   let dy = 0, dx = 0;
   if (asPt.y < top + zone) dy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) dy = speed(asPt.y - (bottom - zone));
-  if (sc.closest(".week")) { if (asPt.x < r.left + 76 && asPt.x > r.left) dx = -16; else if (asPt.x > r.right - 30 && asPt.x < r.right + 10) dx = 16; }
+  if (sc.closest(".week") && asPt.y > r.top && asPt.y < r.bottom) { if (asPt.x < r.left + 76 && asPt.x > r.left) dx = -16; else if (asPt.x > r.right - 30 && asPt.x < r.right) dx = 16; }
   const y0 = sc.scrollTop, x0 = sc.scrollLeft;
   if (dy) sc.scrollTop += dy; if (dx) sc.scrollLeft += dx;
   const moved = sc.scrollTop !== y0 || sc.scrollLeft !== x0;

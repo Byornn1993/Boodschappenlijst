@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v110 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v111 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v111** (7/12): agenda scrolt niet meer door als je een taak naar de Brain dump of het paneel rechts sleept.
 - **lists-v110** (7/12): Huisvader in plaats van Challenges en Later kopen (migratie 013); opstartbeeld altijd bij GitHub navragen (`splash-seizoen-4`).
 - **lists-v109** (5/12): één sleepmotor voor alle slepen en vegen (achter de schermen).
 - **lists-v108** (5/12): één rustig ritme voor openen en sluiten (menuutjes .16 s, bladen en panelen .3 s).

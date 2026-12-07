@@ -292,6 +292,30 @@ try {
         await page.keyboard.type('Rooktest klikblok'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
         const t4 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest klikblok');
         check(`${L}: klik + greepje bewaard als 17:00, 60 min`, !!t4 && t4.start_time?.startsWith('17:00') && t4.minutes === 60, t4 ? `${t4.start_time}, ${t4.minutes} min` : 'niet gevonden');
+        // lists-v111 (Bjorns filmpje 7/12): taak uit het paneel rechts over de linkerrand van de agenda naar de Brain dump slepen
+        // en daar even blijven hangen: de agenda mag niet blijven doorscrollen, en de taak komt in de Brain dump.
+        {
+          const card = page.locator('.pl-side li.card:not(.done)').first();
+          const naam = (await card.locator('.nm').first().textContent().catch(() => ''))?.trim();
+          const cb = await card.boundingBox().catch(() => null);
+          const dump = await page.locator('.pl-col[data-key="dump"]').boundingBox().catch(() => null);
+          const sc = await page.evaluate(() => { const s = document.querySelector('.tl.week .tl-scroll'), c = [...s.querySelectorAll('.tl-col')].map((x) => x.getBoundingClientRect()).filter((r) => r.right > s.getBoundingClientRect().left + 5).sort((a, b) => a.left - b.left)[0]; const r = s.getBoundingClientRect(); return { left: Math.max(r.left, c ? c.left : r.left), top: r.top, h: r.height }; });
+          if (cb && dump) {
+            const x0 = await page.evaluate(() => document.querySelector('.tl.week .tl-scroll').scrollLeft);
+            await page.mouse.move(cb.x + cb.width * 0.6, cb.y + 12); await page.mouse.down();
+            await page.mouse.move(cb.x + cb.width * 0.6 - 20, cb.y + 20, { steps: 4 });
+            await page.mouse.move(sc.left + 12, sc.top + sc.h / 2, { steps: 15 }); // even over de linkerrand van de agenda
+            await page.waitForTimeout(150);
+            await page.mouse.move(dump.x + dump.width / 2, dump.y + 120, { steps: 6 });
+            const x1 = await page.evaluate(() => document.querySelector('.tl.week .tl-scroll').scrollLeft);
+            await page.waitForTimeout(900);
+            const x2 = await page.evaluate(() => document.querySelector('.tl.week .tl-scroll').scrollLeft);
+            await page.mouse.up(); await page.waitForTimeout(500);
+            check(`${L}: boven de Brain dump scrolt de agenda niet door`, x2 === x1, `${x0} → ${x1} → ${x2}`);
+            const t6 = (await db(page, 'lists_tasks')).find((x) => x.name === naam);
+            check(`${L}: taak naar de Brain dump gesleept`, !!t6 && t6.later === true, `${naam}: ${JSON.stringify(t6 && { later: t6.later, day: t6.day, link: t6.link })}`);
+          } else check(`${L}: kaart in paneel rechts en Brain dump gevonden`, false, `${!!cb} ${!!dump} ${await page.evaluate(() => document.querySelector('.pl-side')?.innerText.slice(0, 120))}`);
+        }
       }
     }
     await tabs(page, L, touch, `laptop-${theme}`);
