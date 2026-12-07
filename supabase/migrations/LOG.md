@@ -17,3 +17,4 @@ Noteer hier de datum nadat een bestand is uitgevoerd in de SQL Editor van het Su
 | (edge function `lists-gcal` v2) | 2026-11-30 | Claude: oplossing geheugen/CPU-limiet bij grote agenda |
 | `011_agenda_verborgen.sql` | 2026-11-30 | Claude, via Supabase-connector (3 agenda's, na: allemaal hidden = leeg) |
 | `012_winkel.sql` | 2026-11-30 | Claude, via Supabase-connector na Bjorns ja (items 56, taken 40, challenges 9, wensen 4: voor en na gelijk, inhoud items gelijk; na: alle 56 shop leeg = Overal) |
+| `013_huisvader.sql` | 2026-12-07 | Claude, via Supabase-connector na Bjorns ja (back-up in `import/`). Voor: taken 71, items 44, challenges 9, wensen 3 (geen taken gekoppeld). Na: taken 71, items 44, lists_house 3 (de 3 wensen als "nieuw"), RLS aan, 4 policies, in Realtime, oude tabellen weg |

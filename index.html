@@ -792,7 +792,7 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
   .tabs::after { top: 0; bottom: 0; left: auto; right: 100%; width: 80px; height: auto; }
   /* Lijsten horizontaal over de volle breedte; formulieren op één rij */
   .wrap { max-width: none; }
-  #viewBuy form.add, #viewCh form.add, #viewList form.add, #viewStd form.add { flex-wrap: nowrap; }
+  #viewList form.add, #viewStd form.add { flex-wrap: nowrap; }
   /* Planner-bovenbalk past altijd: knoppen worden iconen, de datum valt weg als het krap wordt, en in het uiterste geval kan de balk zijwaarts schuiven */
   .pl-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .pl-bar::-webkit-scrollbar { display: none; }
@@ -964,7 +964,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 
   /* Planner: de menubalk onderaan is weg, dus kalender en lijsten lopen tot de onderrand */
   body.plan .scroller { --tabs-h: 14px; }
-  #viewList > div, #viewStd > div, #viewBuy > div { max-width: 760px; }
+  #viewList > div, #viewStd > div, #viewHouse > div { max-width: 760px; }
   .pl-board.cal .tl.week .tl-scroll { height: calc(100vh - 152px); }
   .pl-board .pl-side .tl-scroll { max-height: calc(100vh - 198px); }
 }
@@ -972,21 +972,77 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 @media (min-width: 900px) and (max-width: 1239px) and (min-height: 501px) { .panes { grid-template-columns: minmax(0, 1fr); max-width: 760px; } }
 /* Lijsten op een breed scherm (vanaf 1240 px, dan is elke kolom minstens ± 470 px): kolommen naast elkaar in plaats van één uitgerekte strook (regels max. ± 760 px) */
 @media (min-width: 1240px) and (min-height: 501px) {
-  #viewList > div, #viewStd > div, #viewBuy > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start;
+  #viewList > div, #viewStd > div, #viewHouse > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start;
     grid-template-columns: minmax(0, 760px) minmax(0, 760px); max-width: none; }
-  #viewList > div > *, #viewStd > div > *, #viewBuy > div > * { grid-column: 1; min-width: 0; }
+  #viewList > div > *, #viewStd > div > *, #viewHouse > div > * { grid-column: 1; min-width: 0; }
   #viewList form.add, #viewList #suggList { grid-column: 1 / -1; max-width: 760px; } /* kolommen: zie Snel toevoegen */
   /* Boodschappen: links wat op je lijst staat, rechts het mandje */
   /* Vast: links de lijst, rechts het invoerveld */
   #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
   #viewStd form.add { grid-area: 1 / 2; } #viewStd #suggStd { grid-area: 2 / 2; }
-  /* Later kopen: links wat je nog wilt, rechts het totaal en wat al gekocht is */
-  #viewBuy form.add { grid-area: 1 / 1 / auto / -1; max-width: 760px; }
-  #viewBuy #ulBuyOpen, #viewBuy #emptyBuy { grid-area: 2 / 1 / span 3; }
-  #viewBuy #buyTotal { grid-area: 2 / 2; } #viewBuy #lblBuyDone { grid-area: 3 / 2; } #viewBuy #ulBuyDone { grid-area: 4 / 2; }
-  /* Challenges: Persoonlijk en Sales naast elkaar over de volle breedte */
-  .panes { gap: 24px; }
+  /* Huisvader: kop, filter en invoer over de volle breedte; links Te doen, rechts Klaar */
+  #viewHouse .hv-head, #viewHouse .hv-filter, #viewHouse form.add { grid-column: 1 / -1; max-width: 760px; }
+  #viewHouse #lblHouseOpen { grid-area: 4 / 1; } #viewHouse #ulHouseOpen, #viewHouse #emptyHouse { grid-area: 5 / 1 / span 2; }
+  #viewHouse #lblHouseDone { grid-area: 4 / 2; } #viewHouse #ulHouseDone { grid-area: 5 / 2; }
 }
+/* ══ Huisvader (7/12): huisje dat zichzelf tekent, soorten, jaarlijks, Plan in ═════════════════════════ */
+.hv-head { display: flex; justify-content: center; margin: -4px 0 -6px; }
+.hv-house { width: 76px; height: 76px; }
+.hv-house .hv-draw { fill: none; stroke: var(--champ); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.hv-house .hv-hl { stroke: var(--champ); stroke-width: 1.2; }
+.hv-house .hv-door { fill: url(#hvHatch); }
+.hv-house .hv-win { fill: var(--accent); opacity: .8; }
+.hv-house .hv-smoke { fill: none; stroke: var(--champ); stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hv-house.go .hv-draw { stroke-dashoffset: 1; animation: hvDraw 1.6s ease-out forwards; }
+  .hv-house.go .hv-d2 { animation-delay: .35s; } .hv-house.go .hv-d3 { animation-delay: .7s; } .hv-house.go .hv-d4 { animation-delay: 1s; }
+  .hv-house.go .hv-door { opacity: 0; animation: hvFade .5s 1.3s forwards; }
+  .hv-house.go .hv-win { opacity: 0; animation: hvFade .4s 1.5s forwards, hvGlow 4s 2s ease-in-out infinite; }
+  .hv-house.go .hv-smoke { animation: hvSmoke 3.2s 1.6s ease-out infinite; } .hv-house.go .hv-s2 { animation-delay: 2.7s; }
+}
+@keyframes hvDraw { to { stroke-dashoffset: 0; } }
+@keyframes hvFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hvGlow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes hvSmoke { 0% { opacity: 0; transform: translate(0, 4px); } 25% { opacity: .7; } 100% { opacity: 0; transform: translate(3px, -10px); } }
+.hv-filter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.hv-filter button, .hv-kind button, .hv-yr { flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line);
+  background: var(--card); color: var(--fg); font: 500 var(--fs-ui) var(--font-body); cursor: pointer; }
+.hv-filter button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #101418; font-weight: 600; }
+form.add.hv-add { flex-wrap: wrap; }
+form.add.hv-add > input { flex: 1 1 100%; }
+.hv-opts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
+.hv-opts > button[type="submit"] { margin-left: auto; }
+.hv-kind { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.hv-kind button { border: 0; border-radius: 0; background: transparent; color: var(--muted); }
+.hv-kind button[aria-pressed="true"], .hv-yr[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--fg); }
+.hv-yr { border-radius: 12px; color: var(--muted); }
+/* de knoppen in het invoerformulier mogen niet de gouden "Voeg toe"-stijl van form.add button krijgen */
+form.add.hv-add .hv-kind button, form.add.hv-add .hv-yr { min-height: 36px; height: auto; padding: 0 12px; background: transparent; color: var(--muted);
+  font: 500 var(--fs-ui) var(--font-body); box-shadow: none; }
+form.add.hv-add .hv-yr { border: 1px solid var(--line); }
+form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--fg); }
+.hv-task { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.hv-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); }
+.hv-tag { padding: 1px 8px; border-radius: 9px; font-weight: 600; }
+.hv-onderhoud { background: rgba(44,62,80,.9); color: #cfe0f0; }
+.hv-herstelling { background: rgba(160,70,60,.35); color: #f3c9c2; }
+.hv-nieuw { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--champ); }
+:root[data-theme="light"] .hv-onderhoud { background: #dde6ef; color: #2C3E50; }
+:root[data-theme="light"] .hv-herstelling { background: #f3dcd7; color: #7a3328; }
+:root[data-theme="light"] .hv-nieuw { color: #6e5733; }
+.hv-plan { flex: none; min-height: 36px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: transparent;
+  color: var(--champ); font: 500 var(--fs-xs) var(--font-body); white-space: nowrap; cursor: pointer; }
+.hv-plan.on { border-color: transparent; color: var(--accent); }
+.hv-panel { max-width: 420px; }
+.hv-plan-name { margin: 0 0 12px; font-weight: 600; }
+.hv-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; }
+.hv-day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; border-radius: 10px;
+  border: 1px solid transparent; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+.hv-day small { font-size: 10px; color: var(--champ); text-transform: lowercase; }
+.hv-day.free { border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); }
+.hv-day.sel { background: var(--accent); color: #101418; } .hv-day.sel small { color: #101418; }
+.hv-plan-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.hv-plan-row select { font: var(--fs-input) var(--font-body); height: 44px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg); }
 /* ══ glazen menubalk zoals Aurum v66/v67 (glassmorphism, Bjorns keuze) ══════════════════════
  Positie blijft: gsm rechtop onderaan, liggend een strook links, laptop een zijbalk met tekst (Planner: icoonstrook).
  Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
@@ -1691,8 +1747,7 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
     <button role="tab" id="tabTask" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M7.5 17h6"/></svg><span class="lbl">Planner</span> <span class="count" id="cntTask"></span></button>
     <button role="tab" id="tabList" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.2L21.5 8H6.2"/></svg><span class="lbl">Boodschappen</span> <span class="count" id="cntList"></span></button>
     <button role="tab" id="tabStd" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="lbl">Vast</span> <span class="count" id="cntStd"></span></button>
-    <button role="tab" id="tabCh" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span class="lbl">Challenges</span> <span class="count" id="cntCh"></span></button>
-    <button role="tab" id="tabBuy" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="lbl">Later kopen</span> <span class="count" id="cntBuy"></span></button>
+    <button role="tab" id="tabHouse" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/><path d="M16 7V4h2v4.5"/></svg><span class="lbl">Huisvader</span> <span class="count" id="cntHouse"></span></button>
   </div>
 
   <div class="side-brand" aria-hidden="true"><img src="icon.svg" alt=""><span><b>Ordo</b><small>Orde uit chaos.</small></span></div>
@@ -1777,53 +1832,36 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
     </div>
   </section>
 
-  <section id="viewCh" hidden data-pane="me">
-    <div class="seg" role="group" aria-label="Welke challenges">
-      <button type="button" id="segChMe" aria-pressed="true">Persoonlijk<span id="segChMeN"></span></button>
-      <button type="button" id="segChSales" aria-pressed="false">Sales<span id="segChSalesN"></span></button>
-    </div>
-    <div class="panes">
-    <div class="pane" id="paneChMe">
-      <div class="section-label pane-head"><span>Persoonlijk</span><span id="headChMeN"></span></div>
-      <form class="add" id="addCh">
-        <input id="inCh" placeholder="Nieuwe challenge, bv. 30 dagen geen suiker" aria-label="Nieuwe persoonlijke challenge" autocomplete="off" enterkeyhint="next">
-        <input id="inChGoal" class="small" placeholder="Doel (aantal)" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Doel, aantal keer of dagen (optioneel)">
-        <button type="submit">Voeg toe</button>
-      </form>
-      <div class="section-label" id="lblChOpen"><span>Bezig</span></div>
-      <ul class="list" id="ulChOpen"></ul>
-      <div class="empty" id="emptyCh" hidden><strong>Nog geen challenges</strong>Zet hier wat je jezelf uitdaagt. Geef een doel op, bv. 30, en tel elke dag met +1 tot je er bent.</div>
-      <div class="section-label" id="lblChDone" hidden><span>Gehaald</span></div>
-      <ul class="list" id="ulChDone" hidden></ul>
-    </div>
-    <div class="pane" id="paneChSales">
-      <div class="section-label pane-head"><span>Sales</span><span id="headChSalesN"></span></div>
-      <form class="add" id="addSales">
-        <input id="inSales" placeholder="Nieuwe sales challenge, bv. 10 offertes" aria-label="Nieuwe sales challenge" autocomplete="off" enterkeyhint="next">
-        <input id="inSalesGoal" class="small" placeholder="Doel (aantal)" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Doel, aantal (optioneel)">
-        <button type="submit">Voeg toe</button>
-      </form>
-      <div class="section-label" id="lblSalesOpen"><span>Bezig</span></div>
-      <ul class="list" id="ulSalesOpen"></ul>
-      <div class="empty" id="emptySales" hidden><strong>Nog geen sales challenges</strong>Zet hier je doelen voor sales, bv. 10 offertes deze maand, en tel met +1 tot je er bent.</div>
-      <div class="section-label" id="lblSalesDone" hidden><span>Gehaald</span></div>
-      <ul class="list" id="ulSalesDone" hidden></ul>
-    </div>
-    </div>
-  </section>
-
-  <section id="viewBuy" hidden>
+  <section id="viewHouse" hidden>
     <div style="display:flex;flex-direction:column;gap:16px">
-      <form class="add" id="addBuy">
-        <input id="inBuy" placeholder="Wat wil je later kopen?" autocomplete="off" enterkeyhint="next">
-        <input id="inBuyPrice" class="small" placeholder="€ prijs" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Geschatte prijs in euro (optioneel)">
-        <button type="submit">Voeg toe</button>
+      <div class="hv-head" aria-hidden="true">
+        <svg class="hv-house" viewBox="0 0 64 64">
+          <defs><pattern id="hvHatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" class="hv-hl"/></pattern></defs>
+          <path class="hv-draw" pathLength="1" d="M8 30 L30 12 L52 30"/>
+          <path class="hv-draw hv-d2" pathLength="1" d="M14 26 V52 H46 V26"/>
+          <path class="hv-draw hv-d3" pathLength="1" d="M40 20 V12 H46 V25"/>
+          <path class="hv-draw hv-d4" pathLength="1" d="M4 52 H60"/>
+          <rect class="hv-door" x="22" y="38" width="8" height="14"/>
+          <rect class="hv-win" x="35" y="34" width="7" height="7" rx="1"/>
+          <path class="hv-smoke" d="M43 9 q-2 -3 1 -5"/><path class="hv-smoke hv-s2" d="M44 8 q2 -3 -1 -5"/>
+        </svg>
+      </div>
+      <div class="hv-filter" id="hvFilter" role="group" aria-label="Toon soort">
+        <button type="button" data-k="" aria-pressed="true">Alles</button><button type="button" data-k="onderhoud" aria-pressed="false">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button>
+      </div>
+      <form class="add hv-add" id="addHouse">
+        <input id="inHouse" placeholder="Nieuwe klus, bv. dakgoot kuisen" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe klus">
+        <div class="hv-opts">
+          <div class="hv-kind" id="hvKind" role="group" aria-label="Soort klus"><button type="button" data-k="onderhoud" aria-pressed="true">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button></div>
+          <button type="button" class="hv-yr" id="hvYearly" aria-pressed="false">↻ Jaarlijks</button>
+          <button type="submit">Voeg toe</button>
+        </div>
       </form>
-      <div class="total" id="buyTotal" hidden><small id="buyTotalLbl"></small><b id="buyTotalVal"></b></div>
-      <ul class="list" id="ulBuyOpen"></ul>
-      <div class="empty" id="emptyBuy" hidden><strong>Nog niets op je verlanglijst</strong>Grotere aankopen voor later. Markeer met ★ wat voorrang heeft, en vink af als je het gekocht hebt.</div>
-      <div class="section-label" id="lblBuyDone" hidden><span>Gekocht</span><span id="buySpent"></span></div>
-      <ul class="list" id="ulBuyDone" hidden></ul>
+      <div class="section-label" id="lblHouseOpen" hidden><span>Te doen</span></div>
+      <ul class="list" id="ulHouseOpen"></ul>
+      <div class="empty" id="emptyHouse" hidden><strong>Nog geen klussen</strong>Onderhoud, herstellingen en nieuwe dingen in en rond het huis. Zet ↻ Jaarlijks aan voor wat elk jaar terugkomt, en plan een klus in je Planner met 📅.</div>
+      <div class="section-label" id="lblHouseDone" hidden><span>Klaar</span></div>
+      <ul class="list" id="ulHouseDone" hidden></ul>
     </div>
   </section>
 
@@ -1868,6 +1906,19 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
 </div>
 <div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
+<div class="sheet-back an-back hv-back" id="hvPlanDlg" hidden>
+  <div class="an-panel hv-panel" role="dialog" aria-modal="true" aria-labelledby="hvPlanTitle">
+    <div class="an-top"><h2 id="hvPlanTitle">Plan in</h2><button class="icon" id="hvPlanClose" type="button" aria-label="Sluiten">✕</button></div>
+    <p class="hv-plan-name" id="hvPlanName"></p>
+    <div class="hv-days" id="hvPlanDays" role="group" aria-label="Kies een dag"></div>
+    <div class="hv-plan-row">
+      <label class="fld"><span>Dag</span><input type="date" id="hvPlanDay"></label>
+      <label class="fld"><span>Uur (leeg = zonder uur)</span><input type="time" id="hvPlanTime" step="900"></label>
+      <label class="fld"><span>Duur</span><select id="hvPlanDur"><option value="">–</option><option value="30">30 min</option><option value="60" selected>1 uur</option><option value="120">2 uur</option><option value="240">halve dag</option><option value="480">hele dag</option></select></label>
+    </div>
+    <div class="actions"><button class="btn" id="hvPlanGo" type="button">Plan in</button><button class="btn ghost" id="hvPlanOff" type="button" hidden>Uit de Planner halen</button></div>
+  </div>
+</div>
 <div class="sheet-back an-back g-back" id="gcalDlg" hidden>
   <div class="an-panel g-panel" role="dialog" aria-modal="true" aria-labelledby="gcalTitle">
     <div class="an-top"><h2 id="gcalTitle">Google Agenda</h2><button class="icon" id="gcalClose" type="button" aria-label="Sluiten">✕</button></div>
@@ -1908,7 +1959,7 @@ function hideSplash() {
   })), Math.max(0, min - performance.now()));
 }
 setTimeout(hideSplash, 4500); // vangnet als de app niet klaar raakt; hideSplash wacht zelf de 3,69 s af
-let items = [], challenges = [], buys = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
+let items = [], houses = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
 const $ = id => document.getElementById(id);
 // Instellingen en bewaarde gegevens op dit toestel. localStorage kan ontbreken (privévenster): dan gewoon niets bewaren.
 const pref = {
@@ -1937,7 +1988,7 @@ function errText(e) {
 }
 
 const VIEWS = { task: ["tabTask", "viewTask", "Ordo"], list: ["tabList", "viewList", "Boodschappen"], std: ["tabStd", "viewStd", "Vaste items"],
-                ch: ["tabCh", "viewCh", "Challenges"], buy: ["tabBuy", "viewBuy", "Later kopen"] };
+                house: ["tabHouse", "viewHouse", "Huisvader"] };
 // Dichtstbijzijnde element dat zelf scrolt (anders het middenstuk)
 function scrollParent(el) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
@@ -1965,7 +2016,7 @@ function setView(v) {
   for (const [k, [tab, sec]] of Object.entries(VIEWS)) { $(tab).setAttribute("aria-selected", k === v); $(sec).hidden = k !== v; }
   $("title").textContent = VIEWS[v][2];
   if (window.mpReady) { closeMonthPanel(); if (v === "task") planTitle(); }
-  document.body.classList.toggle("wide", v === "ch"); // laptop: breder, voor twee kolommen
+  if (v === "house") hvAnim(); // huisje tekent zichzelf bij het openen
   document.body.classList.toggle("plan", v === "task"); // laptop: planner over de hele breedte
   pref.set("lists-tab", v);
   placeChrome();
@@ -2004,8 +2055,8 @@ function setSub() {
   const subs = {
     list: () => { const o = n("cntList"), d = kids("ulListDone"); return [o + " op je lijst", d ? d + " in mandje" : ""].filter(Boolean).join(" · "); },
     std: () => plural(n("cntStd"), "vast item", "vaste items"),
-    ch: () => { const d = kids("ulChDone") + kids("ulSalesDone"); return [n("cntCh") + " bezig", d ? d + " gehaald" : ""].filter(Boolean).join(" · "); },
-    buy: () => plural(n("cntBuy"), "item", "items") + " op je verlanglijst",
+    house: () => { const o = houses.filter(h => !h.done), y = houses.filter(h => h.yearly).length, p = o.filter(h => hvTask(h)).length;
+      return [plural(o.length, "klus open", "klussen open"), y ? y + " jaarlijks" : "", p ? p + " ingepland" : ""].filter(Boolean).join(" · "); },
   };
   const t = subs[view] ? subs[view]() : "";
   if ($("subtitle").textContent !== t) $("subtitle").textContent = t;
@@ -2282,7 +2333,7 @@ function render() {
   if (loaded || !userId) hideSplash();
   document.body.classList.toggle("not-loaded", !loaded && !!userId); // inlogscherm nooit verbergen
   if (loaded && !was && userId && !document.getElementById("splash")) { document.body.classList.add("just-loaded"); setTimeout(() => document.body.classList.remove("just-loaded"), 700); }
-  renderTasks(); renderShopping(); renderChallenges(); renderBuys();
+  renderTasks(); renderShopping(); renderHouse();
   if (focused) document.querySelector(`[data-grip="${focused}"]`)?.focus();
 }
 
@@ -2722,14 +2773,13 @@ function stdItemLi(it) {
 }
 
 // ── Taken. Een gekoppelde taak toont wat er op die lijst nog open staat.
-const LINKS = { list: "Boodschappen", buy: "Later kopen", ch: "Challenges" };
+const LINKS = { list: "Boodschappen", house: "Huisvader" };
 // Typ je "winkelen" of "boodschappen" zonder lijst te kiezen, dan wordt de taak aan Boodschappen gekoppeld.
 const guessLink = name => /winkel|boodschap|supermarkt/i.test(name) ? "list" : null;
 
 function linkInfo(link) {
   const pick = link === "list" ? { open: items.filter(i => i.onList && !i.done).sort((a, b) => ord(a, b, "listOrder")), word: "nodig", none: "niets nodig" }
-    : link === "buy" ? { open: buys.filter(b => !b.bought).sort((a, b) => ord(a, b, "sortOrder")), word: "open", none: "niets open" }
-    : { open: challenges.filter(c => !c.done).sort((a, b) => ord(a, b, "sortOrder")), word: "bezig", none: "niets bezig" };
+    : { open: houses.filter(h => !h.done).sort((a, b) => ord(a, b, "sortOrder")), word: "open", none: "niets open" };
   const names = pick.open.map(x => x.name), shown = names.slice(0, 6).join(", ");
   return names.length ? `${names.length} ${pick.word}: ${shown}${names.length > 6 ? ` +${names.length - 6}` : ""}` : pick.none;
 }
@@ -2971,7 +3021,7 @@ function addTask(key, raw) {
 let animHold = false;
 // na het doorstrepen blijft het item ruim een seconde staan voor het naar "Klaar" schuift (Bjorn: "voelt te snel").
 const FLAIR_DONE_MS = 1150, FLAIR_UNDO_MS = 600;
-// dezelfde bevestiging in alle lijsten (Boodschappen, Challenges, Later kopen): eerst de animatie, dan pas opslaan/verschuiven.
+// dezelfde bevestiging in alle lijsten (Boodschappen, Huisvader): eerst de animatie, dan pas opslaan/verschuiven.
 function withFlair(li, fn) {
   li.classList.add("just-done"); // ook bij "Verminder beweging" (staat vaak aan op de iPhone) animHold = true;
   setTimeout(() => li.classList.add("leaving"), FLAIR_DONE_MS - 220); // zacht wegvagen vlak voor het verschuift
@@ -3001,6 +3051,7 @@ function allDoneCheck(t) {
 }
 function setDone(t, v) {
   const patch = { done: v, doneAt: v ? Date.now() : null };
+  hvTaskDone(t, v); // ingeplande klus uit Huisvader volgt mee
   if (v && !t.later && where(t) !== t.day) patch.day = where(t);
   if (!(v && t.repeat)) { taskCol.doc(t.id).update(patch); return; }
   let next = nextDay(t.later ? today() : where(t), t.repeat); const nid = crypto.randomUUID();
@@ -4211,7 +4262,6 @@ function sheetFoot(s) {
   return foot;
 }
 
-let editCh = null; // concept van de challenge die je nu aanpast: { id, name, goal, count }
 
 function field(id, label, value, wide) {
   const l = document.createElement("label"); l.className = "fld" + (wide ? " wide" : ""); l.htmlFor = id;
@@ -4229,185 +4279,165 @@ function editForm(fields, cancel, save) {
   f.append(...fields, ok, no); li.append(f); return li;
 }
 
-function startEdit(c) {
-  editCh = { id: c.id, name: c.name, goal: c.goal ? String(c.goal) : "", count: String(c.count) };
-  renderChallenges(true);
-  const n = $("ed-name"); if (n) { n.focus(); n.select(); }
-}
-function stopEdit() { editCh = null; renderChallenges(true); }
+// ── Huisvader (7/12, Bjorns vraag): klussen in en rond het huis. Vervangt Challenges en Later kopen.
+// Elke klus heeft een soort (onderhoud, herstelling, nieuw) en kan jaarlijks terugkomen: een jaar na het afvinken
+// staat hij vanzelf terug bij Te doen. "📅 Plan in" maakt er een taak van in de Planner (link "house", taskId op de klus);
+// vink je die taak af, dan is de klus ook klaar.
+const HV_KINDS = { onderhoud: "Onderhoud", herstelling: "Herstelling", nieuw: "Nieuw" };
+const YEAR_MS = 365 * 864e5;
+let editHouse = null, hvFilterKind = pref.get("lists-hv-filter") || "", hvNewKind = "onderhoud", hvNewYearly = false, hvPlanFor = null;
+function hvTask(h) { return h.taskId ? tasks.find(t => t.id === h.taskId && !t.done) || null : null; } // functie (hoisting): setSub gebruikt hem al bij het opstarten
+const hvBack = h => h.doneAt ? new Date(h.doneAt + YEAR_MS) : null; // wanneer een jaarlijkse klus terugkomt
 
-function chEditLi(c) {
-  const [ln, n] = field("ed-name", "Naam", editCh.name, true);
-  const [lg, g] = field("ed-goal", "Doel (leeg = vinkje)", editCh.goal);
-  const [lc, k] = field("ed-count", "Stand", editCh.count);
-  g.inputMode = k.inputMode = "numeric";
-  n.oninput = () => editCh.name = n.value;
-  g.oninput = () => { editCh.goal = g.value; lc.hidden = !g.value.trim(); };
-  k.oninput = () => editCh.count = k.value;
-  lc.hidden = !editCh.goal.trim();
-  return editForm([ln, lg, lc], stopEdit, () => {
-    const name = editCh.name.trim();
-    if (!name) { say("Geef de challenge een naam."); return; }
-    const goal = editCh.goal.trim() ? parseInt(editCh.goal, 10) : null;
-    if (editCh.goal.trim() && !(goal > 0)) { say("Vul bij doel een heel getal in, bv. 30, of laat het leeg."); return; }
-    const count = goal ? parseInt(editCh.count || "0", 10) : 0;
-    if (goal && !(count >= 0)) { say("Vul bij stand een heel getal in, bv. 12."); return; }
-    const done = !!goal && count >= goal;
-    editCh = null;
-    chCol.doc(c.id).update({ name, goal, count, done, doneAt: done ? Date.now() : null });
-    say(done ? "Opgeslagen. Doel gehaald, staat nu bij Gehaald." : "Opgeslagen.");
-    renderChallenges(true);
-  });
-}
-
-function chLi(c, group) {
-  if (editCh && editCh.id === c.id && !c.done) return chEditLi(c);
-  const li = document.createElement("li"); if (c.done) li.className = "done";
-  if (c.goal) {
-    const box = document.createElement("div"); box.className = "ch";
-    const row = document.createElement("div"); row.className = "row";
-    const name = document.createElement("span"); name.className = "name"; name.textContent = c.name;
-    const num = document.createElement("span"); num.className = "num"; num.textContent = `${c.count} / ${c.goal}`;
-    row.append(name, num);
-    const bar = document.createElement("div"); bar.className = "bar";
-    const fill = document.createElement("span"); fill.style.width = Math.min(100, c.count / c.goal * 100) + "%";
-    bar.append(fill); box.append(row, bar);
-    const setCount = n => chCol.doc(c.id).update({ count: n, done: n >= c.goal, doneAt: n >= c.goal ? (c.doneAt || Date.now()) : null });
-    const minus = document.createElement("button"); minus.className = "step"; minus.textContent = "−";
-    minus.setAttribute("aria-label", "Eén terug: " + c.name); minus.disabled = c.count <= 0;
-    minus.onclick = () => setCount(Math.max(0, c.count - 1));
-    li.append(box, minus);
-    if (!c.done) {
-      const plus = document.createElement("button"); plus.className = "step plus"; plus.textContent = "+1";
-      plus.setAttribute("aria-label", "Eén erbij: " + c.name);
-      plus.onclick = () => setCount(c.count + 1);
-      li.append(plus);
-    }
-  } else {
-    const cb = checkbox("ch-" + c.id, c.done, "Gehaald: " + c.name,
-      v => !v ? undoWithFlair(li, () => chCol.doc(c.id).update({ done: false, doneAt: null })) : withFlair(li, () => chCol.doc(c.id).update({ done: true, doneAt: Date.now() })));
-    li.append(cb, nameLabel(cb.id, c.name));
-  }
-  if (!c.done) li.append(btn("", "✎", "Challenge aanpassen", () => startEdit(c)));
-  const del = () => removeWithUndo(chCol, [c], null, "Challenge verwijderd.");
-  li.append(btn("", "🗑", "Challenge verwijderen", del));
-  const tick = li.querySelector(".step.plus") || li.querySelector(".check");
-  swipe(li, tick && { text: tick.matches(".step") ? "+1" : c.done ? "Nog niet gehaald" : "Gehaald", tone: "pos", fn: () => tick.click() },
-    { text: "Verwijderen", tone: "neg", fn: del });
-  if (!c.done) { li.dataset.group = "open"; li.append(grip(li, group, c, "sortOrder", chCol)); }
-  return li;
-}
-
-// Twee lijsten met dezelfde opbouw: Persoonlijk (ids …Ch…) en Sales (ids …Sales…).
-const CH_PANES = [{ sales: false, key: "Ch", n: "ChMe" }, { sales: true, key: "Sales", n: "ChSales" }];
-function renderChallenges(force) {
-  const open = challenges.filter(c => !c.done).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
-  const done = challenges.filter(c => c.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  $("cntCh").textContent = open.length || "";
-  if (editCh && !open.some(c => c.id === editCh.id)) editCh = null;
-  // Tijdens het aanpassen niet opnieuw tekenen bij een sync, anders verlies je de focus in het invoerveld
-  if (editCh && !force && $("ed-name")) return;
-  for (const p of CH_PANES) {
-    const o = open.filter(c => !!c.sales === p.sales), d = done.filter(c => !!c.sales === p.sales), k = p.key;
-    $(`ul${k}Open`).replaceChildren(...o.map(c => chLi(c, o)));
-    $(`ul${k}Done`).replaceChildren(...d.map(c => chLi(c, d)));
-    $(`ul${k}Open`).hidden = !o.length; $(`lbl${k}Open`).hidden = !o.length || !d.length;
-    $(`empty${k}`).hidden = !!(o.length + d.length) || !loaded;
-    $(`ul${k}Done`).hidden = $(`lbl${k}Done`).hidden = !d.length;
-    $(`seg${p.n}N`).textContent = $(`head${p.n}N`).textContent = o.length || "";
+// Jaarlijkse klussen waarvan het jaar om is: terug naar Te doen (bij laden en elke render).
+function hvReopen() {
+  const now = Date.now();
+  for (const h of houses) if (h.yearly && h.done && h.doneAt && h.doneAt + YEAR_MS <= now && !h._reopening) {
+    h._reopening = true; houseCol.doc(h.id).update({ done: false, doneAt: null, taskId: null });
   }
 }
 
-// Telefoon: schakelaar Persoonlijk | Sales. Onthouden op dit toestel.
-function setChPane(p) {
-  $("viewCh").dataset.pane = p;
-  $("segChMe").setAttribute("aria-pressed", p === "me"); $("segChSales").setAttribute("aria-pressed", p === "sales");
-  pref.set("lists-ch-pane", p);
+// Taak uit de Planner afgevinkt (of terug open) → gekoppelde klus volgt mee
+function hvTaskDone(t, v) {
+  if (t.link !== "house") return;
+  const h = houses.find(x => x.taskId === t.id); if (!h || h.done === v) return;
+  houseCol.doc(h.id).update(v ? { done: true, doneAt: Date.now() } : { done: false, doneAt: null });
 }
-$("segChMe").onclick = () => setChPane("me");
-$("segChSales").onclick = () => setChPane("sales");
-setChPane(pref.get("lists-ch-pane") === "sales" ? "sales" : "me");
 
-// "249,99", "€ 1.299,00", "2.200" of "249.99" -> getal; leeg -> null; ongeldig -> NaN
-// Een punt gevolgd door precies drie cijfers is een duizendtal (Nederlands), anders een decimaalteken.
-function parsePrice(text) {
-  let raw = text.trim().replace(/[€\s]/g, "");
-  if (!raw) return null;
-  if (raw.includes(",")) raw = raw.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) raw = raw.replace(/\./g, "");
-  const n = Number(raw); return n >= 0 ? n : NaN;
+function hvSetDone(h, v) {
+  const t = hvTask(h);
+  if (v) { houseCol.doc(h.id).update({ done: true, doneAt: Date.now() }); if (t) taskCol.doc(t.id).update({ done: true, doneAt: Date.now() }); }
+  else houseCol.doc(h.id).update({ done: false, doneAt: null });
 }
-const priceText = p => p == null ? "" : p.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 
-let editBuy = null; // concept van het item dat je nu aanpast: { id, name, price }
+function startEditHouse(h) { editHouse = { id: h.id, name: h.name, kind: h.kind, yearly: h.yearly }; renderHouse(true); const n = $("eh-name"); if (n) { n.focus(); n.select(); } }
+function stopEditHouse() { editHouse = null; renderHouse(true); }
 
-function startEditBuy(b) {
-  editBuy = { id: b.id, name: b.name, price: priceText(b.price) };
-  renderBuys(true);
-  const n = $("eb-name"); if (n) { n.focus(); n.select(); }
+function hvKindPicker(get, set) {
+  const g = el("div", "hv-kind"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Soort klus");
+  const draw = () => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === get()));
+  for (const [k, txt] of Object.entries(HV_KINDS)) { const b = el("button", null, txt); b.type = "button"; b.dataset.k = k; b.onclick = () => { set(k); draw(); }; g.append(b); }
+  draw(); return g;
 }
-function stopEditBuy() { editBuy = null; renderBuys(true); }
+function hvYearBtn(get, set) {
+  const b = el("button", "hv-yr", "↻ Jaarlijks"); b.type = "button";
+  const draw = () => b.setAttribute("aria-pressed", !!get());
+  b.onclick = () => { set(!get()); draw(); }; draw(); return b;
+}
 
-function buyEditLi(b) {
-  const [ln, n] = field("eb-name", "Naam", editBuy.name, true);
-  const [lp, p] = field("eb-price", "Prijs in € (leeg = geen)", editBuy.price);
-  p.inputMode = "decimal";
-  n.oninput = () => editBuy.name = n.value;
-  p.oninput = () => editBuy.price = p.value;
-  return editForm([ln, lp], stopEditBuy, () => {
-    const name = editBuy.name.trim();
-    if (!name) { say("Geef het item een naam."); return; }
-    const price = parsePrice(editBuy.price);
-    if (Number.isNaN(price)) { say("Vul de prijs in als getal, bv. 249,99, of laat het leeg."); return; }
-    editBuy = null;
-    buyCol.doc(b.id).update({ name, price });
+function houseEditLi(h) {
+  const [ln, n] = field("eh-name", "Klus", editHouse.name, true);
+  n.oninput = () => editHouse.name = n.value;
+  const kind = hvKindPicker(() => editHouse.kind, k => editHouse.kind = k);
+  const yr = hvYearBtn(() => editHouse.yearly, v => editHouse.yearly = v);
+  const opts = el("div", "hv-opts"); opts.append(kind, yr);
+  return editForm([ln, opts], stopEditHouse, () => {
+    const name = editHouse.name.trim();
+    if (!name) { say("Geef de klus een naam."); return; }
+    const patch = { name, kind: editHouse.kind, yearly: !!editHouse.yearly };
+    editHouse = null;
+    houseCol.doc(h.id).update(patch);
+    const t = hvTask(h); if (t && t.name !== name) taskCol.doc(t.id).update({ name });
     say("Opgeslagen.");
-    renderBuys(true);
+    renderHouse(true);
   });
 }
 
-function buyLi(b, group) {
-  if (editBuy && editBuy.id === b.id) return buyEditLi(b);
-  const li = document.createElement("li"); if (b.bought) li.className = "done";
-  const cb = checkbox("b-" + b.id, b.bought, "Gekocht: " + b.name,
-    v => !v ? undoWithFlair(li, () => buyCol.doc(b.id).update({ bought: false, boughtAt: null })) : withFlair(li, () => buyCol.doc(b.id).update({ bought: true, boughtAt: Date.now() })));
-  // Prijs onder de naam, zodat de naam ook op een smal scherm ruimte houdt naast de knoppen
-  const box = document.createElement("div"); box.className = "task";
-  box.append(nameLabel(cb.id, b.name));
-  if (b.price != null) { const p = document.createElement("span"); p.className = "price"; p.textContent = eur.format(b.price); box.append(p); }
+const hvShort = d => d.toLocaleDateString("nl-BE", { weekday: "short", day: "numeric", month: "numeric" });
+function houseLi(h, group) {
+  if (editHouse && editHouse.id === h.id) return houseEditLi(h);
+  const li = document.createElement("li"); if (h.done) li.className = "done";
+  const cb = checkbox("h-" + h.id, h.done, "Klaar: " + h.name,
+    v => !v ? undoWithFlair(li, () => hvSetDone(h, false)) : withFlair(li, () => hvSetDone(h, true)));
+  const box = el("div", "task hv-task");
+  box.append(nameLabel(cb.id, h.name));
+  const meta = el("span", "hv-meta"), tag = el("span", "hv-tag hv-" + h.kind, HV_KINDS[h.kind] || h.kind); meta.append(tag);
+  if (h.yearly) meta.append(el("span", null, h.done && hvBack(h) ? "↻ komt terug op " + hvBack(h).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "↻ jaarlijks"));
+  else if (h.done && h.doneAt) meta.append(el("span", null, "klaar op " + new Date(h.doneAt).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })));
+  box.append(meta);
   li.append(cb, box);
-  if (!b.bought) {
-    const s = btn("star" + (b.priority ? " on" : ""), b.priority ? "★" : "☆", b.priority ? "Voorrang weghalen" : "Voorrang geven",
-      () => buyCol.doc(b.id).update({ priority: !b.priority }));
-    s.setAttribute("aria-pressed", !!b.priority); li.append(s);
+  if (!h.done) {
+    const t = hvTask(h);
+    const p = el("button", "hv-plan" + (t ? " on" : ""), t ? "📅 " + hvShort(new Date(t.day + "T12:00")) + (t.startTime ? " · " + t.startTime : "") : "📅 Plan in");
+    p.type = "button"; p.title = t ? "Ingepland: aanpassen" : "In de Planner zetten"; p.setAttribute("aria-label", p.title + ": " + h.name);
+    p.onclick = () => openHvPlan(h); li.append(p);
   }
-  li.append(btn("", "✎", "Aanpassen", () => startEditBuy(b)));
-  const del = () => removeWithUndo(buyCol, [b], null, `${b.name} verwijderd.`);
+  li.append(btn("", "✎", "Aanpassen", () => startEditHouse(h)));
+  const del = () => { const t = hvTask(h); removeWithUndo(houseCol, [h], null, `${h.name} verwijderd.`); if (t) say(`${h.name} verwijderd. De taak in de Planner blijft staan.`); };
   li.append(btn("", "🗑", "Verwijderen", del));
-  swipe(li, { text: b.bought ? "Nog niet gekocht" : "Gekocht", tone: "pos", fn: () => cb.click() }, { text: "Verwijderen", tone: "neg", fn: del });
-  if (!b.bought) { li.dataset.group = "open"; li.append(grip(li, group, b, "sortOrder", buyCol)); }
+  swipe(li, { text: h.done ? "Nog niet klaar" : "Klaar", tone: "pos", fn: () => cb.click() }, { text: "Verwijderen", tone: "neg", fn: del });
+  if (!h.done) { li.dataset.group = "open"; li.append(grip(li, group, h, "sortOrder", houseCol)); }
   return li;
 }
 
-function renderBuys(force) {
-  const open = buys.filter(b => !b.bought).sort((a, b) => ord(a, b, "sortOrder") || (b.priority - a.priority) || a.created - b.created);
-  const done = buys.filter(b => b.bought).sort((a, b) => (b.boughtAt || 0) - (a.boughtAt || 0));
-  const sum = list => list.reduce((s, b) => s + (b.price || 0), 0);
-  $("cntBuy").textContent = open.length || "";
-  if (editBuy && !buys.some(b => b.id === editBuy.id)) editBuy = null;
-  // Tijdens het aanpassen niet opnieuw tekenen bij een sync, anders verlies je de focus in het invoerveld
-  if (editBuy && !force && $("eb-name")) return;
-  $("ulBuyOpen").replaceChildren(...open.map(b => buyLi(b, open)));
-  $("ulBuyDone").replaceChildren(...done.map(b => buyLi(b, done)));
-  $("ulBuyOpen").hidden = !open.length; $("emptyBuy").hidden = !!buys.length || !loaded;
-  $("ulBuyDone").hidden = $("lblBuyDone").hidden = !done.length;
-  $("buySpent").textContent = done.some(b => b.price != null) ? eur.format(sum(done)) : "";
-  const priced = open.filter(b => b.price != null);
-  $("buyTotal").hidden = !priced.length;
-  const prio = sum(open.filter(b => b.priority));
-  $("buyTotalLbl").textContent = `Nog te kopen${prio ? ` · waarvan ★ ${eur.format(prio)}` : ""}${priced.length < open.length ? " · niet alles heeft een prijs" : ""}`;
-  $("buyTotalVal").textContent = eur.format(sum(open));
+function renderHouse(force) {
+  hvReopen();
+  const pick = h => !hvFilterKind || h.kind === hvFilterKind;
+  const open = houses.filter(h => !h.done && pick(h)).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
+  const done = houses.filter(h => h.done && pick(h)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  $("cntHouse").textContent = houses.filter(h => !h.done).length || "";
+  if (editHouse && !houses.some(h => h.id === editHouse.id)) editHouse = null;
+  if (editHouse && !force && $("eh-name")) return; // tijdens aanpassen niet hertekenen bij een sync
+  $("ulHouseOpen").replaceChildren(...open.map(h => houseLi(h, open)));
+  $("ulHouseDone").replaceChildren(...done.map(h => houseLi(h, done)));
+  $("ulHouseOpen").hidden = !open.length; $("lblHouseOpen").hidden = !open.length;
+  $("emptyHouse").hidden = !!houses.length || !loaded;
+  $("ulHouseDone").hidden = $("lblHouseDone").hidden = !done.length;
+  $("hvFilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === hvFilterKind));
 }
+$("hvFilter").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvFilterKind = b.dataset.k; pref.set("lists-hv-filter", hvFilterKind); renderHouse(true); };
+$("hvKind").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvNewKind = b.dataset.k; $("hvKind").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+$("hvYearly").onclick = () => { hvNewYearly = !hvNewYearly; $("hvYearly").setAttribute("aria-pressed", hvNewYearly); };
+
+// Huisje tekent zichzelf opnieuw bij elk bezoek aan Huisvader (stil bij "Verminder beweging", zie CSS)
+function hvAnim() { const s = document.querySelector(".hv-house"); if (!s) return; s.classList.remove("go"); void s.getBoundingClientRect(); s.classList.add("go"); }
+
+// ── Plan in: dag (en eventueel uur en duur) kiezen → taak in de Planner, gekoppeld aan de klus.
+function openHvPlan(h) {
+  hvPlanFor = h.id; const t = hvTask(h);
+  $("hvPlanName").textContent = h.name;
+  const day = t ? t.day : today();
+  $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
+  $("hvPlanDur").value = t ? String(t.minutes || "") : "60";
+  $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";
+  hvDays(day);
+  $("hvPlanDlg").hidden = false;
+}
+function closeHvPlan() { $("hvPlanDlg").hidden = true; hvPlanFor = null; }
+// Snelkeuze: de komende 7 dagen (vrije dagen volgens het werkrooster krijgen een stippellijn)
+function hvDays(sel) {
+  const box = $("hvPlanDays"), d0 = new Date(today() + "T12:00"); box.replaceChildren();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(d0); d.setDate(d0.getDate() + i); const k = dkey(d);
+    const b = el("button", "hv-day" + (k === sel ? " sel" : "") + (typeof shiftOf === "function" && shiftOf(k) === "vrij" ? " free" : ""));
+    b.type = "button"; b.append(el("small", null, d.toLocaleDateString("nl-BE", { weekday: "short" })), el("b", null, String(d.getDate())));
+    b.onclick = () => { $("hvPlanDay").value = k; hvDays(k); }; box.append(b);
+  }
+}
+$("hvPlanDay").onchange = () => hvDays($("hvPlanDay").value);
+$("hvPlanGo").onclick = () => {
+  const h = houses.find(x => x.id === hvPlanFor); if (!h) { closeHvPlan(); return; }
+  const day = $("hvPlanDay").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { say("Kies een dag."); return; }
+  const startTime = $("hvPlanTime").value ? $("hvPlanTime").value.slice(0, 5) : null, minutes = parseInt($("hvPlanDur").value, 10) || null;
+  const t = hvTask(h);
+  if (t) taskCol.doc(t.id).update({ day, startTime, minutes, later: false, name: h.name });
+  else {
+    const id = crypto.randomUUID();
+    taskCol.add({ name: h.name, link: "house", later: false, day, startTime, minutes, subtasks: [], done: false, doneAt: null,
+      sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
+    houseCol.doc(h.id).update({ taskId: id });
+  }
+  closeHvPlan();
+  say(`${h.name} staat in je Planner op ${dayLong(day)}${startTime ? " om " + startTime : ""}.`);
+};
+$("hvPlanOff").onclick = () => {
+  const h = houses.find(x => x.id === hvPlanFor), t = h && hvTask(h); closeHvPlan(); if (!t) return;
+  taskCol.doc(t.id).delete(); houseCol.doc(h.id).update({ taskId: null });
+  say(`${h.name} staat niet meer in de Planner.`, () => { taskCol.restore(t.id); houseCol.doc(h.id).update({ taskId: t.id }); });
+};
+$("hvPlanClose").onclick = closeHvPlan;
+$("hvPlanDlg").onclick = e => { if (e.target === $("hvPlanDlg")) closeHvPlan(); };
+dismissable({ close: closeHvPlan, open: () => !$("hvPlanDlg").hidden, esc: true });
 
 const exists = name => items.find(i => i.name.toLocaleLowerCase("nl") === name.toLocaleLowerCase("nl"));
 
@@ -4479,25 +4509,13 @@ $("addStdQ").onsubmit = e => {
   const name = $("inStdQ").value.trim(); if (!name) return;
   $("inStdQ").value = ""; drawSuggStdQ(); addStdQ(name);
 };
-// Nieuwe challenge, Persoonlijk (addCh) of Sales (addSales).
-const addChallenge = (form, nameId, goalId, sales) => $(form).onsubmit = e => {
+// Nieuwe klus in Huisvader, met de gekozen soort en eventueel jaarlijks
+$("addHouse").onsubmit = e => {
   e.preventDefault();
-  const name = $(nameId).value.trim(); if (!name) return;
-  const raw = $(goalId).value.trim(), goal = raw ? parseInt(raw, 10) : null;
-  if (raw && !(goal > 0)) { say("Vul bij doel een heel getal in, bv. 30, of laat het leeg."); return; }
-  $(nameId).value = ""; $(goalId).value = "";
-  chCol.add({ name, goal, count: 0, sales, done: false, doneAt: null,
-    sortOrder: nextOrder(challenges.filter(c => !!c.sales === sales), "sortOrder"), created: Date.now() });
-};
-addChallenge("addCh", "inCh", "inChGoal", false);
-addChallenge("addSales", "inSales", "inSalesGoal", true);
-$("addBuy").onsubmit = e => {
-  e.preventDefault();
-  const name = $("inBuy").value.trim(); if (!name) return;
-  const price = parsePrice($("inBuyPrice").value);
-  if (Number.isNaN(price)) { say("Vul de prijs in als getal, bv. 249,99, of laat het leeg."); return; }
-  $("inBuy").value = ""; $("inBuyPrice").value = "";
-  buyCol.add({ name, price, priority: false, bought: false, boughtAt: null, sortOrder: nextOrder(buys, "sortOrder"), created: Date.now() });
+  const name = $("inHouse").value.trim(); if (!name) return;
+  $("inHouse").value = "";
+  houseCol.add({ name, kind: hvNewKind, yearly: hvNewYearly, done: false, doneAt: null, taskId: null,
+    sortOrder: nextOrder(houses.filter(h => !h.done), "sortOrder"), created: Date.now() });
 };
 
 async function bulk(list, fn, doneMsg, undo) {
@@ -4514,13 +4532,11 @@ function removeWithUndo(store, list, patchFor, doneMsg) {
 }
 // ── Verplaats naar… ─────────────────────────────────────────────
 // Laptop: rechtermuisklik op een taak (kaart of blok in de kalender). Gsm: taak lang indrukken.
-// Een taak verhuist naar Boodschappen, Later kopen of Challenges (Persoonlijk/Sales): daar komt een nieuwe regel
+// Een taak verhuist naar Boodschappen of Huisvader: daar komt een nieuwe regel
 // met dezelfde naam, de taak verdwijnt uit de planner. "Ongedaan maken" zet alles terug.
 const MOVE_TO = [
   { k: "list", tab: "tabList", label: "Boodschappen" },
-  { k: "buy", tab: "tabBuy", label: "Later kopen" },
-  { k: "ch", tab: "tabCh", label: "Challenges · Persoonlijk" },
-  { k: "sales", tab: "tabCh", label: "Challenges · Sales" },
+  { k: "house", tab: "tabHouse", label: "Huisvader" },
 ];
 // Een regel met deze naam in een andere lijst zetten; geeft een functie terug die het ongedaan maakt.
 function copyToList(name, k) {
@@ -4535,15 +4551,11 @@ function copyToList(name, k) {
       col.add({ name, standard: false, onList: true, done: false, listOrder: nextOrder(items.filter(i => i.onList), "listOrder"), created: Date.now() }, id);
       undoNew = () => col.doc(id).delete();
     }
-  } else if (k === "buy") {
-    const id = crypto.randomUUID();
-    buyCol.add({ name, price: null, priority: false, bought: false, boughtAt: null, sortOrder: nextOrder(buys, "sortOrder"), created: Date.now() }, id);
-    undoNew = () => buyCol.doc(id).delete();
   } else {
-    const sales = k === "sales", id = crypto.randomUUID();
-    chCol.add({ name, goal: null, count: 0, sales, done: false, doneAt: null,
-      sortOrder: nextOrder(challenges.filter(c => !!c.sales === sales), "sortOrder"), created: Date.now() }, id);
-    undoNew = () => chCol.doc(id).delete();
+    const id = crypto.randomUUID();
+    houseCol.add({ name, kind: "onderhoud", yearly: false, done: false, doneAt: null, taskId: null,
+      sortOrder: nextOrder(houses.filter(h => !h.done), "sortOrder"), created: Date.now() }, id);
+    undoNew = () => houseCol.doc(id).delete();
   }
   return undoNew;
 }
@@ -4719,7 +4731,7 @@ const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE
 }) : null;
 
 // De app werkt met onList/doneAt/... en tijden in milliseconden, de database met on_list/done_at/... en timestamps.
-const COLUMNS = { onList: "on_list", doneAt: "done_at", boughtAt: "bought_at", created: "created_at",
+const COLUMNS = { onList: "on_list", doneAt: "done_at", taskId: "task_id", boughtAt: "bought_at", created: "created_at",
   listOrder: "list_order", stdOrder: "std_order", sortOrder: "sort_order", startTime: "start_time" };
 const FIELDS = Object.fromEntries(Object.entries(COLUMNS).map(([field, column]) => [column, field]));
 const TIMES = new Set(["doneAt", "boughtAt", "created"]);
@@ -4823,15 +4835,8 @@ function collection(table, apply) {
 const col = collection("lists_items", r => {
   items = r.map(i => ({ ...i, done: !!i.done, onList: !!i.onList, standard: !!i.standard }));
 });
-const chCol = collection("lists_challenges", r => {
-  challenges = r.map(c => {
-    const goal = Number.isInteger(c.goal) && c.goal > 0 ? c.goal : null;
-    return { ...c, goal, count: Math.max(0, Number(c.count) || 0), sales: !!c.sales, done: !!c.done, created: c.created || 0 };
-  });
-});
-const buyCol = collection("lists_wishlist", r => {
-  buys = r.map(b => ({ ...b, price: typeof b.price === "number" && isFinite(b.price) ? b.price : null,
-    priority: !!b.priority, bought: !!b.bought, created: b.created || 0 }));
+const houseCol = collection("lists_house", r => {
+  houses = r.map(h => ({ ...h, kind: HV_KINDS[h.kind] ? h.kind : "onderhoud", yearly: !!h.yearly, done: !!h.done, taskId: h.taskId || null, created: h.created || 0 }));
 });
 const taskCol = collection("lists_tasks", r => {
   allTasks = r.map(t => { const link = LINKS[t.link] ? t.link : null;
@@ -5046,7 +5051,7 @@ function drawGcal() {
   box.replaceChildren(...(feeds.length ? [list] : []), st, ...general, form, help);
 }
 
-const tables = [taskCol, col, chCol, buyCol, feedCol];
+const tables = [taskCol, col, houseCol, feedCol];
 const loadAll = () => tables.forEach(t => t.load());
 
 // Status rechtsboven: groen als de database bereikbaar is, de live verbinding open staat en niets meer wacht.
@@ -5100,7 +5105,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 window.addEventListener("offline", () => { live = false; reachable = false; showStatus(); });
 
-// ── Delen: Boodschappen en Vast samen met iemand anders. Thuis, Challenges en Later kopen blijven van jezelf.
+// ── Delen: Boodschappen en Vast samen met iemand anders. De Planner en Huisvader blijven van jezelf.
 // De database bepaalt wie wat ziet (migratie 005). De app vraagt alleen de stand op en roept de functies aan.
 let share = null, shareBusy = false, leaveArmed = false;
 async function loadShare() {
@@ -5124,15 +5129,15 @@ async function shareCall(fn, args, okMsg) {
 function renderShare() {
   const s = share, others = s ? s.members.filter(m => !m.me) : [], inv = s && s.received[0];
   $("inviteBox").hidden = !inv;
-  if (inv) $("inviteText").textContent = `${inv.from} wil Boodschappen en Vast met je delen. Thuis, Challenges en Later kopen blijven van jezelf.`;
+  if (inv) $("inviteText").textContent = `${inv.from} wil Boodschappen en Vast met je delen. De Planner en Huisvader blijven van jezelf.`;
   $("btnShare").querySelector(".lbl").textContent = others.length ? "Gedeeld" : "Delen"; $("btnShare").setAttribute("aria-label", others.length ? "Gedeeld" : "Delen");
   const text = $("shareText"); text.textContent = "";
   if (!s) text.textContent = "Delen kan alleen met bereik. Probeer het opnieuw als je verbinding hebt.";
   else if (others.length) {
     text.append("Je deelt Boodschappen en Vast met ");
     others.forEach((m, i) => { if (i) text.append(" en "); const b = document.createElement("b"); b.textContent = m.email; text.append(b); });
-    text.append(". Wat de een toevoegt of afvinkt, ziet de ander meteen. Thuis, Challenges en Later kopen blijven van jezelf.");
-  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Athanor-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. Thuis, Challenges en Later kopen blijven van jezelf.";
+    text.append(". Wat de een toevoegt of afvinkt, ziet de ander meteen. De Planner en Huisvader blijven van jezelf.");
+  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Athanor-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. De Planner en Huisvader blijven van jezelf.";
   $("shareForm").hidden = !s || others.length > 0;
   const ul = $("ulShareSent"); ul.textContent = "";
   for (const email of s && !others.length ? s.sent : []) {

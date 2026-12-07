@@ -3,13 +3,12 @@
 // Wachtwoord is altijd 'goed'. Wijzigingen in het ene tabblad komen als "realtime" binnen in het andere.
 (() => {
   const KEY = 'stub2-db';
-  const fresh = () => ({ users: {}, members: {}, households: [], invites: [], lists_items: [], lists_challenges: [], lists_wishlist: [], lists_tasks: [] });
+  const fresh = () => ({ users: {}, members: {}, households: [], invites: [], lists_items: [], lists_house: [], lists_tasks: [] });
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { return fresh(); } };
   const save = (db) => { localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem('stub2-tick', String(Math.random())); };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
-    lists_challenges: { goal: null, count: 0, sales: false, done: false, done_at: null, sort_order: null },
-    lists_wishlist: { price: null, priority: false, bought: false, bought_at: null, sort_order: null },
+    lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null },
     lists_tasks: { link: null, later: false, done: false, done_at: null, sort_order: null },
   };
   const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30 });

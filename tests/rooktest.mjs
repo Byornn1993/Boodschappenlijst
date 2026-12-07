@@ -1,7 +1,7 @@
 // Rooktest vóór elke push (onderhoudsplan stap 3, 5/12/2026).
 // Opent Ordo met de nagebootste database (tests/stub.js) op gsm staand, gsm liggend en laptop (donker + licht)
 // en doet de dagelijkse handelingen: inloggen, alle tabbladen, taak toevoegen in de agenda en in Taken,
-// afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, challenge, later kopen.
+// afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, Huisvader (klus toevoegen, jaarlijks, Plan in → taak in de Planner, taak afvinken → klus klaar).
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -56,7 +56,7 @@ const tap = (page, touch, sel) => (touch ? page.tap(sel) : page.click(sel));
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1);
 
 async function tabs(page, label, touch, size) {
-  for (const id of ['tabTask', 'tabList', 'tabStd', 'tabCh', 'tabBuy']) {
+  for (const id of ['tabTask', 'tabList', 'tabStd', 'tabHouse']) {
     const tab = page.locator('#' + id);
     if (!(await tab.isVisible())) continue; // laptop: Vast zit in Boodschappen
     await tap(page, touch, '#' + id);
@@ -198,12 +198,22 @@ try {
       await addVia(page, '#inStd', 'Rooktest vast');
       check(`${L}: vast item toevoegen`, (await db(page, 'lists_items')).some((x) => x.name === 'Rooktest vast' && x.standard));
     }
-    await tap(page, touch, '#tabCh'); await page.waitForTimeout(400);
-    await addVia(page, '#inCh', 'Rooktest challenge');
-    check(`${L}: challenge toevoegen`, (await db(page, 'lists_challenges')).some((x) => x.name === 'Rooktest challenge'));
-    await tap(page, touch, '#tabBuy'); await page.waitForTimeout(400);
-    await addVia(page, '#inBuy', 'Rooktest wens');
-    check(`${L}: later kopen toevoegen`, (await db(page, 'lists_wishlist')).some((x) => x.name === 'Rooktest wens'));
+    await tap(page, touch, '#tabHouse'); await page.waitForTimeout(500);
+    await tap(page, touch, '#hvKind button[data-k="herstelling"]');
+    await tap(page, touch, '#hvYearly');
+    await addVia(page, '#inHouse', 'Rooktest kraan');
+    const hv = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
+    check(`${L}: Huisvader: klus toevoegen (soort + jaarlijks)`, !!hv && hv.kind === 'herstelling' && hv.yearly === true);
+    await tap(page, touch, '#ulHouseOpen li:has-text("Rooktest kraan") .hv-plan'); await page.waitForTimeout(400);
+    check(`${L}: Huisvader: Plan in opent`, await page.locator('#hvPlanDlg').isVisible());
+    await tap(page, touch, '#hvPlanGo'); await page.waitForTimeout(500);
+    const hv2 = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
+    const tk = (await db(page, 'lists_tasks')).find((x) => x.id === hv2?.task_id);
+    check(`${L}: Huisvader: Plan in maakt een gekoppelde taak`, !!tk && tk.link === 'house' && !!tk.day);
+    await page.evaluate((id) => { const t = tasks.find((x) => x.id === id); setDone(t, true); }, tk?.id);
+    await page.waitForTimeout(500);
+    const hv3 = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
+    check(`${L}: Huisvader: taak afgevinkt → klus klaar`, !!hv3 && hv3.done === true);
 
     await tabs(page, L, touch, 'gsm-staand');
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\B lists`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 5 december 2026
+- **Stand van dit document:** 7 december 2026
 
 ---
 
@@ -20,18 +20,18 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 | **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, label, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
-| **Challenges** | Uitdagingen met een vinkje of met een doel en +1-teller, in twee lijsten: **Persoonlijk** en **Sales**. | Nee, privé |
-| **Later kopen** | Verlanglijst met prijs, ★ voorrang en totaal. | Nee, privé |
+| **Huisvader** (sinds 7/12) | Klussen in en rond het huis: soort (onderhoud/herstelling/nieuw), ↻ jaarlijks (komt een jaar na afvinken terug), 📅 Plan in → taak in de Planner (link `house`, `task_id` op de klus); taak afvinken = klus klaar. Challenges en Later kopen zijn op 7/12 gewist (back-up in `import/`). | Nee, privé |
 
-Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Thuis, Challenges en Later kopen zijn van haar alleen.
+Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Planner en Huisvader zijn van haar alleen.
 
 ---
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v109 (5/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v110 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v110** (7/12): Huisvader in plaats van Challenges en Later kopen (migratie 013); opstartbeeld altijd bij GitHub navragen (`splash-seizoen-4`).
 - **lists-v109** (5/12): één sleepmotor voor alle slepen en vegen (achter de schermen).
 - **lists-v108** (5/12): één rustig ritme voor openen en sluiten (menuutjes .16 s, bladen en panelen .3 s).
 - **lists-v107** (5/12): schermbreedtes vastgelegd (420 / 600 / 720 / 900 / 1180 / 1240).
@@ -44,7 +44,6 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).
 - Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live sinds 27 november. Details: [LOGBOEK.md](LOGBOEK.md), onderaan.
-- Challenges: Persoonlijk en Sales (zelfde opbouw). Live sinds 18 november.
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).
 - Realtime: wijzigingen op het ene toestel verschijnen meteen op het andere (en bij Stéphanie).
@@ -57,7 +56,6 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 - Of Stéphanie de uitnodiging echt heeft geaccepteerd, is niet gecontroleerd. Controle: in de SQL Editor `select household_id, count(*) from public.lists_household_members group by 1;` (2 leden in één huishouden = gekoppeld).
 
 **Half af / ideeën die besproken zijn:**
-- Een challenge verplaatsen tussen Persoonlijk en Sales kan nog niet. Voorstel: een keuze in het aanpasformulier (✎), want naast een challenge staan op de telefoon al vijf knoppen.
 - Op een smalle telefoon zijn de regels bij Thuis druk (✎, 🗑, pijltje, greepje). Voorstel als Bjorn dat vindt: het sleepgreepje op de telefoon weglaten.
 - Afdeling per item zelf kiezen (nu raadt de app de afdeling op naam). Dat vraagt een extra kolom in `lists_items`.
 
@@ -92,7 +90,7 @@ B lists/
 2. **HTML:** kop, menubalk (`.tabs`), per tabblad een `<section>` (`viewTask`, `viewList`, `viewStd`, `viewCh`, `viewBuy`), login, het blok Delen en de melding onderaan (`.toast`).
 3. **Algemene hulpjes:** `pref`/`keep` (bewaren op het toestel), `say` (melding met "Ongedaan maken"), tabbladen (`setView`), thema.
 4. **Regels in een lijst:** `btn`, `checkbox`, `swipe` (vegen), `grip` + `reorder` (verslepen).
-5. **Per lijst** een `render…`-functie: `renderTasks`, `renderShopping`, `renderChallenges`, `renderBuys`. Aanpassen gebeurt in de regel zelf met `editForm`. Bij Boodschappen horen `AISLES` (afdelingen) en `suggest` (suggesties).
+5. **Per lijst** een `render…`-functie: `renderTasks`, `renderShopping`, `renderHouse`. Aanpassen gebeurt in de regel zelf met `editForm`. Bij Boodschappen horen `AISLES` (afdelingen) en `suggest` (suggesties).
 6. **Opslaan:** `collection()` per tabel. Wat je ziet = laatst opgehaalde data (`base`) + wachtende wijzigingen (`queue`). `flush()` stuurt de wachtrij op volgorde naar Supabase.
 7. **Delen:** `loadShare`, `renderShare` en de knoppen; de app roept alleen databasefuncties aan.
 8. **Verbinding:** Realtime-kanaal, opnieuw verbinden na de achtergrond, inloggen en uitloggen.
@@ -144,14 +142,13 @@ B lists/
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
 | `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label`, `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
-| `lists_challenges` | Challenges | `name`, `goal` (leeg = vinkje), `count`, `sales` (Persoonlijk/Sales), `done`, `done_at`, `sort_order` |
-| `lists_wishlist` | Later kopen | `name`, `price` (euro), `priority` (★), `bought`, `bought_at`, `sort_order` |
+| `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
 | `lists_household_members` | Wie in welk huishouden zit (één per gebruiker) | `user_id`, `household_id` |
 | `lists_invites` | Openstaande uitnodigingen | `email`, `household_id`, `user_id` (wie uitnodigde) |
 
 - De vier lijsttabellen hebben `id`, `user_id`, `created_at` en `updated_at` (automatisch via trigger `lists_set_updated_at`). De drie deel-tabellen hebben alleen `created_at`.
-- **Beveiliging:** RLS staat overal aan. Thuis, Challenges en Later kopen: alleen je eigen rijen (`user_id = auth.uid()`). Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
+- **Beveiliging:** RLS staat overal aan. Planner en Huisvader: alleen je eigen rijen (`user_id = auth.uid()`). Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
 - **Volgorde** in lijsten: getallen (`*_order`), bij verslepen krijgt een item het gemiddelde van zijn buren.
 - **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales, `008` Planner, `009` archief. Alle negen zijn op productie uitgevoerd (zie `LOG.md`).
 
@@ -211,7 +208,6 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken.
 2. **Fase 3 Planner:** delen met Stéphanie (rooster staat er al in). Eventueel: uitzonderingen op het rooster (verlof, wissels).
 3. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
-4. **Challenge verplaatsen tussen Persoonlijk en Sales** via het aanpasformulier (✎). Alleen app-code, geen databasewijziging.
 5. **Afdeling per item kunnen kiezen** (optioneel, vraagt een nieuwe migratie met een kolom in `lists_items`).
 
 ---
