@@ -3176,6 +3176,9 @@ function cardDrag(e, li, t) {
 // Twee weergaven, zoals in Ellie. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
 // Kalender: de week met uren, rechts de taken van de gekozen dag. Op de telefoon: één dag tegelijk.
 let plMode = pref.get("lists-pl-mode") === "cal" ? "cal" : "tasks", plSel = today(), tlScroll = null;
+// 7/12: Kalender opent altijd op de maandag van deze week (homeDay = gisteren viel op maandag in de vorige week)
+const modeHome = m => m === "cal" ? mondayOf(today()) : homeDay();
+plStart = modeHome(plMode);
 let HPX = 52; const SNAP = 15; // pixels per uur op de tijdlijn (laptop ruimer, zie renderTasks), verslepen per kwartier
 const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
@@ -3723,7 +3726,7 @@ function plSlide(which) {
 }
 $("plDumpToggle").onclick = () => plSlide("dump");
 $("plSideToggle").onclick = () => plSlide("side");
-function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = homeDay(); $("plBoard").replaceChildren(); renderTasks(); }
+function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = modeHome(m); $("plBoard").replaceChildren(); renderTasks(); }
 $("plModeCal").onclick = () => setMode("cal");
 $("plModeTasks").onclick = () => setMode("tasks");
 // Het rode lijntje van nu schuift elke minuut mee

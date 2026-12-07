@@ -333,6 +333,23 @@ try {
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
+  // lists-v114 (Bjorn 7/12): op een maandag opende de Kalender op de vorige week (start = gisteren = zondag).
+  // Klok op maandag zetten: Kalender moet op deze week openen, Taken blijft met gisteren links beginnen.
+  for (const mode of ['cal', 'tasks']) {
+    const L = `laptop maandag (${mode === 'cal' ? 'Kalender' : 'Taken'})`;
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, colorScheme: 'dark' });
+    await ctx.addInitScript((m) => { try { localStorage.setItem('lists-theme', 'dark'); localStorage.setItem('mo-splash-ordo', 'rooktest'); localStorage.setItem('lists-pl-mode', m); } catch (e) {} }, mode);
+    const page = await ctx.newPage();
+    await page.clock.install({ time: new Date('2026-12-07T10:00:00') });
+    await page.goto(URL);
+    await page.fill('#inEmail', 'rooktest@voorbeeld.be'); await page.fill('#inPassword', 'goed'); await page.click('#btnLogin');
+    await page.clock.runFor(6000); await page.waitForTimeout(600);
+    const r = await page.evaluate(() => ({ range: document.getElementById('plRange').textContent, maandag: fmtDay(mondayOf(today())), gisteren: fmtDay(homeDay()), on: document.getElementById('plToday').classList.contains('on') }));
+    console.log(`\n${L}`);
+    if (mode === 'cal') check(`${L}: opent op deze week`, r.range.startsWith(r.maandag) && r.on, `${r.range} (verwacht vanaf ${r.maandag})`);
+    else check(`${L}: begint met gisteren`, r.range.startsWith(r.gisteren), `${r.range} (verwacht vanaf ${r.gisteren})`);
+    await ctx.close();
+  }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);
 } finally {
