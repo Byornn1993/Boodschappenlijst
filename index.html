@@ -1066,6 +1066,29 @@ form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[ari
 .hv-day.sel { background: var(--accent); color: #101418; } .hv-day.sel small { color: #101418; }
 .hv-plan-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .hv-plan-row select { font: var(--fs-input) var(--font-body); height: 44px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg); }
+/* ══ Unslop-ronde (7/12, voorstel): rustiger, zonder de huisstijl te verlaten ════════════════════════════
+   1. labels in gewone zinsletters i.p.v. HOOFDLETTERS met brede spatiëring
+   2. winkel-label in Boodschappen: stil, geen kader; "Overal" bijna onzichtbaar
+   3. taakkaarten: geen gouden streep links, tijd als stille tekst met klokje, gekoppelde lijst als lichte regel
+   4. lijnicoontjes i.p.v. emoji (Huisvader), vast-bolletje blijft naast de naam staan */
+.section-label, .sh-sec > span, .pl-done, .tl-allday > span, .an-l, .list li.aisle, .fld, .mp-wd, .ctxmenu .ctx-sub {
+  text-transform: none !important; letter-spacing: 0 !important; }
+.section-label, .sh-sec > span { font-size: var(--fs-sm); font-weight: 600; }
+.sh-top::before { content: "Taak"; letter-spacing: 0; text-transform: none; font-size: var(--fs-xs); }
+.icon.shop-pill { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: var(--fs-sm); color: var(--fg-2, var(--muted)); }
+.icon.shop-pill span { border: 0; padding: 0; }
+.icon.shop-pill.none { opacity: .45; }
+.list.plan li.card.timed { border-left-width: 1px; border-left-color: var(--card-line, var(--line)); }
+.chip2.time { color: var(--muted); background: none; padding-left: 0; font-weight: 500; }
+.chip2.time svg.i { opacity: .8; }
+.peek { background: none; border-color: var(--line); color: var(--muted); font-weight: 400; }
+.peek b { color: var(--fg); font-weight: 500; }
+label:has(> .vast-dot) { display: flex; align-items: center; min-width: 0; }
+.vast-dot { flex: none; }
+.hv-when { display: inline-flex; align-items: center; gap: 4px; }
+.hv-when svg.i, .hv-acts svg.i { width: 15px; height: 15px; }
+.hv-acts .btn > span { display: inline-flex; align-items: center; gap: 6px; }
+
 /* ══ glazen menubalk zoals Aurum v66/v67 (glassmorphism, Bjorns keuze) ══════════════════════
  Positie blijft: gsm rechtop onderaan, liggend een strook links, laptop een zijbalk met tekst (Planner: icoonstrook).
  Zwevend, afgerond, wazig doorschijnend; actief icoon goud met gloed en een gouden puntje. */
@@ -1878,7 +1901,7 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
       </form>
       <div class="section-label" id="lblHouseOpen" hidden><span>Te doen</span></div>
       <ul class="list" id="ulHouseOpen"></ul>
-      <div class="empty" id="emptyHouse" hidden><strong>Nog geen klussen</strong>Onderhoud, herstellingen en nieuwe dingen in en rond het huis. Zet ↻ Jaarlijks aan voor wat elk jaar terugkomt, en plan een klus in je Planner met 📅.</div>
+      <div class="empty" id="emptyHouse" hidden><strong>Nog geen klussen</strong>Onderhoud, herstellingen en nieuwe dingen in en rond het huis. Zet ↻ Jaarlijks aan voor wat elk jaar terugkomt, en plan een klus in je Planner via Plan in.</div>
       <div class="section-label" id="lblHouseDone" hidden><span>Klaar</span></div>
       <ul class="list" id="ulHouseDone" hidden></ul>
     </div>
@@ -2124,6 +2147,7 @@ const ICONS = {
   "🗑": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   "✎": '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   "→": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  "cal": '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   "←": '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   "grip": '<circle cx="9" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="19" r="1.6"/>'
 };
@@ -4342,6 +4366,8 @@ function hvSetDone(h, v) {
 }
 
 const hvShort = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "numeric" });
+// lijnicoon + tekst (Unslop-ronde: geen emoji in knoppen en labels)
+const icoTxt = (cls, ico, txt) => { const s = el("span", cls); s.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ico]}</svg>`; s.append(document.createTextNode(txt)); return s; };
 function houseLi(h, group) {
   const li = document.createElement("li"); li.className = "hv-row" + (h.done ? " done" : "");
   const cb = checkbox("h-" + h.id, h.done, "Klaar: " + h.name,
@@ -4350,7 +4376,7 @@ function houseLi(h, group) {
   open.append(el("span", "hv-nm", h.name));
   const subs = hvSubs(h), t = hvTask(h);
   if (subs.length) open.append(el("span", "hv-cnt", `${subs.filter(x => x.done).length}/${subs.length}`));
-  if (!h.done && t) open.append(el("span", "hv-when", "📅 " + hvShort(new Date(t.day + "T12:00"))));
+  if (!h.done && t) open.append(icoTxt("hv-when", "cal", hvShort(new Date(t.day + "T12:00"))));
   if (h.yearly) open.append(el("span", "hv-yr-i", "↻"));
   open.onclick = () => { if (Date.now() < swipedUntil || Date.now() < dragSuppress) return; openHvSheet(h.id); };
   li.append(cb, open);
@@ -4417,7 +4443,7 @@ function hvSheetRefresh() {
 function hvMeta(h) {
   const m = $("hv-smeta"); if (!m) return; m.replaceChildren();
   const t = hvTask(h), subs = hvSubs(h);
-  if (t) m.append(el("span", "hv-when", `📅 ${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
+  if (t) m.append(icoTxt("hv-when", "cal", `${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
   if (subs.length) m.append(el("span", null, `${subs.filter(x => x.done).length} van ${subs.length} klaar`));
   if (h.done) m.append(el("span", null, h.yearly && hvBack(h) ? "↻ komt terug op " + hvBack(h).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "klaar op " + new Date(h.doneAt || Date.now()).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })));
 }
@@ -4468,9 +4494,9 @@ function drawHvSheet() {
   const secS = el("div", "sh-sec"); secS.append(el("span", null, "Subtaken"), ul, form); body.append(secS);
   // knoppen
   const acts = el("div", "hv-acts"), t = hvTask(h);
-  if (!h.done) { const p = el("button", "btn", t ? "📅 Ander moment" : "📅 Plan in"); p.type = "button"; p.onclick = () => { const id = h.id; closeHvSheet(); openHvPlan(houses.find(x => x.id === id)); }; acts.append(p); }
+  if (!h.done) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = h.id; closeHvSheet(); openHvPlan(houses.find(x => x.id === id)); }; acts.append(p); }
   const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeHvSheet;
-  const del = el("button", "btn ghost hv-del", "🗑 Wissen"); del.type = "button"; del.onclick = () => { closeHvSheet(); hvDelete(h); };
+  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeHvSheet(); hvDelete(h); };
   acts.append(ok, del); body.append(acts);
 }
 $("hvSheet").onclick = e => { if (e.target === $("hvSheet")) closeHvSheet(); };

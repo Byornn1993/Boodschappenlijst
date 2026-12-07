@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v112 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v113 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v113** (7/12): Unslop-ronde: zinsletters i.p.v. HOOFDLETTER-labels, stillere winkel- en tijdlabels, geen gouden streep op taakkaarten, lijnicoontjes i.p.v. emoji.
 - **lists-v112** (7/12): Huisvader op de gsm: korte regels, tik = glazen blad met beschrijving en subtaken (migratie 014).
 - **lists-v111** (7/12): agenda scrolt niet meer door als je een taak naar de Brain dump of het paneel rechts sleept.
 - **lists-v110** (7/12): Huisvader in plaats van Challenges en Later kopen (migratie 013); opstartbeeld altijd bij GitHub navragen (`splash-seizoen-4`).

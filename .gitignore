@@ -5,3 +5,6 @@
 # Persoonlijke data voor de eenmalige import: NOOIT committen
 /import/
 /tests/rooktest-uit/
+
+# schermafbeeldingen van tests/voorbeeld-schermen.mjs
+/tests/voorbeeld-uit/
