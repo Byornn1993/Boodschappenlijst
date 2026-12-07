@@ -8,7 +8,7 @@
   const save = (db) => { localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem('stub2-tick', String(Math.random())); };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
-    lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null },
+    lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null, notes: null, subtasks: [] },
     lists_tasks: { link: null, later: false, done: false, done_at: null, sort_order: null },
   };
   const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30 });

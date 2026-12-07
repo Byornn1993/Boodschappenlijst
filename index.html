@@ -616,13 +616,13 @@ li.card.pl-lifted { opacity: .3; }
 }
 body.sheet-open { overflow: hidden; }
 /* blad schuift rustig omhoog (gsm) of van rechts in (laptop), en weer weg bij sluiten */
-#sheet:not([hidden]) { animation: shFade var(--t-norm) ease-out both; }
-#sheet:not([hidden]) .sheet { animation: shUp var(--t-norm) var(--ease-out) both; }
-#sheet.closing { animation: shFadeOut var(--t-norm) ease-in both; pointer-events: none; }
-#sheet.closing .sheet { animation: shDown var(--t-norm) var(--ease-in) both; }
+#sheet:not([hidden]), #hvSheet:not([hidden]) { animation: shFade var(--t-norm) ease-out both; }
+#sheet:not([hidden]) .sheet, #hvSheet:not([hidden]) .sheet { animation: shUp var(--t-norm) var(--ease-out) both; }
+#sheet.closing, #hvSheet.closing { animation: shFadeOut var(--t-norm) ease-in both; pointer-events: none; }
+#sheet.closing .sheet, #hvSheet.closing .sheet { animation: shDown var(--t-norm) var(--ease-in) both; }
 @media (min-width: 721px) {
-  #sheet:not([hidden]) .sheet { animation-name: shIn; }
-  #sheet.closing .sheet { animation-name: shOut; }
+  #sheet:not([hidden]) .sheet, #hvSheet:not([hidden]) .sheet { animation-name: shIn; }
+  #sheet.closing .sheet, #hvSheet.closing .sheet { animation-name: shOut; }
 }
 @keyframes shFade { from { opacity: 0; } }
 @keyframes shFadeOut { to { opacity: 0; } }
@@ -630,7 +630,7 @@ body.sheet-open { overflow: hidden; }
 @keyframes shDown { to { transform: translateY(100%); } }
 @keyframes shIn { from { transform: translateX(100%); } }
 @keyframes shOut { to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { #sheet, #sheet .sheet, #sheet.closing, #sheet.closing .sheet { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #sheet, #sheet .sheet, #sheet.closing, #sheet.closing .sheet, #hvSheet, #hvSheet .sheet, #hvSheet.closing, #hvSheet.closing .sheet { animation: none !important; } }
 body.sheet-open .tabs { display: none; }
 .sh-top { display: flex; align-items: flex-start; gap: 10px; }
 .sh-top textarea { flex: 1; min-width: 0; resize: none; font: 700 var(--fs-lead)/1.3 var(--font-display); letter-spacing: -.015em; color: var(--fg);
@@ -1021,6 +1021,29 @@ form.add.hv-add .hv-kind button, form.add.hv-add .hv-yr { min-height: 36px; heig
   font: 500 var(--fs-ui) var(--font-body); box-shadow: none; }
 form.add.hv-add .hv-yr { border: 1px solid var(--line); }
 form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--fg); }
+/* lists-v112 (optie C): korte regels, tik = glazen blad */
+.hv-row { gap: 10px; }
+.hv-open { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none;
+  color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.hv-nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hv-row.done .hv-nm { text-decoration: line-through; color: var(--muted); }
+.hv-cnt { flex: none; font-size: var(--fs-xs); color: var(--muted); padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-variant-numeric: tabular-nums; }
+.hv-when { flex: none; font-size: var(--fs-xs); color: var(--accent-text, var(--accent)); font-weight: 600; white-space: nowrap; }
+.hv-yr-i { flex: none; color: var(--muted); }
+@media (max-width: 720px) { .hv-row .grip { display: none; } }
+.hv-sheet { display: flex; flex-direction: column; gap: 12px; }
+.hv-grab { width: 40px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 45%, transparent); margin: 0 auto 2px; cursor: pointer; }
+.hv-sname { font-family: var(--font-body); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 2px 0; width: 100%; }
+.hv-sname:focus { outline: none; border-bottom-color: var(--accent); }
+.hv-smeta { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); min-height: 0; }
+.hv-smeta:empty { display: none; }
+.hv-snotes { box-sizing: border-box; width: 100%; min-height: 64px; resize: vertical; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg);
+  font: var(--fs-input) var(--font-body); padding: 10px 12px; }
+.hv-slabel { margin: 4px 0 -4px; }
+.hv-subs { margin: 0; }
+.hv-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.hv-acts .btn { flex: 1 1 auto; min-height: 48px; }
+.hv-acts .hv-del { color: var(--danger, #c0614f); }
 .hv-task { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .hv-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); }
 .hv-tag { padding: 1px 8px; border-radius: 9px; font-weight: 600; }
@@ -1233,7 +1256,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   --gl-tile: color-mix(in srgb, var(--fg) 4%, transparent); --gl-field: color-mix(in srgb, var(--bg) 45%, transparent);
   --gl-gold: linear-gradient(180deg, #C9A46A, #A88550); --gl-gold-shadow: 0 4px 16px rgba(176,141,87,.38), inset 0 1px 0 rgba(255,255,255,.35); }
 /* Achtergrond achter een paneel: donkerder en licht wazig */
-#sheet, #analytics { background: rgba(8,10,12,.38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#sheet, #hvSheet, #analytics { background: rgba(8,10,12,.38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 
 /* ── Taakblad ── */
 .sheet { background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
@@ -1849,13 +1872,9 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
       <div class="hv-filter" id="hvFilter" role="group" aria-label="Toon soort">
         <button type="button" data-k="" aria-pressed="true">Alles</button><button type="button" data-k="onderhoud" aria-pressed="false">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button>
       </div>
-      <form class="add hv-add" id="addHouse">
-        <input id="inHouse" placeholder="Nieuwe klus, bv. dakgoot kuisen" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe klus">
-        <div class="hv-opts">
-          <div class="hv-kind" id="hvKind" role="group" aria-label="Soort klus"><button type="button" data-k="onderhoud" aria-pressed="true">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button></div>
-          <button type="button" class="hv-yr" id="hvYearly" aria-pressed="false">↻ Jaarlijks</button>
-          <button type="submit">Voeg toe</button>
-        </div>
+      <form class="add" id="addHouse">
+        <input id="inHouse" placeholder="Nieuwe klus, bv. Kapstokjes" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe klus">
+        <button type="submit">Voeg toe</button>
       </form>
       <div class="section-label" id="lblHouseOpen" hidden><span>Te doen</span></div>
       <ul class="list" id="ulHouseOpen"></ul>
@@ -1906,6 +1925,9 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
 </div>
 <div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
+<div class="sheet-back hv-sheetback" id="hvSheet" hidden>
+  <div class="sheet hv-sheet" role="dialog" aria-modal="true" aria-label="Klus" id="hvSheetBody"></div>
+</div>
 <div class="sheet-back an-back hv-back" id="hvPlanDlg" hidden>
   <div class="an-panel hv-panel" role="dialog" aria-modal="true" aria-labelledby="hvPlanTitle">
     <div class="an-top"><h2 id="hvPlanTitle">Plan in</h2><button class="icon" id="hvPlanClose" type="button" aria-label="Sluiten">✕</button></div>
@@ -4282,117 +4304,177 @@ function editForm(fields, cancel, save) {
 }
 
 // ── Huisvader (7/12, Bjorns vraag): klussen in en rond het huis. Vervangt Challenges en Later kopen.
-// Elke klus heeft een soort (onderhoud, herstelling, nieuw) en kan jaarlijks terugkomen: een jaar na het afvinken
-// staat hij vanzelf terug bij Te doen. "📅 Plan in" maakt er een taak van in de Planner (link "house", taskId op de klus);
-// vink je die taak af, dan is de klus ook klaar.
+// Lijst = korte regels (vinkje, naam, teller subtaken, 📅 als ingepland, ↻ als jaarlijks). Tik op een klus → glazen blad
+// (lists-v112, optie C): naam, soort, jaarlijks, beschrijving en subtaken rechtstreeks aanpassen, Plan in, Wissen.
+// Jaarlijks: een jaar na het afvinken staat de klus vanzelf terug bij Te doen (subtaken weer open).
+// "📅 Plan in" maakt er een taak van in de Planner (link "house", taskId op de klus). Zolang de klus ingepland is, zijn de
+// subtaken die van de taak (zelfde lijst in de Planner en hier); bij klaar of "Uit de Planner halen" gaan ze terug naar de klus.
+// Taak in de Planner afgevinkt → klus klaar. Laatste subtaak afgevinkt → klus klaar.
 const HV_KINDS = { onderhoud: "Onderhoud", herstelling: "Herstelling", nieuw: "Nieuw" };
 const YEAR_MS = 365 * 864e5;
-let editHouse = null, hvFilterKind = pref.get("lists-hv-filter") || "", hvNewKind = "onderhoud", hvNewYearly = false, hvPlanFor = null;
+let hvFilterKind = pref.get("lists-hv-filter") || "", hvPlanFor = null, hvOpen = null;
 function hvTask(h) { return h.taskId ? tasks.find(t => t.id === h.taskId && !t.done) || null : null; } // functie (hoisting): setSub gebruikt hem al bij het opstarten
 const hvBack = h => h.doneAt ? new Date(h.doneAt + YEAR_MS) : null; // wanneer een jaarlijkse klus terugkomt
+const hvSubs = h => { const t = hvTask(h); return (t ? t.subtasks : h.subtasks) || []; };
+const hvCopy = a => (a || []).map(x => ({ id: x.id || crypto.randomUUID(), name: x.name, done: !!x.done }));
+// subtaken bewaren waar ze nu thuishoren (bij de taak als de klus ingepland is, anders bij de klus)
+function hvSaveSubs(h, subs) { const t = hvTask(h); if (t) taskCol.doc(t.id).update({ subtasks: subs }); else houseCol.doc(h.id).update({ subtasks: subs }); }
 
-// Jaarlijkse klussen waarvan het jaar om is: terug naar Te doen (bij laden en elke render).
+// Jaarlijkse klussen waarvan het jaar om is: terug naar Te doen, subtaken weer open (bij laden en elke render).
 function hvReopen() {
   const now = Date.now();
   for (const h of houses) if (h.yearly && h.done && h.doneAt && h.doneAt + YEAR_MS <= now && !h._reopening) {
-    h._reopening = true; houseCol.doc(h.id).update({ done: false, doneAt: null, taskId: null });
+    h._reopening = true; houseCol.doc(h.id).update({ done: false, doneAt: null, taskId: null, subtasks: hvCopy(h.subtasks).map(x => ({ ...x, done: false })) });
   }
 }
 
-// Taak uit de Planner afgevinkt (of terug open) → gekoppelde klus volgt mee
+// Taak uit de Planner afgevinkt (of terug open) → gekoppelde klus volgt mee, met de subtaken van de taak
 function hvTaskDone(t, v) {
   if (t.link !== "house") return;
   const h = houses.find(x => x.taskId === t.id); if (!h || h.done === v) return;
-  houseCol.doc(h.id).update(v ? { done: true, doneAt: Date.now() } : { done: false, doneAt: null });
+  houseCol.doc(h.id).update(v ? { done: true, doneAt: Date.now(), subtasks: hvCopy(t.subtasks) } : { done: false, doneAt: null });
 }
 
 function hvSetDone(h, v) {
   const t = hvTask(h);
-  if (v) { houseCol.doc(h.id).update({ done: true, doneAt: Date.now() }); if (t) taskCol.doc(t.id).update({ done: true, doneAt: Date.now() }); }
+  if (v) { houseCol.doc(h.id).update({ done: true, doneAt: Date.now(), ...(t ? { subtasks: hvCopy(t.subtasks) } : {}) }); if (t) taskCol.doc(t.id).update({ done: true, doneAt: Date.now() }); }
   else houseCol.doc(h.id).update({ done: false, doneAt: null });
 }
 
-function startEditHouse(h) { editHouse = { id: h.id, name: h.name, kind: h.kind, yearly: h.yearly }; renderHouse(true); const n = $("eh-name"); if (n) { n.focus(); n.select(); } }
-function stopEditHouse() { editHouse = null; renderHouse(true); }
-
-function hvKindPicker(get, set) {
-  const g = el("div", "hv-kind"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Soort klus");
-  const draw = () => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === get()));
-  for (const [k, txt] of Object.entries(HV_KINDS)) { const b = el("button", null, txt); b.type = "button"; b.dataset.k = k; b.onclick = () => { set(k); draw(); }; g.append(b); }
-  draw(); return g;
-}
-function hvYearBtn(get, set) {
-  const b = el("button", "hv-yr", "↻ Jaarlijks"); b.type = "button";
-  const draw = () => b.setAttribute("aria-pressed", !!get());
-  b.onclick = () => { set(!get()); draw(); }; draw(); return b;
-}
-
-function houseEditLi(h) {
-  const [ln, n] = field("eh-name", "Klus", editHouse.name, true);
-  n.oninput = () => editHouse.name = n.value;
-  const kind = hvKindPicker(() => editHouse.kind, k => editHouse.kind = k);
-  const yr = hvYearBtn(() => editHouse.yearly, v => editHouse.yearly = v);
-  const opts = el("div", "hv-opts"); opts.append(kind, yr);
-  return editForm([ln, opts], stopEditHouse, () => {
-    const name = editHouse.name.trim();
-    if (!name) { say("Geef de klus een naam."); return; }
-    const patch = { name, kind: editHouse.kind, yearly: !!editHouse.yearly };
-    editHouse = null;
-    houseCol.doc(h.id).update(patch);
-    const t = hvTask(h); if (t && t.name !== name) taskCol.doc(t.id).update({ name });
-    say("Opgeslagen.");
-    renderHouse(true);
-  });
-}
-
-const hvShort = d => d.toLocaleDateString("nl-BE", { weekday: "short", day: "numeric", month: "numeric" });
+const hvShort = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "numeric" });
 function houseLi(h, group) {
-  if (editHouse && editHouse.id === h.id) return houseEditLi(h);
-  const li = document.createElement("li"); if (h.done) li.className = "done";
+  const li = document.createElement("li"); li.className = "hv-row" + (h.done ? " done" : "");
   const cb = checkbox("h-" + h.id, h.done, "Klaar: " + h.name,
     v => !v ? undoWithFlair(li, () => hvSetDone(h, false)) : withFlair(li, () => hvSetDone(h, true)));
-  const box = el("div", "task hv-task");
-  box.append(nameLabel(cb.id, h.name));
-  const meta = el("span", "hv-meta"), tag = el("span", "hv-tag hv-" + h.kind, HV_KINDS[h.kind] || h.kind); meta.append(tag);
-  if (h.yearly) meta.append(el("span", null, h.done && hvBack(h) ? "↻ komt terug op " + hvBack(h).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "↻ jaarlijks"));
-  else if (h.done && h.doneAt) meta.append(el("span", null, "klaar op " + new Date(h.doneAt).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })));
-  box.append(meta);
-  li.append(cb, box);
-  if (!h.done) {
-    const t = hvTask(h);
-    const p = el("button", "hv-plan" + (t ? " on" : ""), t ? "📅 " + hvShort(new Date(t.day + "T12:00")) + (t.startTime ? " · " + t.startTime : "") : "📅 Plan in");
-    p.type = "button"; p.title = t ? "Ingepland: aanpassen" : "In de Planner zetten"; p.setAttribute("aria-label", p.title + ": " + h.name);
-    p.onclick = () => openHvPlan(h); li.append(p);
-  }
-  li.append(btn("", "✎", "Aanpassen", () => startEditHouse(h)));
-  const del = () => { const t = hvTask(h); removeWithUndo(houseCol, [h], null, `${h.name} verwijderd.`); if (t) say(`${h.name} verwijderd. De taak in de Planner blijft staan.`); };
-  li.append(btn("", "🗑", "Verwijderen", del));
+  const open = el("button", "hv-open"); open.type = "button"; open.setAttribute("aria-label", "Open " + h.name);
+  open.append(el("span", "hv-nm", h.name));
+  const subs = hvSubs(h), t = hvTask(h);
+  if (subs.length) open.append(el("span", "hv-cnt", `${subs.filter(x => x.done).length}/${subs.length}`));
+  if (!h.done && t) open.append(el("span", "hv-when", "📅 " + hvShort(new Date(t.day + "T12:00"))));
+  if (h.yearly) open.append(el("span", "hv-yr-i", "↻"));
+  open.onclick = () => { if (Date.now() < swipedUntil || Date.now() < dragSuppress) return; openHvSheet(h.id); };
+  li.append(cb, open);
+  const del = () => hvDelete(h);
   swipe(li, { text: h.done ? "Nog niet klaar" : "Klaar", tone: "pos", fn: () => cb.click() }, { text: "Verwijderen", tone: "neg", fn: del });
   if (!h.done) { li.dataset.group = "open"; li.append(grip(li, group, h, "sortOrder", houseCol)); }
   return li;
 }
+function hvDelete(h) {
+  const t = hvTask(h);
+  removeWithUndo(houseCol, [h], null, t ? `${h.name} verwijderd. De taak in de Planner blijft staan.` : `${h.name} verwijderd.`);
+}
 
-function renderHouse(force) {
+function renderHouse() {
   hvReopen();
   const pick = h => !hvFilterKind || h.kind === hvFilterKind;
   const open = houses.filter(h => !h.done && pick(h)).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
   const done = houses.filter(h => h.done && pick(h)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   $("cntHouse").textContent = houses.filter(h => !h.done).length || "";
-  if (editHouse && !houses.some(h => h.id === editHouse.id)) editHouse = null;
-  if (editHouse && !force && $("eh-name")) return; // tijdens aanpassen niet hertekenen bij een sync
   $("ulHouseOpen").replaceChildren(...open.map(h => houseLi(h, open)));
   $("ulHouseDone").replaceChildren(...done.map(h => houseLi(h, done)));
   $("ulHouseOpen").hidden = !open.length; $("lblHouseOpen").hidden = !open.length;
   $("emptyHouse").hidden = !!houses.length || !loaded;
   $("ulHouseDone").hidden = $("lblHouseDone").hidden = !done.length;
   $("hvFilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === hvFilterKind));
+  if (hvOpen) { if (!houses.some(h => h.id === hvOpen)) closeHvSheet(); else hvSheetRefresh(); }
 }
-$("hvFilter").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvFilterKind = b.dataset.k; pref.set("lists-hv-filter", hvFilterKind); renderHouse(true); };
-$("hvKind").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvNewKind = b.dataset.k; $("hvKind").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
-$("hvYearly").onclick = () => { hvNewYearly = !hvNewYearly; $("hvYearly").setAttribute("aria-pressed", hvNewYearly); };
+$("hvFilter").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvFilterKind = b.dataset.k; pref.set("lists-hv-filter", hvFilterKind); renderHouse(); };
 
 // Huisje tekent zichzelf opnieuw bij elk bezoek aan Huisvader (stil bij "Verminder beweging", zie CSS)
 function hvAnim() { const s = document.querySelector(".hv-house"); if (!s) return; s.classList.remove("go"); void s.getBoundingClientRect(); s.classList.add("go"); }
+
+// ── Glazen blad van een klus. Alles wordt meteen bewaard (tekst na een korte pauze in het typen).
+let hvTimer = null;
+function hvSheetPatch(patch) {
+  const h = houses.find(x => x.id === hvOpen); if (!h) return;
+  houseCol.doc(h.id).update(patch);
+  const t = hvTask(h); if (t && patch.name) taskCol.doc(t.id).update({ name: patch.name });
+}
+function openHvSheet(id) {
+  hvOpen = id; drawHvSheet();
+  const b = $("hvSheet"); b.classList.remove("closing"); b.hidden = false; document.body.classList.add("sheet-open"); $("hvSheetBody").scrollTop = 0;
+}
+function closeHvSheet() {
+  clearTimeout(hvTimer); hvTimer = null;
+  const name = $("hv-sname"), notes = $("hv-snotes"), h = houses.find(x => x.id === hvOpen);
+  if (h && name && name.value.trim() && name.value.trim() !== h.name) hvSheetPatch({ name: name.value.trim() });
+  if (h && notes && (notes.value.trim() || null) !== (h.notes || null)) hvSheetPatch({ notes: notes.value.trim() || null });
+  const add = $("hv-saddsub"); if (h && add && add.value.trim()) { const subs = hvCopy(hvSubs(h)); subs.push({ id: crypto.randomUUID(), name: add.value.trim(), done: false }); hvSaveSubs(h, subs); }
+  hvOpen = null;
+  const b = $("hvSheet"); document.body.classList.remove("sheet-open");
+  if (b.hidden || b.classList.contains("closing")) return;
+  if (MQ.reduce.matches) { b.hidden = true; return; }
+  b.classList.add("closing");
+  setTimeout(() => { if (!b.classList.contains("closing")) return; b.classList.remove("closing"); b.hidden = true; }, 300);
+}
+// Na een sync: alleen de stukken bijwerken die je niet aan het typen bent (anders springt de cursor)
+function hvSheetRefresh() {
+  const h = houses.find(x => x.id === hvOpen); if (!h) return;
+  const act = document.activeElement;
+  if (act && $("hvSheetBody").contains(act) && act.matches("input, textarea")) { hvMeta(h); return; }
+  drawHvSheet();
+}
+function hvMeta(h) {
+  const m = $("hv-smeta"); if (!m) return; m.replaceChildren();
+  const t = hvTask(h), subs = hvSubs(h);
+  if (t) m.append(el("span", "hv-when", `📅 ${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
+  if (subs.length) m.append(el("span", null, `${subs.filter(x => x.done).length} van ${subs.length} klaar`));
+  if (h.done) m.append(el("span", null, h.yearly && hvBack(h) ? "↻ komt terug op " + hvBack(h).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "klaar op " + new Date(h.doneAt || Date.now()).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })));
+}
+function drawHvSheet() {
+  const h = houses.find(x => x.id === hvOpen), body = $("hvSheetBody"); if (!h) return;
+  body.replaceChildren();
+  const grab = el("div", "hv-grab"); grab.onclick = closeHvSheet; body.append(grab);
+  // naam (rechtstreeks aanpassen)
+  const top = el("div", "sh-top"), name = el("textarea"); name.id = "hv-sname"; name.rows = 1; name.value = h.name; name.maxLength = 200; name.setAttribute("aria-label", "Naam van de klus"); name.enterKeyHint = "done"; top.append(name);
+  name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); name.blur(); } };
+  name.onblur = () => { const v = name.value.trim(); if (!v) { name.value = h.name; return; } if (v !== h.name) hvSheetPatch({ name: v }); };
+  body.append(top);
+  const meta = el("div", "hv-smeta"); meta.id = "hv-smeta"; body.append(meta); hvMeta(h);
+  // soort + jaarlijks
+  const row = el("div", "sh-row"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Soort klus");
+  const tog = (txt, on, fn) => { const b = el("button", "toggle" + (on ? " on" : ""), txt); b.type = "button"; b.setAttribute("aria-pressed", on); b.onclick = fn; return b; };
+  const kinds = Object.entries(HV_KINDS).map(([k, txt]) => tog(txt, h.kind === k, () => { kinds.forEach(x => { const on = x === kinds[Object.keys(HV_KINDS).indexOf(k)]; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); hvSheetPatch({ kind: k }); }));
+  const yr = tog("↻ Jaarlijks", !!h.yearly, () => { const v = !yr.classList.contains("on"); yr.classList.toggle("on", v); yr.setAttribute("aria-pressed", v); hvSheetPatch({ yearly: v }); });
+  yr.classList.add("hv-yr"); row.append(...kinds, yr);
+  const secK = el("div", "sh-sec"); secK.append(el("span", null, "Soort"), row); body.append(secK);
+  // beschrijving
+  const notes = el("textarea"); notes.id = "hv-snotes"; notes.value = h.notes || ""; notes.maxLength = 4000; notes.rows = 2;
+  notes.placeholder = "Beschrijving, maten, waar te kopen…"; notes.setAttribute("aria-label", "Beschrijving");
+  notes.oninput = () => { clearTimeout(hvTimer); hvTimer = setTimeout(() => hvSheetPatch({ notes: notes.value.trim() || null }), 700); };
+  notes.onblur = () => { clearTimeout(hvTimer); if ((notes.value.trim() || null) !== (h.notes || null)) hvSheetPatch({ notes: notes.value.trim() || null }); };
+  const secN = el("div", "sh-sec"); secN.append(el("span", null, "Beschrijving"), notes); body.append(secN);
+  // subtaken
+  const subs = hvCopy(hvSubs(h)), ul = el("ul", "sh-subs hv-subs");
+  const save = () => { hvSaveSubs(h, subs); };
+  const subLi = x => {
+    const li = el("li", x.done ? "done" : ""), cb = checkbox("hv-s" + x.id, x.done, "Subtaak klaar", v => {
+      x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); save();
+      if (v && !h.done && subs.length && subs.every(y => y.done)) setTimeout(() => { hvSetDone(h, true); say(`${h.name}: alles gedaan ✓`); closeHvSheet(); }, 700);
+    });
+    const nm = el("input", "txt"); nm.value = x.name; nm.maxLength = 200; nm.setAttribute("aria-label", "Subtaak"); nm.enterKeyHint = "done";
+    nm.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); nm.blur(); } };
+    nm.onblur = () => { const v = nm.value.trim(); if (v && v !== x.name) { x.name = v; save(); } else nm.value = x.name; };
+    li.append(cb, nm, btn("", "✕", "Subtaak weghalen", () => { const i = subs.indexOf(x); if (i >= 0) subs.splice(i, 1); li.remove(); save(); hvMeta(h); }));
+    return li;
+  };
+  subs.forEach(x => ul.append(subLi(x)));
+  const form = el("form", "sh-addsub"), add = el("input", "txt"), plus = el("button", null, "+");
+  add.id = "hv-saddsub"; add.placeholder = "Subtaak toevoegen"; add.maxLength = 200; add.autocomplete = "off"; add.enterKeyHint = "enter"; add.setAttribute("aria-label", "Nieuwe subtaak");
+  plus.type = "submit"; plus.setAttribute("aria-label", "Subtaak toevoegen"); plus.onpointerdown = plus.onmousedown = e => e.preventDefault();
+  form.onsubmit = e => { e.preventDefault(); const v = add.value.trim(); if (!v) return; if (subs.length >= 50) { say("Maximaal 50 subtaken."); return; }
+    const x = { id: crypto.randomUUID(), name: v, done: false }; subs.push(x); add.value = ""; ul.append(subLi(x)); save(); add.focus(); };
+  form.append(add, plus);
+  const secS = el("div", "sh-sec"); secS.append(el("span", null, "Subtaken"), ul, form); body.append(secS);
+  // knoppen
+  const acts = el("div", "hv-acts"), t = hvTask(h);
+  if (!h.done) { const p = el("button", "btn", t ? "📅 Ander moment" : "📅 Plan in"); p.type = "button"; p.onclick = () => { const id = h.id; closeHvSheet(); openHvPlan(houses.find(x => x.id === id)); }; acts.append(p); }
+  const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeHvSheet;
+  const del = el("button", "btn ghost hv-del", "🗑 Wissen"); del.type = "button"; del.onclick = () => { closeHvSheet(); hvDelete(h); };
+  acts.append(ok, del); body.append(acts);
+}
+$("hvSheet").onclick = e => { if (e.target === $("hvSheet")) closeHvSheet(); };
+dismissable({ close: closeHvSheet, open: () => !!hvOpen, esc: true });
 
 // ── Plan in: dag (en eventueel uur en duur) kiezen → taak in de Planner, gekoppeld aan de klus.
 function openHvPlan(h) {
@@ -4425,7 +4507,7 @@ $("hvPlanGo").onclick = () => {
   if (t) taskCol.doc(t.id).update({ day, startTime, minutes, later: false, name: h.name });
   else {
     const id = crypto.randomUUID();
-    taskCol.add({ name: h.name, link: "house", later: false, day, startTime, minutes, subtasks: [], done: false, doneAt: null,
+    taskCol.add({ name: h.name, link: "house", later: false, day, startTime, minutes, subtasks: hvCopy(h.subtasks), notes: h.notes || null, done: false, doneAt: null,
       sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
     houseCol.doc(h.id).update({ taskId: id });
   }
@@ -4434,7 +4516,7 @@ $("hvPlanGo").onclick = () => {
 };
 $("hvPlanOff").onclick = () => {
   const h = houses.find(x => x.id === hvPlanFor), t = h && hvTask(h); closeHvPlan(); if (!t) return;
-  taskCol.doc(t.id).delete(); houseCol.doc(h.id).update({ taskId: null });
+  taskCol.doc(t.id).delete(); houseCol.doc(h.id).update({ taskId: null, subtasks: hvCopy(t.subtasks) }); // subtaken terug naar de klus
   say(`${h.name} staat niet meer in de Planner.`, () => { taskCol.restore(t.id); houseCol.doc(h.id).update({ taskId: t.id }); });
 };
 $("hvPlanClose").onclick = closeHvPlan;
@@ -4516,7 +4598,8 @@ $("addHouse").onsubmit = e => {
   e.preventDefault();
   const name = $("inHouse").value.trim(); if (!name) return;
   $("inHouse").value = "";
-  houseCol.add({ name, kind: hvNewKind, yearly: hvNewYearly, done: false, doneAt: null, taskId: null,
+  // soort: die van de filter als je er een gekozen hebt, anders onderhoud; soort en jaarlijks pas je aan in het blad
+  houseCol.add({ name, kind: hvFilterKind || "onderhoud", yearly: false, done: false, doneAt: null, taskId: null, notes: null, subtasks: [],
     sortOrder: nextOrder(houses.filter(h => !h.done), "sortOrder"), created: Date.now() });
 };
 
@@ -4838,7 +4921,8 @@ const col = collection("lists_items", r => {
   items = r.map(i => ({ ...i, done: !!i.done, onList: !!i.onList, standard: !!i.standard }));
 });
 const houseCol = collection("lists_house", r => {
-  houses = r.map(h => ({ ...h, kind: HV_KINDS[h.kind] ? h.kind : "onderhoud", yearly: !!h.yearly, done: !!h.done, taskId: h.taskId || null, created: h.created || 0 }));
+  houses = r.map(h => ({ ...h, kind: HV_KINDS[h.kind] ? h.kind : "onderhoud", yearly: !!h.yearly, done: !!h.done, taskId: h.taskId || null, created: h.created || 0,
+    notes: typeof h.notes === "string" ? h.notes : null, subtasks: Array.isArray(h.subtasks) ? h.subtasks : [] }));
 });
 const taskCol = collection("lists_tasks", r => {
   allTasks = r.map(t => { const link = LINKS[t.link] ? t.link : null;

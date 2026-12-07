@@ -199,17 +199,28 @@ try {
       check(`${L}: vast item toevoegen`, (await db(page, 'lists_items')).some((x) => x.name === 'Rooktest vast' && x.standard));
     }
     await tap(page, touch, '#tabHouse'); await page.waitForTimeout(500);
-    await tap(page, touch, '#hvKind button[data-k="herstelling"]');
-    await tap(page, touch, '#hvYearly');
     await addVia(page, '#inHouse', 'Rooktest kraan');
     const hv = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
-    check(`${L}: Huisvader: klus toevoegen (soort + jaarlijks)`, !!hv && hv.kind === 'herstelling' && hv.yearly === true);
-    await tap(page, touch, '#ulHouseOpen li:has-text("Rooktest kraan") .hv-plan'); await page.waitForTimeout(400);
+    check(`${L}: Huisvader: klus toevoegen`, !!hv && hv.kind === 'onderhoud');
+    // lists-v112: tik op de klus → glazen blad; twee subtaken toevoegen → teller 0/2 in de lijst
+    await tap(page, touch, '#ulHouseOpen li:has-text("Rooktest kraan") .hv-open'); await page.waitForTimeout(450);
+    check(`${L}: Huisvader: klus openen in het glazen blad`, await page.locator('#hvSheet').isVisible());
+    await page.locator('#hvSheetBody .sh-row .toggle', { hasText: 'Herstelling' }).click();
+    await page.locator('#hvSheetBody .hv-yr').click(); await page.waitForTimeout(300);
+    const hvK = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
+    check(`${L}: Huisvader: soort en jaarlijks in het blad`, !!hvK && hvK.kind === 'herstelling' && hvK.yearly === true);
+    for (const s of ['Badkamer', 'Keuken']) { await page.locator('#hv-saddsub').fill(s); await page.locator('#hv-saddsub').press('Enter'); await page.waitForTimeout(250); }
+    await page.locator('#hv-snotes').fill('Lekt onder de lavabo'); await page.locator('#hv-sname').click(); await page.waitForTimeout(900);
+    await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/gsm-staand-House-blad.png` });
+    const hvS = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
+    check(`${L}: Huisvader: subtaken en beschrijving bewaard`, !!hvS && hvS.subtasks?.length === 2 && hvS.notes === 'Lekt onder de lavabo', JSON.stringify(hvS && { s: hvS.subtasks?.length, n: hvS.notes }));
+    await page.locator('#hvSheetBody .hv-acts .btn', { hasText: 'Plan in' }).click(); await page.waitForTimeout(450);
+    check(`${L}: Huisvader: teller 0/2 in de lijst`, (await page.locator('#ulHouseOpen li:has-text("Rooktest kraan") .hv-cnt').textContent().catch(() => '')) === '0/2');
     check(`${L}: Huisvader: Plan in opent`, await page.locator('#hvPlanDlg').isVisible());
     await tap(page, touch, '#hvPlanGo'); await page.waitForTimeout(500);
     const hv2 = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
     const tk = (await db(page, 'lists_tasks')).find((x) => x.id === hv2?.task_id);
-    check(`${L}: Huisvader: Plan in maakt een gekoppelde taak`, !!tk && tk.link === 'house' && !!tk.day);
+    check(`${L}: Huisvader: Plan in maakt een gekoppelde taak (met de subtaken)`, !!tk && tk.link === 'house' && !!tk.day && tk.subtasks?.length === 2);
     await page.evaluate((id) => { const t = tasks.find((x) => x.id === id); setDone(t, true); }, tk?.id);
     await page.waitForTimeout(500);
     const hv3 = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');

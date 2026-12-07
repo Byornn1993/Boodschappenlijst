@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v111 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v112 (7/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v112** (7/12): Huisvader op de gsm: korte regels, tik = glazen blad met beschrijving en subtaken (migratie 014).
 - **lists-v111** (7/12): agenda scrolt niet meer door als je een taak naar de Brain dump of het paneel rechts sleept.
 - **lists-v110** (7/12): Huisvader in plaats van Challenges en Later kopen (migratie 013); opstartbeeld altijd bij GitHub navragen (`splash-seizoen-4`).
 - **lists-v109** (5/12): één sleepmotor voor alle slepen en vegen (achter de schermen).
@@ -143,7 +144,7 @@ B lists/
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
 | `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label`, `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
-| `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak) |
+| `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak), `notes`, `subtasks` (zelfde vorm als bij taken) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
 | `lists_household_members` | Wie in welk huishouden zit (één per gebruiker) | `user_id`, `household_id` |
 | `lists_invites` | Openstaande uitnodigingen | `email`, `household_id`, `user_id` (wie uitnodigde) |

@@ -3,7 +3,7 @@
   const db = { lists_items: [], lists_house: [], lists_tasks: [], lists_calendar_feeds: [] };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
-    lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null },
+    lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null, notes: null, subtasks: [] },
     lists_calendar_feeds: { color: null, enabled: true, sort_order: null, hidden: [] },
     lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
