@@ -540,6 +540,12 @@ li.card.pl-lifted { opacity: .3; }
   color: color-mix(in srgb, var(--sc) 80%, var(--fg)); background: color-mix(in srgb, var(--sc) 20%, transparent); white-space: nowrap; }
 .shift-tag.free, .pl-shift.free { --sc: var(--muted); color: var(--muted); background: transparent; border: 1px solid var(--line); }
 .tl.week .tl-day .shift-tag { margin-left: 2px; }
+/* Afvalkalender: label op de ophaaldag van huisvuil en PMD */
+.afval-tag { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-2xs)/1.6 var(--font-body); color: var(--fg); padding: 0 7px 0 5px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
+.afval-tag svg.i { width: 12px; height: 12px; color: var(--muted); }
+.tl-day .afval-row { display: flex; width: 100%; justify-content: center; margin-top: 4px; }
+.pl-head .row .afval-tag { align-self: center; }
 .pl-head .row { flex-wrap: wrap; }
 .pl-head .row .pl-shift { margin-right: auto; align-self: center; }
 .wk-shift { position: absolute; top: -6px; right: 1px; font: 700 var(--fs-micro)/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: var(--r-xs);
@@ -2846,10 +2852,12 @@ const fmtDay = k => fmtShort.format(dparse(k)) + (k.slice(0, 4) !== String(new D
 const dayLong = k => `${WEEKDAYS[dparse(k).getDay()]} ${fmtDay(k)}`;
 const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}u${m % 60 ? pad(m % 60) : ""}`;
 const endTime = (s, m) => { const [h, mi] = s.split(":").map(Number), e = (h * 60 + mi + m) % 1440; return `${pad(Math.floor(e / 60))}:${pad(e % 60)}`; };
-const REPEATS = { "": "Niet herhalen", day: "Elke dag", weekday: "Werkdagen (ma–vr)", week: "Elke week", month: "Elke maand" };
+const REPEATS = { "": "Niet herhalen", day: "Elke dag", weekday: "Werkdagen (ma–vr)", week: "Elke week", tenday: "Om de 10 dagen", biweek: "Om de 2 weken", month: "Elke maand" };
 function nextDay(k, r) {
   if (r === "day") return addDays(k, 1);
   if (r === "week") return addDays(k, 7);
+  if (r === "tenday") return addDays(k, 10);
+  if (r === "biweek") return addDays(k, 14);
   if (r === "weekday") { let n = addDays(k, 1); while ([0, 6].includes(dparse(n).getDay())) n = addDays(n, 1); return n; }
   const d = dparse(k), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1);
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dkey(d);
@@ -2990,6 +2998,7 @@ function column(key) {
   const head = el("div", "pl-head"), row = el("div", "row");
   row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), isDump ? ideaBulb() : el("span", "pl-sub", fmtDay(key)));
   if (!isDump) { const st = shiftTag(key, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(key)); row.querySelector("h2").after(st); } }
+  if (!isDump) { const at = afvalTag(key); if (at) row.append(at); }
   const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
     done.length && open.length ? `${done.length} klaar` : ""].filter(Boolean).join(" · "));
@@ -3263,6 +3272,7 @@ function fillCal(wrap, at) {
     const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
     h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
     { const st = shiftTag(k); if (st) h.append(st); }
+    { const at = afvalTag(k); if (at) { const w = el("span", "afval-row"); w.append(at); h.append(w); } }
     { const ga = gDay(k).all; if (ga.length) { const w = el("span", "g-allday"); w.append(...ga.slice(0, 2).map(ev => gChip(ev, "g-chip", "span")));
       if (ga.length > 2) w.append(el("small", "g-more", `+${ga.length - 2}`)); h.append(w); } }
     if (d.getDate() === 1) h.append(el("small", null, fmtDay(k).replace(/^\d+\s*/, "")));
@@ -3422,6 +3432,19 @@ function shiftBands(k) {
   if (prev === "ND") out.push({ c: "ND", s: 0, e: 420, more: true });
   if (SHIFTS[c]) out.push({ c, s: SHIFTS[c].s, e: Math.min(1440, SHIFTS[c].e) });
   return out;
+}
+
+// ── Afvalkalender (Limburg.net): ophaaldagen van huisvuil en PMD, overgenomen uit de pdf (december 2026 t/m december 2027).
+// Alleen een lijst datums, niets in de database. Nieuwe kalender van Limburg.net? Vervang de datums.
+const AFVAL_DAYS = new Set([
+  "2026-12-08", "2026-12-22", "2027-01-05", "2027-01-19", "2027-02-02", "2027-02-16", "2027-03-02", "2027-03-16", "2027-03-30",
+  "2027-04-13", "2027-04-27", "2027-05-11", "2027-05-25", "2027-06-08", "2027-06-22", "2027-07-06", "2027-07-20", "2027-08-03",
+  "2027-08-17", "2027-08-31", "2027-09-14", "2027-09-28", "2027-10-12", "2027-10-26", "2027-11-09", "2027-11-23", "2027-12-07", "2027-12-21"]);
+function afvalTag(k) {
+  if (!AFVAL_DAYS.has(k)) return null;
+  const t = el("span", "afval-tag"); t.title = "Ophaling huisvuil en PMD";
+  t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["🗑"]}</svg>`;
+  t.append("Huisvuil · PMD"); return t;
 }
 
 function tlCol(key, isToday) {
