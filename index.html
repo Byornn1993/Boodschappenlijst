@@ -540,7 +540,7 @@ li.card.pl-lifted { opacity: .3; }
   color: color-mix(in srgb, var(--sc) 80%, var(--fg)); background: color-mix(in srgb, var(--sc) 20%, transparent); white-space: nowrap; }
 .shift-tag.free, .pl-shift.free { --sc: var(--muted); color: var(--muted); background: transparent; border: 1px solid var(--line); }
 .tl.week .tl-day .shift-tag { margin-left: 2px; }
-/* Afvalkalender: label op de ophaaldag van huisvuil en PMD */
+/* Afvalkalender: label op de ophaaldag (huisvuil + PMD, karton) */
 .afval-tag { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-2xs)/1.6 var(--font-body); color: var(--fg); padding: 0 7px 0 5px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
 .afval-tag svg.i { width: 12px; height: 12px; color: var(--muted); }
@@ -3434,17 +3434,23 @@ function shiftBands(k) {
   return out;
 }
 
-// ── Afvalkalender (Limburg.net): ophaaldagen van huisvuil en PMD, overgenomen uit de pdf (december 2026 t/m december 2027).
-// Alleen een lijst datums, niets in de database. Nieuwe kalender van Limburg.net? Vervang de datums.
-const AFVAL_DAYS = new Set([
+// ── Afvalkalender (Limburg.net): ophaaldagen van huisvuil + PMD en van papier/karton, overgenomen uit de pdf (december 2026 t/m december 2027).
+// Alleen lijsten met datums, niets in de database. Nieuwe kalender van Limburg.net? Vervang de datums.
+const AFVAL_PMD = [
   "2026-12-08", "2026-12-22", "2027-01-05", "2027-01-19", "2027-02-02", "2027-02-16", "2027-03-02", "2027-03-16", "2027-03-30",
   "2027-04-13", "2027-04-27", "2027-05-11", "2027-05-25", "2027-06-08", "2027-06-22", "2027-07-06", "2027-07-20", "2027-08-03",
-  "2027-08-17", "2027-08-31", "2027-09-14", "2027-09-28", "2027-10-12", "2027-10-26", "2027-11-09", "2027-11-23", "2027-12-07", "2027-12-21"]);
+  "2027-08-17", "2027-08-31", "2027-09-14", "2027-09-28", "2027-10-12", "2027-10-26", "2027-11-09", "2027-11-23", "2027-12-07", "2027-12-21"];
+const AFVAL_KARTON = ["2026-12-10", "2027-01-14", "2027-02-11", "2027-03-11", "2027-04-08", "2027-05-13", "2027-06-10", "2027-07-08",
+  "2027-08-12", "2027-09-09", "2027-10-14", "2027-11-13", "2027-12-09"];
+// dag → wat er opgehaald wordt, bv. "Huisvuil · PMD" of "Karton"
+const AFVAL_DAYS = new Map();
+for (const [dagen, wat] of [[AFVAL_PMD, "Huisvuil · PMD"], [AFVAL_KARTON, "Karton"]])
+  for (const k of dagen) AFVAL_DAYS.set(k, AFVAL_DAYS.has(k) ? `${AFVAL_DAYS.get(k)} · ${wat}` : wat);
 function afvalTag(k) {
-  if (!AFVAL_DAYS.has(k)) return null;
-  const t = el("span", "afval-tag"); t.title = "Ophaling huisvuil en PMD";
+  const wat = AFVAL_DAYS.get(k); if (!wat) return null;
+  const t = el("span", "afval-tag"); t.title = `Ophaling: ${wat.replaceAll(" · ", ", ")}`;
   t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS["🗑"]}</svg>`;
-  t.append("Huisvuil · PMD"); return t;
+  t.append(wat); return t;
 }
 
 function tlCol(key, isToday) {

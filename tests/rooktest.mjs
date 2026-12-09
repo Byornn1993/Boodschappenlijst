@@ -331,8 +331,8 @@ try {
     }
     // Afvalkalender (9/12): label Huisvuil · PMD op de ophaaldag, en herhalen om de 2 weken
     {
-      const r = await page.evaluate(() => ({ tag: afvalTag("2026-12-22")?.textContent, geen: afvalTag("2026-12-21"), rep: REPEATS.biweek, next: nextDay("2026-12-21", "biweek"), rep10: REPEATS.tenday, next10: nextDay("2027-01-05", "tenday") }));
-      check(`${L}: afvallabel alleen op een ophaaldag`, r.tag === "Huisvuil · PMD" && r.geen === null, JSON.stringify(r));
+      const r = await page.evaluate(() => ({ tag: afvalTag("2026-12-22")?.textContent, karton: afvalTag("2027-11-13")?.textContent, geen: afvalTag("2026-12-21"), rep: REPEATS.biweek, next: nextDay("2026-12-21", "biweek"), rep10: REPEATS.tenday, next10: nextDay("2027-01-05", "tenday") }));
+      check(`${L}: afvallabel alleen op een ophaaldag`, r.tag === "Huisvuil · PMD" && r.karton === "Karton" && r.geen === null, JSON.stringify(r));
       check(`${L}: herhalen om de 2 weken en om de 10 dagen`, r.rep === "Om de 2 weken" && r.next === "2027-01-04" && r.rep10 === "Om de 10 dagen" && r.next10 === "2027-01-15", JSON.stringify(r));
       await tap(page, touch, "#plModeCal"); await page.waitForTimeout(500);
       const vis = await page.evaluate(() => [...document.querySelectorAll(".tl-day .afval-tag")].some((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right <= innerWidth; }));
