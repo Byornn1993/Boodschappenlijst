@@ -4,6 +4,8 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v121 (10/12, Bjorn: "nog 2 tintjes zachter", ook in Aurum v95):** `--bg-dim` van 72% naar 82% (donker en licht). Rooktest 73/73. CACHE lists-v121.
+
 **lists-v120 (10/12, Bjorn: "nog iets zachter voor gsm en laptop", ook in Aurum v94):** `--bg-dim` van 62% naar 72% (donker en licht). Rooktest 73/73. CACHE lists-v120.
 
 **lists-v119 (10/12, Bjorn: "nog een tikkeltje zachter"):** `--bg-dim` van 50% naar 62% (donker en licht). Rooktest 73/73. CACHE lists-v119.
