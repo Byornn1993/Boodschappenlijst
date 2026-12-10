@@ -250,7 +250,7 @@ try {
     check(`${L}: Brain dump toevoegen`, !!t && t.later === true);
     // het eerste invoerveld dat echt in beeld staat (de dagkolommen lopen links en rechts buiten beeld door)
     await page.waitForTimeout(600);
-    const n = await page.evaluate(() => [...document.querySelectorAll('input[placeholder="+ Taak toevoegen"]')].findIndex((e) => { const r = e.getBoundingClientRect(); return r.width && r.left >= 0 && r.right <= innerWidth; }));
+    const n = await page.evaluate(() => [...document.querySelectorAll('input[placeholder="+ Taak toevoegen"]')].findIndex((e) => { const r = e.getBoundingClientRect(); if (!(r.width && r.left >= 0 && r.right <= innerWidth)) return false; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === e || e.contains(h)); })); // echt bovenop, niet half onder de Brain dump (10/12)
     await addVia(page, `input[placeholder="+ Taak toevoegen"] >> nth=${n}`, 'Rooktest dagtaak');
     const d = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest dagtaak');
     check(`${L}: taak op een dag toevoegen`, !!d && !!d.day);
@@ -306,6 +306,9 @@ try {
         // lists-v111 (Bjorns filmpje 7/12): taak uit het paneel rechts over de linkerrand van de agenda naar de Brain dump slepen
         // en daar even blijven hangen: de agenda mag niet blijven doorscrollen, en de taak komt in de Brain dump.
         {
+          // zelf een taak in het paneel rechts zetten: of daar al iets staat, hangt af van de weekdag (10/12)
+          if (!(await page.locator('.pl-side li.card:not(.done)').count())) await addVia(page, '.pl-side input[placeholder="+ Taak toevoegen"] >> visible=true >> nth=0', 'Rooktest paneeltaak');
+          await page.locator('.pl-side li.card:not(.done)').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
           const card = page.locator('.pl-side li.card:not(.done)').first();
           const naam = (await card.locator('.nm').first().textContent().catch(() => ''))?.trim();
           const cb = await card.boundingBox().catch(() => null);

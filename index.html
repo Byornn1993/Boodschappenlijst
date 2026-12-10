@@ -74,9 +74,16 @@
   --pos:#4E7F5A; --neg:#A9503E; --warn:#8A6118;
   --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light }
 
-/* Achtergrondgloed op een vaste laag: iOS negeert background-attachment: fixed. */
+/* Hoogtelijnen (Bjorns bureaubladachtergrond, 10/12) achter alles. Staand scherm = de kaart een kwartslag gedraaid, zodat de lijnen scherp blijven. */
+:root { --bg-topo: url("achtergrond/topo-donker.jpg"); }
+:root[data-theme="light"] { --bg-topo: url("achtergrond/topo-licht.jpg"); }
+@media (orientation: portrait) {
+  :root { --bg-topo: url("achtergrond/topo-donker-staand.jpg"); }
+  :root[data-theme="light"] { --bg-topo: url("achtergrond/topo-licht-staand.jpg"); }
+}
+/* Achtergrondgloed + hoogtelijnen op een vaste laag: iOS negeert background-attachment: fixed. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: -1; height: 100vh; height: 100lvh; pointer-events: none;
-  background-color: var(--bg); background-image: var(--bg-glow); }
+  background-color: var(--bg); background-image: var(--bg-glow), var(--bg-topo); background-size: cover; background-position: center; }
 body { background: transparent; color: var(--fg); font: var(--fs-body)/1.45 var(--font-body);
   -webkit-font-smoothing: antialiased; font-feature-settings: "cv11","ss01"; }
 a { color: var(--accent); }
