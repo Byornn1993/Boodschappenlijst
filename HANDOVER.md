@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v117 (10/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v118 (10/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v118** (10/12): achtergrond een tint zachter voor meer contrast.
 - **lists-v117** (10/12): hoogtelijnen-achtergrond (donker + licht, gsm gedraaid) achter alle panelen.
 - **lists-v116** (9/12): afvallabel ook voor Karton.
 - **lists-v115** (9/12): afvalkalender (label Huisvuil · PMD op de ophaaldag) en herhalen om de 10 dagen / om de 2 weken (migratie 015).

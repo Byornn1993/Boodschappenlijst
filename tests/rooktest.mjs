@@ -307,8 +307,11 @@ try {
         // en daar even blijven hangen: de agenda mag niet blijven doorscrollen, en de taak komt in de Brain dump.
         {
           // zelf een taak in het paneel rechts zetten: of daar al iets staat, hangt af van de weekdag (10/12)
-          if (!(await page.locator('.pl-side li.card:not(.done)').count())) await addVia(page, '.pl-side input[placeholder="+ Taak toevoegen"] >> visible=true >> nth=0', 'Rooktest paneeltaak');
-          await page.locator('.pl-side li.card:not(.done)').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+          for (let i = 0; i < 3 && !(await page.locator('.pl-side li.card:not(.done) >> visible=true').count()); i++) { // paneel is soms nog aan het tekenen
+            await page.locator('.pl-side input[placeholder="+ Taak toevoegen"] >> visible=true').first().waitFor({ timeout: 3000 }).catch(() => {});
+            await addVia(page, '.pl-side input[placeholder="+ Taak toevoegen"] >> visible=true >> nth=0', 'Rooktest paneeltaak').catch(() => {});
+            await page.locator('.pl-side li.card:not(.done) >> visible=true').first().waitFor({ timeout: 2000 }).catch(() => {});
+          }
           const card = page.locator('.pl-side li.card:not(.done)').first();
           const naam = (await card.locator('.nm').first().textContent().catch(() => ''))?.trim();
           const cb = await card.boundingBox().catch(() => null);
