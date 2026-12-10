@@ -4,6 +4,8 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v120 (10/12, Bjorn: "nog iets zachter voor gsm en laptop", ook in Aurum v94):** `--bg-dim` van 62% naar 72% (donker en licht). Rooktest 73/73. CACHE lists-v120.
+
 **lists-v119 (10/12, Bjorn: "nog een tikkeltje zachter"):** `--bg-dim` van 50% naar 62% (donker en licht). Rooktest 73/73. CACHE lists-v119.
 
 **lists-v118 (10/12, Bjorns keuze: voorbeeld 1 van 3, "overal"):** meer contrast: de hoogtelijnen-achtergrond een tint zachter (`--bg-dim`: donker 50% #101418 erover, licht 50% crème), op de vaste laag dus op elke pagina. Panelen en kaartjes ongewijzigd (voorbeeld 2, "panelen voller", gebouwd en op Bjorns vraag teruggedraaid). Rooktest: taak in het paneel rechts tot 3x opnieuw proberen (paneel soms nog aan het tekenen). Rooktest 2x 73/73. CACHE lists-v118. Niet op een echte iPhone getest.
