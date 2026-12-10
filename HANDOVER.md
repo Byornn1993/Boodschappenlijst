@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v121 (10/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v122 (10/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v122** (10/12): panelen een tintje voller.
 - **lists-v121** (10/12): achtergrond nog 2 tintjes zachter (82%).
 - **lists-v120** (10/12): achtergrond nog iets zachter (72%).
 - **lists-v119** (10/12): achtergrond nog een tikkeltje zachter.

@@ -4,6 +4,8 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v122 (10/12, Bjorn: "panelen een tintje voller", ook in Aurum v96):** `--card` donker 55% → 68%, licht 75% → 85% (panelen, lege vakken, kleine knoppen en chips). Glazen menubalk ongewijzigd. Rooktest 73/73. CACHE lists-v122.
+
 **lists-v121 (10/12, Bjorn: "nog 2 tintjes zachter", ook in Aurum v95):** `--bg-dim` van 72% naar 82% (donker en licht). Rooktest 73/73. CACHE lists-v121.
 
 **lists-v120 (10/12, Bjorn: "nog iets zachter voor gsm en laptop", ook in Aurum v94):** `--bg-dim` van 62% naar 72% (donker en licht). Rooktest 73/73. CACHE lists-v120.
