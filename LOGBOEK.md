@@ -4,6 +4,8 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v123 (10/12, Bjorns vraag):** taakblad eenvoudiger. Begint om = alleen het tijdveld + "Geen uur" (de uur-eitjes 00u–23u en :00/:15/:30/:45 weg, met hun CSS `.sh-hours`). Duur ongewijzigd. Sectie Label weg uit het taakblad (`sheetLabel`, `#plLabels`); labels die al op taken staan blijven bewaard en tonen nog hun kleur. Rooktest uitgebreid (taakblad: geen eitjes, geen Label, tijd typen wordt bewaard): 77/77. CACHE lists-v123.
+
 **lists-v122 (10/12, Bjorn: "panelen een tintje voller", ook in Aurum v96):** `--card` donker 55% → 68%, licht 75% → 85% (panelen, lege vakken, kleine knoppen en chips). Glazen menubalk ongewijzigd. Rooktest 73/73. CACHE lists-v122.
 
 **lists-v121 (10/12, Bjorn: "nog 2 tintjes zachter", ook in Aurum v95):** `--bg-dim` van 72% naar 82% (donker en licht). Rooktest 73/73. CACHE lists-v121.

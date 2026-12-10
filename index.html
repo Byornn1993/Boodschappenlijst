@@ -1537,18 +1537,14 @@ html { touch-action: manipulation; }
   #viewTask :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 }
 body.press-active, body.press-active * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
-/* Taakblad: uur en duur met eitjes */
-.sh-hours { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2px 1px 4px; margin: 0 -2px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 18px), transparent); }
-.sh-hours::-webkit-scrollbar { display: none; }
-.sh-hours .toggle { flex: none; min-width: 52px; scroll-snap-align: center; font-variant-numeric: tabular-nums; }
+/* Taakblad: begintijd (tijdveld + Geen uur) en duur */
 .sh-mins .toggle { min-width: 56px; font-variant-numeric: tabular-nums; }
 .sh-mins input[type=time] { width: auto; min-width: 0; flex: 1 1 110px; max-width: 150px; }
 .sh-step { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--card-line); border-radius: 999px; padding: 2px; }
 .sh-step button { width: 40px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--accent); font: 600 var(--fs-head)/1 var(--font-body); cursor: pointer; }
 .sh-step button:active { background: var(--accent-soft); }
 .sh-step output { min-width: 64px; text-align: center; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
-@media (pointer: coarse) { .sh-hours .toggle, .sh-mins .toggle { min-height: 44px; } .sh-step button { width: 46px; height: 40px; } }
+@media (pointer: coarse) { .sh-mins .toggle { min-height: 44px; } .sh-step button { width: 46px; height: 40px; } }
 /* Subtaak toevoegen: veld + knop */
 form.sh-addsub { display: flex; gap: 8px; margin: 0; }
 form.sh-addsub input.txt { flex: 1; min-width: 0; }
@@ -1955,7 +1951,6 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 <div class="sheet-back" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Taak" id="sheetBody"></div>
 </div>
-<datalist id="plLabels"></datalist>
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
   <button type="button" role="menuitem" id="mnGcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Google Agenda</span></button>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
@@ -3368,8 +3363,6 @@ function renderTasks(force) {
   const tl = board.querySelector(".tl-scroll");
   if (tl) tl.scrollTop = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
   if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
-  const labels = [...new Set(tasks.map(t => t.label).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
-  $("plLabels").replaceChildren(...labels.map(l => new Option(l)));
 }
 // Ander venster of draaien: alles opnieuw opbouwen op dezelfde plek
 let resizeTimer = null;
@@ -4216,11 +4209,11 @@ const shTog = (text, on, fn) => { const b = el("button", "toggle" + (on ? " on" 
 
 function drawSheet(focusId) {
   const s = sheet, box = $("sheetBody");
-  const top = sheetTop(s), when = sheetWhen(s), [timeSec, durSec] = sheetTime(s), labSec = sheetLabel(s);
+  const top = sheetTop(s), when = sheetWhen(s), [timeSec, durSec] = sheetTime(s);
   const [rep, lnk] = sheetRepeatLink(s), [subs, addForm] = sheetSubtasks(s), notes = sheetNotes(s), foot = sheetFoot(s);
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
   if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
-  box.replaceChildren(top, ...gNote, when, timeSec, durSec, labSec, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+  box.replaceChildren(top, ...gNote, when, timeSec, durSec, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
     shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     shSec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -4244,15 +4237,10 @@ function sheetWhen(s) {
     shTog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
 }
 
-// Begint om + Duur. Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
+// Begint om (tijdveld + "Geen uur", Bjorn 10/12) + Duur. Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
 function sheetTime(s) {
-  const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Precieze begintijd");
+  const time = el("input"); time.type = "time"; time.value = s.startTime; time.setAttribute("aria-label", "Begintijd");
   const pill = (text, fn) => { const b = el("button", "toggle", text); b.type = "button"; b.onclick = () => { fn(); syncTime(); sheetSave(); }; return b; };
-  const hh = () => s.startTime ? +s.startTime.slice(0, 2) : null, mm = () => s.startTime ? +s.startTime.slice(3, 5) : null;
-  const setT = (h, m) => s.startTime = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  const hours = el("div", "sh-hours"); hours.setAttribute("role", "group"); hours.setAttribute("aria-label", "Uur");
-  const hourBtns = Array.from({ length: 24 }, (_, h) => { const b = pill(String(h).padStart(2, "0") + "u", () => setT(h, mm() ?? 0)); b.dataset.h = h; hours.append(b); return b; });
-  const minBtns = [0, 15, 30, 45].map(m => { const b = pill(":" + String(m).padStart(2, "0"), () => setT(hh() ?? new Date().getHours(), m)); b.dataset.m = m; return b; });
   const noTime = pill("Geen uur", () => s.startTime = "");
   time.onchange = time.oninput = () => { if (time.value) { s.startTime = time.value; syncTime(); sheetSoon(); } }; // half getypt uur negeren
   const DURS = [15, 30, 45, 60, 90, 120, 180];
@@ -4262,27 +4250,13 @@ function sheetTime(s) {
     b.onclick = () => { s.minutes = Math.min(720, Math.max(15, (s.minutes || (d > 0 ? 0 : 30)) + d)); syncTime(); sheetSave(); }; return b; };
   step.append(stepBtn("−", -15, "15 minuten korter"), out, stepBtn("+", 15, "15 minuten langer"));
   function syncTime() {
-    const h = hh(), m = mm();
-    for (const b of hourBtns) { const on = +b.dataset.h === h; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
-    for (const b of minBtns) { const on = +b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
     for (const b of durBtns) { const on = +b.dataset.d === s.minutes; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
     noTime.hidden = !s.startTime; if (time.value !== s.startTime) time.value = s.startTime;
     out.textContent = s.minutes ? dur(s.minutes) : "Geen duur";
   }
   syncTime();
-  const minRow = shRow(...minBtns, time, noTime); minRow.classList.add("sh-mins");
-  const timeSec = shSec("Begint om", hours, minRow);
-  const durSec = shSec("Duur", shRow(...durBtns), shRow(step));
-  // Geselecteerd uur (of het huidige) in beeld schuiven zodra het blad er staat
-  requestAnimationFrame(() => { const b = hourBtns[hh() ?? Math.max(0, new Date().getHours() - 1)]; if (b) hours.scrollLeft = b.offsetLeft - hours.clientWidth / 2 + b.offsetWidth / 2; });
-  return [timeSec, durSec];
-}
-
-function sheetLabel(s) {
-  const lab = el("input", "txt"); lab.value = s.label; lab.maxLength = 40; lab.placeholder = "bv. Huis, Admin, Samen";
-  lab.setAttribute("list", "plLabels"); lab.setAttribute("aria-label", "Label"); lab.oninput = () => { s.label = lab.value; sheetSoon(); };
-  const used = [...new Set(tasks.map(x => x.label).filter(Boolean))].slice(0, 8);
-  return shSec("Label", lab, ...(used.length ? [shRow(...used.map(l => shTog(l, s.label === l, () => s.label = s.label === l ? "" : l)))] : []));
+  const timeRow = shRow(time, noTime); timeRow.classList.add("sh-mins");
+  return [shSec("Begint om", timeRow), shSec("Duur", shRow(...durBtns), shRow(step))];
 }
 
 function sheetRepeatLink(s) {

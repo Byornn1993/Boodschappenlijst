@@ -335,6 +335,19 @@ try {
         }
       }
     }
+    // Taakblad (10/12): Begint om = alleen tijdveld + Geen uur, geen uur-eitjes en geen Label meer; Duur blijft
+    {
+      await page.evaluate(() => openSheet(tasks.find((t) => !t.done && !t.later)));
+      await page.waitForTimeout(500);
+      const r = await page.evaluate(() => { const b = document.getElementById("sheetBody"), secs = [...b.querySelectorAll(".sh-sec > span, .sh-sec > h3, .sh-sec > b")].map((x) => x.textContent.trim());
+        return { secs, time: !!b.querySelector('input[type=time]'), eitjes: [...b.querySelectorAll("button.toggle")].filter((x) => /^\d\du$|^:\d\d$/.test(x.textContent)).length }; });
+      check(`${L}: taakblad zonder uur-eitjes en zonder Label, met tijdveld en Duur`, r.time && r.eitjes === 0 && !r.secs.includes("Label") && r.secs.includes("Duur") && r.secs.includes("Begint om"), JSON.stringify(r));
+      const naam = await page.evaluate(() => sheet.name);
+      await page.fill('#sheetBody input[type=time]', "14:30"); await page.waitForTimeout(900);
+      const t = (await db(page, "lists_tasks")).find((x) => x.name === naam);
+      check(`${L}: begintijd typen wordt bewaard`, !!t && String(t.start_time).startsWith("14:30"), t && t.start_time);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(500);
+    }
     // Afvalkalender (9/12): label Huisvuil · PMD op de ophaaldag, en herhalen om de 2 weken
     {
       const r = await page.evaluate(() => ({ tag: afvalTag("2026-12-22")?.textContent, karton: afvalTag("2027-11-13")?.textContent, geen: afvalTag("2026-12-21"), rep: REPEATS.biweek, next: nextDay("2026-12-21", "biweek"), rep10: REPEATS.tenday, next10: nextDay("2027-01-05", "tenday") }));
