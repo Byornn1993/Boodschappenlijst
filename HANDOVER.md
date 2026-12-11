@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\Ordo app`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 10 december 2026
+- **Stand van dit document:** 11 december 2026
 
 ---
 
@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v123 (10/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v124 (11/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v124** (11/12): anti-AI-ronde 2: taken als rijen, minder kaders, geen gouden gloed of ✦.
 - **lists-v123** (10/12): taakblad: Begint om = tijdveld + Geen uur; Label weg.
 - **lists-v122** (10/12): panelen een tintje voller.
 - **lists-v121** (10/12): achtergrond nog 2 tintjes zachter (82%).

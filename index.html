@@ -1779,6 +1779,37 @@ input.qchip.qedit { cursor: text; width: 14ch; min-width: 8ch; padding: 0 13px; 
 @media (min-width: 900px) and (min-height: 501px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
   body.plan .tabs, body.plan .side-brand, body.plan .tabs button .lbl, body.plan .side-brand span { transition: none; }
 }
+/* ══ lists-v124: Anti-AI-ronde 2 (11/12, Bjorn): minder kaders, minder gloed, minder versiering. Alleen uiterlijk, geen gedrag. ══ */
+/* 1. Taken in de Planner zijn rijen met een dunne lijn ertussen, geen zwevende kaartjes. Hover = heel lichte tint. */
+.list.plan { gap: 0; }
+.list.plan li.card, .list.plan li.card:first-child { border: 0; border-top: 1px solid var(--line-2); border-radius: var(--r-sm); background: transparent; box-shadow: none; padding: 12px 8px 12px 6px; }
+.list.plan li.card:first-child { border-top-color: transparent; }
+.list.plan li.card:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.list.plan li.card.timed { border-left: 0; }
+/*    tijdens slepen blijft de taak wel een zwevend kaartje, anders zie je niet wat je vasthebt */
+.pl-ghost li.card, .pl-ghost li.card:first-child { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-md); }
+/* 2. "Taak toevoegen": stille regel met een dunne lijn eronder, goud bij focus. Ook het +-knopje zonder rand. */
+form.pl-add input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 0 6px; }
+form.pl-add input:focus { border-bottom-color: var(--accent); background: transparent; }
+.pl-addbtn { border: 0; }
+/* 3. Geen voortgangsbalk onder de dagkop: de tekst "4 open · 3u15 gepland · 1 klaar" zegt het al. */
+.pl-head .bar { display: none; }
+/* 4. Rustigere kolommen: Brain dump zonder gouden verloop, Vandaag zonder gouden rand en streep (titel blijft goud; .pl-col.sel blijft). */
+@media (min-width: 721px) { .pl-col.dump { background: var(--card); } .pl-col.today { border-color: var(--card-line); box-shadow: none; } }
+/* 5. Geen kader in een kader: de gekoppelde lijst onder een taak is een gedempte tekstregel. */
+.peek, .card .peek { border: 0; background: none; padding: 0; border-radius: 0; color: var(--muted); }
+.peek:hover { color: var(--fg); }
+/* 6. Pijltjes vorige/volgende: gewone icoonknoppen zonder ronde rand (tikvlak blijft 44 px op gsm). */
+.pl-nav .icon { border: 0; background: none; }
+@media (pointer: coarse) { .pl-nav .icon { min-width: 44px; min-height: 44px; } }
+/* 7. Gouden knoppen vlak: geen verloop en geen glans (Plan in, schakelaars, Opslaan in bladen). */
+:root { --gl-gold: var(--accent); --gl-gold-shadow: none; }
+/* 8. Geen gouden gloed bij de mijlpaal-pil en bij "Taken volbracht"; de glans-animatie verdwijnt. */
+.all-done { box-shadow: var(--shadow); }
+.card-cheer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.card-cheer::after { content: none; animation: none; }
+/* 10. Lege staten zonder gestippeld kader: gewoon gedempte tekst. */
+.empty { background: none; border: 0; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -2766,7 +2797,7 @@ function shopItemLi(it, [group, key]) {
   const li = document.createElement("li"); if (it.done) li.className = "done";
   const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
     col.doc(it.id).update({ done: true });
-    if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("✦ Alles in je mandje ✦");
+    if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("Alles in je mandje");
   }));
   const name = nameLabel(cb.id, it.name); li.append(cb, name);
   // Vast item: klein gouden puntje voor de naam (Bjorns keuze A, 3/12) in plaats van het label VAST, zodat de naam op de gsm ruimte houdt.
@@ -3107,7 +3138,7 @@ function allDoneCheck(t) {
   const k = t.later ? null : where(t), t0 = today();
   if (k !== t0 || groupOf(t0).some(x => x.id !== t.id && !x.done)) return;
   if (!tasks.some(x => x.done && where(x) === t0)) return;
-  flourish("✦ Alles klaar voor vandaag ✦");
+  flourish("Alles klaar voor vandaag");
 }
 function setDone(t, v) {
   const patch = { done: v, doneAt: v ? Date.now() : null };
@@ -4167,8 +4198,8 @@ function subsAllDone(s) {
     const t = tasks.find(x => x.id === s.id); if (!t || t.done) return;
     setTimeout(() => {
       const hosts = [...document.querySelectorAll(`.card[data-id="${t.id}"], .tl-block[data-id="${t.id}"]`)];
-      if (!hosts.length) flourish("✦ Taken volbracht ✦");
-      const cheers = hosts.map(h => { h.classList.add("cheering"); const c = el("span", "card-cheer", "✦ Taken volbracht ✦"); c.setAttribute("role", "status"); h.append(c); return c; });
+      if (!hosts.length) flourish("Taken volbracht");
+      const cheers = hosts.map(h => { h.classList.add("cheering"); const c = el("span", "card-cheer", "Taken volbracht"); c.setAttribute("role", "status"); h.append(c); return c; });
       setTimeout(() => {
         cheers.forEach(c => c.classList.add("out"));
         setTimeout(() => {

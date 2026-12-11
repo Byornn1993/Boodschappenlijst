@@ -1,5 +1,5 @@
 // Schermafbeeldingen met voorbeelddata (licht thema, zoals op Bjorns iPhone), voor voor/na-vergelijkingen.
-// Start: node tests/voorbeeld-schermen.mjs <uitmap>
+// Start: node tests/voorbeeld-schermen.mjs <uitmap> [licht|donker]   (standaard licht)
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(join(process.env.HOME || '', '.npm-global/lib/node_modules/playwright'))); }
 const here = dirname(fileURLToPath(import.meta.url));
+const THEMA = process.argv[3] === 'donker' ? 'dark' : 'light';
 const OUT = resolve(process.argv[2] || join(here, 'voorbeeld-uit')); mkdirSync(OUT, { recursive: true });
 const server = spawn(process.execPath, [join(here, 'test-server.mjs')], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => server.stdout.once('data', ok));
@@ -47,8 +48,8 @@ const seed = JSON.stringify({ lists_tasks: tasks, lists_items: items, lists_hous
 
 const browser = await chromium.launch();
 async function shoot(name, viewport, touch, steps) {
-  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: 'light', deviceScaleFactor: 2 });
-  await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('stub-db')) sessionStorage.setItem('stub-db', s); localStorage.setItem('lists-theme', 'light'); localStorage.setItem('mo-splash-ordo', 'x'); } catch (e) {} }, seed);
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: THEMA, deviceScaleFactor: 2 });
+  await ctx.addInitScript((arg) => { const [s, t] = arg.split('\u0000'); try { if (!sessionStorage.getItem('stub-db')) sessionStorage.setItem('stub-db', s); localStorage.setItem('lists-theme', t); localStorage.setItem('mo-splash-ordo', 'x'); } catch (e) {} }, [seed, THEMA].join('\u0000'));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('JS-FOUT', name, e.message));
   await page.goto('http://localhost:5181/stub');
