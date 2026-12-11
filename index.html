@@ -186,8 +186,6 @@ li.done .name { color: var(--muted); text-decoration: line-through; text-decorat
 body.drag-active, body.drag-active * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .list li > .icon { margin-inline: -4px; }
 @media (max-width: 420px) { .list li { gap: 8px; padding-inline: 12px; } }
-.vast-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: .12em; }
-li.done .vast-dot { background: var(--muted); opacity: .6; }
 .tag { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--accent); font-weight: 600;
   background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
 .section-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 4px 2px -8px;
@@ -1099,8 +1097,6 @@ form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[ari
 .chip2.time svg.i { opacity: .8; }
 .peek { background: none; border-color: var(--line); color: var(--muted); font-weight: 400; }
 .peek b { color: var(--fg); font-weight: 500; }
-label:has(> .vast-dot) { display: flex; align-items: center; min-width: 0; }
-.vast-dot { flex: none; }
 .hv-when { display: inline-flex; align-items: center; gap: 4px; }
 .hv-when svg.i, .hv-acts svg.i { width: 15px; height: 15px; }
 .hv-acts .btn > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -1810,6 +1806,26 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .card-cheer::after { content: none; animation: none; }
 /* 10. Lege staten zonder gestippeld kader: gewoon gedempte tekst. */
 .empty { background: none; border: 0; }
+
+/* ══ lists-v125: Unslop-ronde (skill unslop-ui, polijstmodus; 11/12, Bjorn: "ja, alles"). Richting: rustig, huiselijk, nauwkeurig.
+   Goud alleen voor de hoofdknop, de selectie en het vinkje. Bewust niet aangeraakt: vette titels en de lopende animaties (Bjorns keuze). ══ */
+/* 1. Sectielabels en kleine koppen grijs in plaats van goud */
+.section-label, .sh-sec > span { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0; }
+/* 5. Laatste hoofdletterlabels in gewone schrijfwijze (en ook grijs) */
+.tag, .total small, .invite small, .tl.week .tl-day small { color: var(--muted); text-transform: none; letter-spacing: 0; }
+.pl-week .wk-scroll > button[data-m]::before { text-transform: none; letter-spacing: 0; color: var(--muted); }
+/* 2. Lijsten (Boodschappen, Vast, Huisvader) als rijen zonder kader, zoals de Planner */
+.list:not(.plan) { background: none; border: 0; border-radius: 0; }
+.list:not(.plan) > li { padding-inline: 4px; }
+/* 3. Tellers als stille tekst, geen pilletje */
+.hv-cnt { background: none; padding: 0; }
+/* 4. Knoppen met gewone hoeken; filterknoppen (winkels, soorten) blijven pillen */
+#plToday, #plClear, #btnAisle, #btnClear { border-radius: var(--r-sm); }
+/* 7. Laptop: potlood en kruisje in een lijstrij pas zichtbaar bij de muis of het toetsenbord (gsm ongewijzigd) */
+@media (hover: hover) and (pointer: fine) {
+  .list:not(.plan) > li > .icon:not(.grip):not(.shop-pill) { opacity: 0; transition: opacity var(--t-fast); }
+  .list:not(.plan) > li:hover > .icon, .list:not(.plan) > li:focus-within > .icon { opacity: 1; }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1819,7 +1835,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 <script>/* Opstartscherm op het midden van het fysieke scherm (1/12): bij het openen is de app op de iPhone heel even minder hoog
    (zonder de zone onder de klok); met top: 50% sprong het logo daardoor ± 30 pt omlaag. screen.height verandert niet. */
 /* geïnstalleerde app op de laptop (eigen venster, muis) opent gemaximaliseerd: zo groot als het scherm zonder taakbalk. */(function(){try{if(!navigator.standalone&&matchMedia('(display-mode: standalone)').matches&&matchMedia('(pointer: fine)').matches){var w=screen.availWidth,h=screen.availHeight;if(window.outerWidth<w-8||window.outerHeight<h-8){window.moveTo(screen.availLeft||0,screen.availTop||0);window.resizeTo(w,h)}}}catch(e){}})();(function(){try{var s=document.getElementById('splash');try{var q=(location.search.match(/[?&]seizoen=(lente|zomer|herfst|winter)/)||[])[1],d=new Date(),md=(d.getMonth()+1)*100+d.getDate(),z=q||(md>=1221||md<320?'winter':md<621?'lente':md<923?'zomer':'herfst');if(z!=='zomer')s.classList.add('s-'+z)}catch(e){}try{var t=localStorage.getItem('lists-theme')||'dark';if(t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))s.classList.add('day')}catch(e){}if(s&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&matchMedia('(pointer: coarse)').matches&&screen.height>screen.width)s.style.setProperty('--sp-cy',(screen.height/2)+'px')}catch(e){}})();</script><script>/* 5/12 (Bjorn): volledige opstartanimatie hooguit 3x per dag: de eerste keer 's morgens (5-12u), 's middags (12-18u) en 's avonds (18-5u). Daarna kort (stilstaand beeld, ±1 s). ?seizoen=... toont altijd de volledige versie. */(function(){try{var s=document.getElementById('splash');if(!s||/[?&]seizoen=/.test(location.search))return;var n=new Date(),h=n.getHours(),d=new Date(n);if(h<5)d.setDate(d.getDate()-1);var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'-'+(h>=5&&h<12?'ochtend':h>=12&&h<18?'middag':'avond');if(localStorage.getItem('mo-splash-ordo')===k)s.classList.add('kort');else localStorage.setItem('mo-splash-ordo',k)}catch(e){}})();</script>
-<div class="sp-txt"><div class="sp-word">Ordo</div><div class="sp-tag">Orde uit chaos.</div><div class="sp-bar"><i></i></div></div></div>
+<div class="sp-txt"><div class="sp-word">Ordo</div><div class="sp-tag">Orde uit chaos</div><div class="sp-bar"><i></i></div></div></div>
 
 <div class="wrap">
   <header>
@@ -1839,7 +1855,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     <button role="tab" id="tabHouse" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/><path d="M16 7V4h2v4.5"/></svg><span class="lbl">Huisvader</span> <span class="count" id="cntHouse"></span></button>
   </div>
 
-  <div class="side-brand" aria-hidden="true"><img src="icon.svg" alt=""><span><b>Ordo</b><small>Orde uit chaos.</small></span></div>
+  <div class="side-brand" aria-hidden="true"><img src="icon.svg" alt=""><span><b>Ordo</b><small>Orde uit chaos</small></span></div>
 
   <!-- App-shell: kop en menubalk staan vast, alleen dit middenstuk scrolt (de pagina zelf nooit) -->
   <main class="scroller" id="scroller">
@@ -2801,7 +2817,6 @@ function shopItemLi(it, [group, key]) {
   }));
   const name = nameLabel(cb.id, it.name); li.append(cb, name);
   // Vast item: klein gouden puntje voor de naam (Bjorns keuze A, 3/12) in plaats van het label VAST, zodat de naam op de gsm ruimte houdt.
-  if (it.standard) { const d = el("span", "vast-dot"); d.setAttribute("role", "img"); d.setAttribute("aria-label", "vast item"); d.title = "Vast item"; name.prepend(d); }
   if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
   const off = () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`);
   if (!it.done) li.append(btn("", "✎", "Aanpassen: " + it.name, () => startEditItem(it, "list")));
@@ -3056,7 +3071,7 @@ function column(key) {
   const body = el("div", "pl-body"); body.append(ul);
   c.append(head, f, body);
   if (!all && loaded) body.append(el("div", "pl-hint", isDump ? "Gooi hier alles in wat ooit moet gebeuren. Sleep het later naar een dag."
-    : key < t0 ? "Niets gedaan op deze dag." : "Niets gepland. Typ hierboven, of sleep iets uit je Brain dump."));
+    : key < t0 ? "Niets gedaan op deze dag" : "Niets gepland. Typ hierboven, of sleep iets uit je Brain dump."));
   if (done.length) {
     body.append(el("div", "pl-done", `Klaar · ${done.length}`));
     const ud = el("ul", "list plan"); ud.append(...done.map(t => card(t, done))); body.append(ud);
