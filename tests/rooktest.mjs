@@ -225,6 +225,15 @@ try {
     await page.waitForTimeout(500);
     const hv3 = (await db(page, 'lists_house')).find((x) => x.name === 'Rooktest kraan');
     check(`${L}: Huisvader: taak afgevinkt → klus klaar`, !!hv3 && hv3.done === true);
+    // lists-v126: Opruimen naast de filter. Jaarlijkse klus blijft staan; gewone klaar-klus verdwijnt; Ongedaan maken zet ze terug.
+    await page.evaluate(() => houseCol.add({ name: 'Rooktest opruimen', kind: 'onderhoud', yearly: false, done: true, doneAt: Date.now(), taskId: null, notes: null, subtasks: [], sortOrder: 0, created: Date.now() }, crypto.randomUUID()));
+    await tap(page, touch, '#tabHouse'); await page.waitForTimeout(400);
+    check(`${L}: Huisvader: Opruimen zichtbaar naast de filter`, await page.locator('#hvClear').isVisible());
+    await tap(page, touch, '#hvClear'); await page.waitForTimeout(500);
+    const hvAll = await db(page, 'lists_house');
+    check(`${L}: Huisvader: Opruimen haalt klaar weg, jaarlijkse blijft`, !hvAll.some((x) => x.name === 'Rooktest opruimen') && hvAll.some((x) => x.name === 'Rooktest kraan'));
+    check(`${L}: Huisvader: Opruimen verdwijnt als er niets meer op te ruimen is`, await page.locator('#hvClear').isHidden());
+    await page.screenshot({ path: `${OUT}/gsm-staand-House-opruimen.png` });
 
     await tabs(page, L, touch, 'gsm-staand');
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));

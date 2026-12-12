@@ -995,7 +995,7 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
   #viewStd #ulStd, #viewStd #emptyStd { grid-area: 1 / 1 / span 3; }
   #viewStd form.add { grid-area: 1 / 2; } #viewStd #suggStd { grid-area: 2 / 2; }
   /* Huisvader: kop, filter en invoer over de volle breedte; links Te doen, rechts Klaar */
-  #viewHouse .hv-head, #viewHouse .hv-filter, #viewHouse form.add { grid-column: 1 / -1; max-width: 760px; }
+  #viewHouse .hv-head, #viewHouse .hv-bar, #viewHouse form.add { grid-column: 1 / -1; max-width: 760px; }
   #viewHouse #lblHouseOpen { grid-area: 4 / 1; } #viewHouse #ulHouseOpen, #viewHouse #emptyHouse { grid-area: 5 / 1 / span 2; }
   #viewHouse #lblHouseDone { grid-area: 4 / 2; } #viewHouse #ulHouseDone { grid-area: 5 / 2; }
 }
@@ -1018,11 +1018,23 @@ body.plan .pl-days .pl-col, body.plan .pl-days .pl-body { overscroll-behavior-x:
 @keyframes hvFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hvGlow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes hvSmoke { 0% { opacity: 0; transform: translate(0, 4px); } 25% { opacity: .7; } 100% { opacity: 0; transform: translate(3px, -10px); } }
-.hv-filter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.hv-filter button, .hv-kind button, .hv-yr { flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line);
+/* filterrij met rechts Opruimen (lists-v126) */
+.hv-bar { display: flex; gap: 8px; align-items: center; }
+.hv-filter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+.hv-clear { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; }
+.hv-clear svg.i { display: none; width: 18px; height: 18px; }
+
+.hv-filter button, .hv-kind button, .hv-yr, .hv-clear { flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line);
   background: var(--card); color: var(--fg); font: 500 var(--fs-ui) var(--font-body); cursor: pointer; }
 .hv-filter button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #101418; font-weight: 600; }
-form.add.hv-add { flex-wrap: wrap; }
+/* gsm: als icoon, zodat de vier soorten naast elkaar blijven passen */
+@media (max-width: 720px) {
+  .hv-bar, .hv-filter { gap: 5px; }
+  .hv-clear { width: 36px; padding: 0; }
+  .hv-clear svg.i { display: block; }
+  .hv-clear .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hv-filter button { padding: 0 8px; font-size: 14px; }
+}form.add.hv-add { flex-wrap: wrap; }
 form.add.hv-add > input { flex: 1 1 100%; }
 .hv-opts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
 .hv-opts > button[type="submit"] { margin-left: auto; }
@@ -1951,8 +1963,11 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
           <path class="hv-smoke" d="M43 9 q-2 -3 1 -5"/><path class="hv-smoke hv-s2" d="M44 8 q2 -3 -1 -5"/>
         </svg>
       </div>
-      <div class="hv-filter" id="hvFilter" role="group" aria-label="Toon soort">
-        <button type="button" data-k="" aria-pressed="true">Alles</button><button type="button" data-k="onderhoud" aria-pressed="false">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button>
+      <div class="hv-bar">
+        <div class="hv-filter" id="hvFilter" role="group" aria-label="Toon soort">
+          <button type="button" data-k="" aria-pressed="true">Alles</button><button type="button" data-k="onderhoud" aria-pressed="false">Onderhoud</button><button type="button" data-k="herstelling" aria-pressed="false">Herstelling</button><button type="button" data-k="nieuw" aria-pressed="false">Nieuw</button>
+        </div>
+        <button class="hv-clear" id="hvClear" type="button" aria-label="Opruimen: afgewerkte klussen weghalen" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span></button>
       </div>
       <form class="add" id="addHouse">
         <input id="inHouse" placeholder="Nieuwe klus, bv. Kapstokjes" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe klus">
@@ -4452,20 +4467,27 @@ function hvDelete(h) {
   removeWithUndo(houseCol, [h], null, t ? `${h.name} verwijderd. De taak in de Planner blijft staan.` : `${h.name} verwijderd.`);
 }
 
+const hvPick = h => !hvFilterKind || h.kind === hvFilterKind; // past bij de gekozen soort (of Alles)
+// Opruimen: afgewerkte klussen die je nu ziet. Jaarlijkse blijven staan, want die komen na een jaar terug.
+const hvClearable = () => houses.filter(h => h.done && !h.yearly && hvPick(h));
 function renderHouse() {
   hvReopen();
-  const pick = h => !hvFilterKind || h.kind === hvFilterKind;
-  const open = houses.filter(h => !h.done && pick(h)).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
-  const done = houses.filter(h => h.done && pick(h)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const open = houses.filter(h => !h.done && hvPick(h)).sort((a, b) => ord(a, b, "sortOrder") || a.created - b.created);
+  const done = houses.filter(h => h.done && hvPick(h)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   $("cntHouse").textContent = houses.filter(h => !h.done).length || "";
   $("ulHouseOpen").replaceChildren(...open.map(h => houseLi(h, open)));
   $("ulHouseDone").replaceChildren(...done.map(h => houseLi(h, done)));
   $("ulHouseOpen").hidden = !open.length; $("lblHouseOpen").hidden = !open.length;
   $("emptyHouse").hidden = !!houses.length || !loaded;
   $("ulHouseDone").hidden = $("lblHouseDone").hidden = !done.length;
+  $("hvClear").hidden = !hvClearable().length;
   $("hvFilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === hvFilterKind));
   if (hvOpen) { if (!houses.some(h => h.id === hvOpen)) closeHvSheet(); else hvSheetRefresh(); }
 }
+$("hvClear").onclick = () => {
+  const done = hvClearable(); if (!done.length) return;
+  removeWithUndo(houseCol, done, null, done.length === 1 ? "1 klus opgeruimd." : `${done.length} klussen opgeruimd.`);
+};
 $("hvFilter").onclick = e => { const b = e.target.closest("button"); if (!b) return; hvFilterKind = b.dataset.k; pref.set("lists-hv-filter", hvFilterKind); renderHouse(); };
 
 // Huisje tekent zichzelf opnieuw bij elk bezoek aan Huisvader (stil bij "Verminder beweging", zie CSS)
