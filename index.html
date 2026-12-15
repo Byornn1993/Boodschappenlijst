@@ -755,7 +755,7 @@ body.plan #shareBox:not([hidden]) { position: fixed; z-index: var(--z-share); to
   .pl-tools .meta .sync span:last-child, .pl-tools .meta #themeLbl { display: none; }
   .pl-tools .meta .theme { min-height: 32px; min-width: 32px; padding: 0; justify-content: center; border-radius: var(--r-sm); }
   .pl-tools .meta .foot .toggle { min-height: 30px; padding: 2px 10px; font-size: var(--fs-xs); }
-  #plClear { min-height: 32px; padding: 2px 10px; font-size: var(--fs-sm); }
+  #plClear ,  #plLate { min-height: 32px; padding: 2px 10px; font-size: var(--fs-sm); }
   .pl-mode { padding: 2px; }
   .pl-mode button { min-height: 28px; font-size: var(--fs-sm); }
   /* Kolommen en raster vullen de hoogte en scrollen zelf (vervangt de oude regel waarbij de pagina scrolde) */
@@ -797,7 +797,7 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
 .tl > .tl-head { flex: none; }
 
 /* ══ 28/11 (2): controle op iPhone-formaten ══ */
-.foot .toggle svg.i, #plClear svg.i { display: none; width: 16px; height: 16px; }
+.foot .toggle svg.i, #plClear svg.i , #plLate svg.i { display: none; width: 16px; height: 16px; }
 /* iOS-app op het beginscherm laat soms een strook onder de menubalk: de balk loopt daarom onzichtbaar verder naar onder,
    en de achtergrond van de pagina onderaan heeft dezelfde kleur als de balk */
 
@@ -811,8 +811,8 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
   .pl-bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .pl-bar::-webkit-scrollbar { display: none; }
   .pl-bar .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .pl-bar .foot .toggle, #plClear { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; min-height: 32px; padding: 0 8px; justify-content: center; }
-  .pl-bar .foot .toggle svg.i, #plClear svg.i { display: block; }
+  .pl-bar .foot .toggle, #plClear , #plLate { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; min-height: 32px; padding: 0 8px; justify-content: center; }
+  .pl-bar .foot .toggle svg.i, #plClear svg.i , #plLate svg.i { display: block; }
   .pl-mode button { min-width: 34px; padding: 0 8px; justify-content: center; }
   .pl-mode button svg.i { width: 17px; height: 17px; }
 }
@@ -822,10 +822,10 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
 @media (max-width: 720px) {
   body.plan .pl-bar { flex-wrap: nowrap; }
   body.plan .pl-tools { width: auto; margin-left: auto; flex-direction: row; justify-content: flex-end; gap: 6px; }
-  body.plan .pl-bar .pl-mode .lbl, body.plan #plClear .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body.plan .pl-bar .pl-mode .lbl, body.plan #plClear .lbl , body.plan #plLate .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   body.plan .pl-mode button { min-width: 40px; padding: 0 10px; justify-content: center; }
-  body.plan #plClear { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; }
-  body.plan #plClear svg.i { display: block; }
+  body.plan #plClear ,  body.plan #plLate { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; }
+  body.plan #plClear svg.i ,  body.plan #plLate svg.i { display: block; }
 }
 /* Lijsten lopen onderaan zacht uit in plaats van hard afgeknipt tegen de menubalk */
 body.plan .pl-col > .pl-body, body.plan .tl-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
@@ -1384,6 +1384,22 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .ctxmenu .ctx-sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gl-line), transparent); }
 .ctxmenu button.neg:hover { background: color-mix(in srgb, var(--neg) 12%, transparent); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .appmenu { animation: none; } }
+/* ── Achterstallig: glazen paneel met alles wat op een voorbije dag niet afgevinkt is ── */
+#plLateN { color: var(--neg); font-weight: 700; }
+#plLate svg.i { color: var(--neg); }
+.latemenu { box-sizing: border-box; width: min(380px, calc(100vw - 16px)); min-width: 0; max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+.latemenu .ctx-sub b { color: var(--neg); }
+.late-row { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 8px; border-radius: var(--r-md); }
+.late-row:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.late-row .check { flex: none; }
+.appmenu .late-go { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 44px; padding: 4px 6px; }
+.appmenu .late-go:hover, .appmenu .late-go:focus-visible { background: transparent; box-shadow: none; }
+.late-go .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late-go small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 500; font-size: var(--fs-sm); }
+.late-go small b { color: var(--neg); font-weight: 600; }
+.appmenu .late-today { flex: none; min-height: 32px; padding: 0 10px; border: 1px solid var(--gl-line); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--glass-gold); }
+.appmenu .late-all { justify-content: center; color: var(--glass-gold); }
+.late-empty { padding: 10px 12px 12px; color: var(--muted); }
 
 /* ── Analytics: zwevend glaspaneel ── */
 .an-panel { background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); }
@@ -1832,7 +1848,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 /* 3. Tellers als stille tekst, geen pilletje */
 .hv-cnt { background: none; padding: 0; }
 /* 4. Knoppen met gewone hoeken; filterknoppen (winkels, soorten) blijven pillen */
-#plToday, #plClear, #btnAisle, #btnClear { border-radius: var(--r-sm); }
+#plToday, #plClear, #plLate, #btnAisle, #btnClear { border-radius: var(--r-sm); }
 /* 7. Laptop: potlood en kruisje in een lijstrij pas zichtbaar bij de muis of het toetsenbord (gsm ongewijzigd) */
 @media (hover: hover) and (pointer: fine) {
   .list:not(.plan) > li > .icon:not(.grip):not(.shop-pill) { opacity: 0; transition: opacity var(--t-fast); }
@@ -1891,6 +1907,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
         <button class="pl-range" id="plRange" type="button" aria-live="polite" aria-haspopup="dialog" aria-expanded="false" title="Kies een maand en dag"></button>
       </div>
       <div class="pl-tools" id="plTopTools">
+        <button class="toggle" id="plLate" type="button" hidden aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><span class="lbl">Achterstallig</span> <span id="plLateN"></span></button>
         <button class="toggle" id="plClear" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span> <span id="plClearN"></span></button>
         <div class="pl-mode" role="group" aria-label="Weergave">
           <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="lbl">Kalender</span></button>
@@ -2021,6 +2038,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
 </div>
 <div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
+<div class="appmenu ctxmenu latemenu" id="lateMenu" role="dialog" aria-label="Achterstallige taken" hidden></div>
 <div class="sheet-back hv-sheetback" id="hvSheet" hidden>
   <div class="sheet hv-sheet" role="dialog" aria-modal="true" aria-label="Klus" id="hvSheetBody"></div>
 </div>
@@ -3363,6 +3381,9 @@ function renderTasks(force) {
   $("cntTask").textContent = groupOf(t0).length || "";
   if (sheet && sheet.id && !tasks.some(t => t.id === sheet.id)) closeSheet();
   const doneN = tasks.filter(clearable).length;
+  const lateN = lateTasks().length;
+  $("plLate").hidden = !lateN; $("plLateN").textContent = `· ${lateN}`; $("plLate").setAttribute("aria-label", `Achterstallig: ${lateN} taken niet afgevinkt`);
+  if (!$("lateMenu").hidden) { if (lateN) drawLate(); else closeLate(); }
   $("plClear").hidden = !doneN; $("plClearN").textContent = `· ${doneN}`; $("plClear").setAttribute("aria-label", `Opruimen: ${doneN} afgevinkte taken wissen`);
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
@@ -4151,6 +4172,63 @@ $("plClear").onclick = () => {
   say((done.length === 1 ? "1 taak opgeruimd" : `${done.length} taken opgeruimd`) + " (bewaard in Analytics)." + (kept ? " Wat in je kalender staat, blijft staan." : ""),
     () => done.forEach(t => taskCol.doc(t.id).update({ archived: false })));
 };
+
+// ── Achterstallig: knop in de Planner-balk + glazen paneel met alle open taken van voorbije dagen.
+// Per taak: afvinken, naar vandaag zetten, of tikken op de naam om naar die dag te springen. Niets verschuift vanzelf.
+const lateTasks = () => { const t0 = today(); return tasks.filter(t => !t.done && !t.later && t.day && t.day < t0)
+  .sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : (a.sortOrder || 0) - (b.sortOrder || 0)); };
+const daysAgo = k => Math.round((dparse(today()) - dparse(k)) / 864e5);
+function closeLate() { if ($("lateMenu").hidden) return; $("lateMenu").hidden = true; $("plLate").setAttribute("aria-expanded", "false"); }
+function goDay(k) {
+  tlScroll = null;
+  if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
+  plSel = k; renderTasks();
+  const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
+  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+}
+function drawLate() {
+  const m = $("lateMenu"), list = lateTasks(), t0 = today();
+  const sub = el("div", "ctx-sub"), st = el("span"); st.append(el("b", null, String(list.length)), list.length === 1 ? " taak niet afgevinkt" : " taken niet afgevinkt"); sub.append(st);
+  const rows = list.map(t => {
+    const r = el("div", "late-row"); r.dataset.id = t.id;
+    const cb = checkbox("late-" + t.id, false, "Klaar: " + t.name, v => { if (!v) return; setDone(t, true); if (!t.repeat) say(`${t.name} afgevinkt.`, () => setDone(t, false)); });
+    const go = el("button", "late-go"); go.type = "button"; go.title = "Naar " + dayLong(t.day);
+    const n = daysAgo(t.day), when = el("small", null, fmtDay(t.day) + " · "); when.append(el("b", null, n === 1 ? "gisteren" : `${n} dagen geleden`));
+    go.append(el("span", "nm", t.name), when);
+    go.onclick = e => { e.stopPropagation(); closeLate(); goDay(t.day); };
+    const td = el("button", "late-today", "Vandaag"); td.type = "button"; td.title = "Zet op vandaag";
+    td.onclick = e => { e.stopPropagation(); const d = t.day; moveTask(t, t0, groupOf(t0).filter(x => !x.done).length); sayUndoMove(t, d); };
+    r.append(cb, go, td); return r;
+  });
+  const parts = [el("div", "ctx-ttl", "Achterstallig"), sub, ...rows];
+  if (!list.length) parts.push(el("div", "late-empty", "Alles van voorbije dagen is afgevinkt."));
+  if (list.length > 1) {
+    const all = el("button", "late-all", "Alles naar vandaag"); all.type = "button";
+    all.onclick = e => {
+      e.stopPropagation(); const was = list.map(t => [t, t.day]);
+      was.forEach(([t]) => taskCol.doc(t.id).update({ later: false, day: t0 }));
+      say(`${was.length} taken staan op vandaag.`, () => was.forEach(([t, d]) => taskCol.doc(t.id).update({ day: d })));
+    };
+    parts.push(document.createElement("hr"), all);
+  }
+  m.replaceChildren(...parts);
+}
+// moveTask meldt zelf "staat op …"; hier komt er Ongedaan maken bij
+function sayUndoMove(t, d) { say(`${t.name} staat op vandaag.`, () => taskCol.doc(t.id).update({ day: d })); }
+function openLate() {
+  closeMenu(); closeCtx();
+  const m = $("lateMenu"), b = $("plLate"); drawLate(); m.hidden = false;
+  const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  const left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.right - w)));
+  const top = Math.round(r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, innerHeight - h - 8) : r.bottom + 6);
+  m.style.left = left + "px"; m.style.top = top + "px";
+  m.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px"); m.style.setProperty("--oy", "0px");
+  b.setAttribute("aria-expanded", "true");
+  if (!MQ.touch.matches) m.querySelector("button")?.focus();
+}
+$("plLate").onclick = e => { e.stopPropagation(); $("lateMenu").hidden ? openLate() : closeLate(); };
+dismissable({ close: closeLate, open: () => !$("lateMenu").hidden, outside: "#lateMenu" });
+dismissable({ esc: () => closeLate() });
 
 // ── Taakdetails. Alles wat je aanpast wordt bewaard zodra je het blad sluit (Klaar, ✕, buiten het blad tikken of Escape).
 let sheet = null;

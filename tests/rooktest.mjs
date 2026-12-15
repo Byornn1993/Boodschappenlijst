@@ -388,6 +388,28 @@ try {
     else check(`${L}: begint met gisteren`, r.range.startsWith(r.gisteren), `${r.range} (verwacht vanaf ${r.gisteren})`);
     await ctx.close();
   }
+  // lists-v127 (15/12): knop Achterstallig + glazen paneel (gsm staand en laptop)
+  for (const [L, vp, touch] of [['Achterstallig gsm', { width: 390, height: 844 }, true], ['Achterstallig laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.evaluate(() => { const t0 = today(); [['Rooktest laat 1', -5], ['Rooktest laat 2', -2], ['Rooktest laat 3', -1]].forEach(([name, d], i) => taskCol.add({ name, later: false, day: addDays(t0, d), done: false, doneAt: null, subtasks: [], sortOrder: i, created: Date.now() })); });
+    await page.waitForTimeout(500);
+    const n0 = await page.evaluate(() => lateTasks().length);
+    check(`${L}: knop zichtbaar`, (await page.locator('#plLate').isVisible()) && n0 >= 3, `${n0} achterstallig`);
+    await tap(page, touch, '#plLate'); await page.waitForTimeout(400);
+    const fit = await page.evaluate(() => { const r = $('lateMenu').getBoundingClientRect(); return !$('lateMenu').hidden && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+    check(`${L}: glazen paneel open en in beeld`, fit && (await page.locator('#lateMenu .late-row').count()) === n0);
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-achterstallig.png`) });
+    await page.locator('#lateMenu .late-row', { hasText: 'Rooktest laat 1' }).locator('.check').click(); await page.waitForTimeout(500);
+    const t1 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest laat 1');
+    check(`${L}: afvinken vanuit het paneel`, !!t1 && t1.done === true);
+    await page.locator('#lateMenu .late-row', { hasText: 'Rooktest laat 2' }).locator('.late-today').click(); await page.waitForTimeout(500);
+    const t2 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest laat 2'), t0 = await page.evaluate(() => today());
+    check(`${L}: Vandaag zet de taak op vandaag`, !!t2 && t2.day === t0, t2 && t2.day);
+    await page.locator('#lateMenu .late-go', { hasText: 'Rooktest laat 3' }).click(); await page.waitForTimeout(400);
+    check(`${L}: tik op de naam sluit het paneel`, await page.locator('#lateMenu').isHidden());
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);
 } finally {
