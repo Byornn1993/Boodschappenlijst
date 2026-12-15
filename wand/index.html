@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wand</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wand">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+<style>
+/* Wand: Magnum Opus op de muur (iPad Pro 11 inch, liggend). Leest Ordo en Athanor; to-do's en boodschappen afvinken kan. Altijd donker. */
+:root{
+  --bg:#101418; --card:rgba(44,62,80,.55); --card-line:rgba(220,201,166,.14); --line:rgba(220,201,166,.1); --line-2:rgba(220,201,166,.08);
+  --fg:#FBF6EE; --muted:#CBB994; --champ:#DCC9A6; --accent:#B08D57; --accent-text:#D4B47F; --accent-soft:rgba(176,141,87,.2);
+  --pos:#8DBF98; --neg:#E0907E; --od:#D9AE63; --md:#7FA7C9; --nd:#9C8FD6;
+  --bar:color-mix(in srgb,var(--muted) 45%,transparent);
+  --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(110% 75% at 8% 0%,#2C3E50 0%,#18232E 50%,#101418 100%)}
+button,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+
+/* ── Scherm: drie kolommen + dock (liggend), twee kolommen (staand) ── */
+.wall{height:100%;display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:14px;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  font-size:clamp(13px,1.35vw,19px);transition:opacity 1.2s,filter 1.2s}
+.wall[hidden]{display:none}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.card{background:var(--card);border:1px solid var(--card-line);border-radius:22px;padding:.9em 1.1em;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}
+.card.grow{flex:1 1 0;min-height:0}
+.card h2{margin:0 0 .5em;font-size:.8em;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:.5em;min-height:1.6em}
+.card h2 b{font-weight:500;color:var(--accent-text)}
+.card h2 a{margin-left:auto;color:var(--accent-text);font-weight:500;padding:.2em 0 .2em .8em}
+.empty{color:var(--muted);font-size:.92em}
+.err{color:var(--neg);font-size:.85em}
+
+.clock{font-size:clamp(60px,8vw,124px);font-weight:250;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
+.date{font-size:1.1em;color:var(--champ);margin-top:.3em}
+.date::first-letter{text-transform:uppercase}
+.shift{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.7em;font-size:.85em}
+.shift:empty{display:none}
+.shift span{display:inline-flex;align-items:center;gap:.35em;border-radius:99px;padding:.22em .75em;background:color-mix(in srgb,var(--sc,var(--muted)) 18%,transparent);color:color-mix(in srgb,var(--sc,var(--muted)) 70%,var(--fg))}
+.shift span.od{--sc:var(--od)}.shift span.md{--sc:var(--md)}.shift span.nd{--sc:var(--nd)}
+
+.wx-now{display:flex;align-items:center;gap:.7em}
+.wx-now svg{width:2.8em;height:2.8em;flex:none}
+.wx-now b{font-size:2.3em;font-weight:300;line-height:1}
+.wx-now small{display:block;color:var(--muted);font-size:.85em}
+.wx-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em;margin-top:.7em;text-align:center;font-size:.8em;color:var(--champ)}
+.wx-days svg{width:1.6em;height:1.6em;display:block;margin:.12em auto}
+.wx-days b{font-weight:500;color:var(--fg)}
+.wx-days i{font-style:normal;color:var(--muted)}
+
+.ev{display:grid;grid-template-columns:3.7em minmax(0,1fr);gap:.6em;padding:.4em 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev time{color:var(--accent-text);font-variant-numeric:tabular-nums}
+.ev div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev div::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--dot,var(--accent));margin-right:.45em;vertical-align:.1em}
+.ev.now time{color:var(--fg);font-weight:600}
+.ev small{display:block;color:var(--muted);font-size:.82em;overflow:hidden;text-overflow:ellipsis}
+.sub{margin:.6em 0 .1em;font-size:.78em;color:var(--muted);font-weight:600}
+
+/* Afvinken: elke regel is een knop van minstens 44 px */
+.td{display:flex;gap:.65em;align-items:center;width:100%;min-height:44px;padding:.2em 0;background:none;border:0;border-top:1px solid var(--line-2);text-align:left;cursor:pointer}
+.td:first-of-type{border-top:0}
+.td u{flex:none;width:1.25em;height:1.25em;border:1.6px solid var(--accent);border-radius:.35em;display:grid;place-items:center}
+.td u svg{width:80%;height:80%;opacity:0}
+.td span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td em{margin-left:auto;flex:none;font-style:normal;font-size:.78em;color:var(--muted)}
+.td.late em{color:var(--neg)}
+.td.ok{color:#8f8577}.td.ok span{text-decoration:line-through}.td.ok u{background:var(--accent)}.td.ok u svg{opacity:1}
+.td.open u{border-style:dashed}
+.td:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.more{color:var(--muted);font-size:.82em;margin-top:.3em}
+
+.shop{display:flex;flex-wrap:wrap;gap:.4em}
+.shop button{min-height:44px;border:1px solid var(--line);background:rgba(220,201,166,.08);border-radius:99px;padding:.2em .95em;cursor:pointer}
+.shop button:active{background:var(--accent-soft)}
+
+/* Grafieken zoals het dashboard van Athanor: subtiel raster, assen in muted, lijn in goud */
+.chart{display:block;width:100%;flex:1 1 auto;min-height:5em}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.chart .grid{stroke:var(--line-2)}
+.ath{display:flex;flex-direction:column}
+.big{display:flex;align-items:baseline;gap:.4em;margin:-.1em 0 .2em}
+.big b{font-size:1.5em;font-weight:600;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-size:.85em}
+
+.dock{grid-column:1/-1;justify-self:center;align-self:end;display:flex;gap:clamp(14px,2.2vw,30px);background:rgba(16,20,24,.55);border:1px solid var(--card-line);border-radius:26px;padding:.55em 1.2em;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.app{display:grid;justify-items:center;gap:.25em;font-size:.75em;color:var(--champ);min-width:64px;padding:.2em}
+.app span{width:3.3em;height:3.3em;border-radius:.95em;display:grid;place-items:center;background:var(--c)}
+.app svg{width:52%;height:52%}
+.stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:11px;color:rgba(203,185,148,.55)}
+
+.toast{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);display:flex;align-items:center;gap:1em;background:#1F2B37;border:1px solid var(--card-line);border-radius:16px;padding:.5em .6em .5em 1.1em;box-shadow:0 18px 40px -12px rgba(0,0,0,.65);font-size:clamp(14px,1.3vw,18px);z-index:5}
+.toast[hidden]{display:none}
+.toast button{min-height:44px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;padding:0 1em;cursor:pointer}
+.toast button[hidden]{display:none}
+
+/* Nachtstand: bijna zwart, één tik maakt wakker */
+body.night .wall{opacity:.14;filter:saturate(.3)}
+body.night .stamp,body.night .toast{opacity:0}
+
+@media (orientation:portrait){
+  body{overflow:auto}
+  .wall{height:auto;min-height:100%;grid-template-columns:1fr 1fr;grid-template-rows:auto;font-size:clamp(13px,2vw,19px)}
+  .card.grow{flex:none}
+  .col.c3{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chart{height:9em}
+}
+@media (max-width:640px){.wall{grid-template-columns:1fr}.col.c3{grid-template-columns:1fr}}
+
+/* ── Inloggen ── */
+.login{position:fixed;inset:0;display:grid;place-items:center;padding:20px;overflow:auto}
+.login[hidden]{display:none}
+.box{width:min(420px,100%);background:var(--card);border:1px solid var(--card-line);border-radius:22px;padding:24px;display:grid;gap:10px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.box h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em}
+.box p{margin:0 0 8px;color:var(--muted);font-size:15px}
+.box input{width:100%;font-size:16px;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--card-line);background:rgba(16,20,24,.5)}
+.box input:focus-visible,.box button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.box button{min-height:46px;border:0;border-radius:12px;background:var(--accent);color:#101418;font-weight:650;cursor:pointer}
+.box .msg{min-height:1.2em;font-size:14px;color:var(--neg)}
+@media (prefers-reduced-motion:reduce){.wall{transition:none}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form class="box" id="loginForm" autocomplete="on">
+    <h1>Wand</h1>
+    <p>Log één keer in met je account van Ordo en Athanor. Daarna blijft dit scherm ingelogd.</p>
+    <input id="mail" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Wachtwoord" autocomplete="current-password" required>
+    <button type="submit">Inloggen</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</div>
+
+<main class="wall" id="wall" hidden>
+  <div class="col">
+    <section class="card"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div><div class="shift" id="shift"></div></section>
+    <section class="card" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
+    <section class="card grow" id="shop"><h2>Boodschappen</h2><div class="empty">Laden…</div></section>
+  </div>
+  <div class="col">
+    <section class="card grow" id="agenda"><h2>Agenda</h2><div class="empty">Laden…</div></section>
+    <section class="card grow" id="todo"><h2>To-do's</h2><div class="empty">Laden…</div></section>
+  </div>
+  <div class="col c3">
+    <section class="card grow ath" id="weeks"><h2>Workouts per week</h2><div class="empty">Laden…</div></section>
+    <section class="card grow ath" id="weight"><h2>Lichaamsgewicht</h2><div class="empty">Laden…</div></section>
+  </div>
+  <nav class="dock" id="dock" aria-label="Apps"></nav>
+</main>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" type="button">Ongedaan maken</button></div>
+<div class="stamp" id="stamp"></div>
+
+<script>
+{
+// ── Instellingen ──────────────────────────────────────────────────────────────
+// Publishable key: mag publiek staan. NOOIT een secret of service role key.
+const SB = { url: "https://mngqptjikxeihmmnibio.supabase.co", key: "sb_publishable_QgOb3zm1ysay0aBXgTfoQg_cOnqpTX7", store: "wand-auth" };
+const ORDO = "https://byornn1993.github.io/Boodschappenlijst/", ATHANOR = "https://byornn1993.github.io/Be-strong/";
+const BODYWEIGHT_TYPE_ID = "6f1c2a10-0000-4000-8000-000000000001"; // zelfde vaste id als in Athanor (src/data/measurementTypes.ts)
+const GENK = { lat: 50.965, lon: 5.5 };
+const EVERY = { data: 2 * 60e3, agenda: 10 * 60e3, weer: 30 * 60e3 };
+const APPS = [
+  ["Ordo", "#2C3E50", ORDO, '<path d="M6 7h12M6 12h12M6 17h7"/>'],
+  ["Aurum", "#8E6E3E", "https://byornn1993.github.io/Bjorn-finance/", '<circle cx="12" cy="12" r="7.5"/><path d="M14.5 9.2a3 3 0 1 0 0 5.6M8 11h5M8 13h5"/>'],
+  ["Athanor", "#4E5F52", ATHANOR, '<path d="M4 12h16M7 8v8M17 8v8M4 10v4M20 10v4"/>'],
+  ["Unio", "#7A4E45", "https://byornn1993.github.io/Our-Network/", '<path d="M12 19s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 2.8C19 14.6 12 19 12 19z"/>'],
+];
+
+// ── Hulpjes ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const NS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+// Vaste iconen (nooit gebruikersinvoer) als SVG
+function icon(paths, attrs = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"') {
+  const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" ${attrs} aria-hidden="true">${paths}</svg>`; return t.content.firstChild;
+}
+const CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5" stroke="#101418" stroke-width="3"/>';
+const pad = n => String(n).padStart(2, "0");
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dparse = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = dparse(k); d.setDate(d.getDate() + n); return dkey(d); };
+const today = () => dkey(new Date());
+const monday = k => { const d = dparse(k); return addDays(k, -((d.getDay() + 6) % 7)); };
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const shortDate = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "short" }).replace(".", "");
+const num = (n, dec = 1) => n.toLocaleString("nl-BE", { maximumFractionDigits: dec });
+// Kaart vullen: kop (titel, extra tekst, link naar de app) + inhoud
+function fill(id, title, nodes, extra, link) {
+  const h = el("h2", null, title);
+  if (extra) h.append(el("b", null, extra));
+  if (link) { const a = el("a", null, link[0] + " ›"); a.href = link[1]; h.append(a); }
+  $(id).replaceChildren(h, ...nodes);
+}
+const fail = (id, title, what) => fill(id, title, [el("div", "err", what)]);
+const empty = text => el("div", "empty", text);
+
+// ── Ongedaan maken (in plaats van bevestigen) ─────────────────────────────────
+let undoFn = null, toastTimer = null;
+function say(text, undo) {
+  $("toastText").textContent = text; $("toastUndo").hidden = !undo; undoFn = undo || null; $("toast").hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; undoFn = null; }, 7000);
+}
+$("toastUndo").addEventListener("click", () => { const f = undoFn; $("toast").hidden = true; undoFn = null; if (f) f(); });
+
+// ── Supabase (Ecosysteem 2: Ordo + Athanor) ─────────────────────────────────────
+const sb = window.supabase ? window.supabase.createClient(SB.url, SB.key, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: SB.store } }) : null;
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("loginMsg").textContent = "";
+  if (!sb) { $("loginMsg").textContent = "Supabase laadt niet. Controleer de internetverbinding."; return; }
+  const { error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pass").value });
+  if (error) { $("loginMsg").textContent = "Inloggen lukte niet. Controleer e-mail en wachtwoord."; return; }
+  $("pass").value = ""; start();
+});
+
+// ── Werkrooster: zelfde rekenregel als Ordo (index.html, "Werkrooster") ─────────
+// Vaste cyclus van 10 dagen vanaf 5 januari 2027 tot eind 2028. Pas je hem in Ordo aan, pas hem dan ook hier aan.
+const ROSTER_START = "2027-01-05", ROSTER_END = "2028-12-31", ROSTER_CYCLE = ["OD", "OD", "MD", "MD", "ND", "ND", "", "", "", ""];
+const SHIFTS = { OD: { s: 420, e: 900 }, MD: { s: 900, e: 1380 }, ND: { s: 1380, e: 1860 } };
+function shiftOf(k) {
+  if (k < ROSTER_START || k > ROSTER_END) return null;
+  const n = Math.round((dparse(k) - dparse(ROSTER_START)) / 864e5);
+  return ROSTER_CYCLE[n % ROSTER_CYCLE.length] || "vrij";
+}
+const hh = m => pad(Math.floor(m / 60) % 24);
+const shiftLabel = c => c === "vrij" ? "vrij" : `${c} ${hh(SHIFTS[c].s)}–${hh(SHIFTS[c].e)}`;
+function drawShift() {
+  const t0 = today(), parts = [], c0 = shiftOf(t0), c1 = shiftOf(addDays(t0, 1));
+  if (c0) parts.push(["Vandaag " + shiftLabel(c0), c0]);
+  if (c1) parts.push(["Morgen " + shiftLabel(c1), c1]);
+  if (!c0 && !c1) { // nog vóór het rooster: de eerste dienst tonen
+    for (let i = 2; i < 40; i++) { const k = addDays(t0, i), c = shiftOf(k); if (c && c !== "vrij") { parts.push([`Eerste dienst ${shortDate(dparse(k))}: ${shiftLabel(c)}`, c]); break; } }
+  }
+  $("shift").replaceChildren(...parts.map(([txt, c]) => el("span", c === "vrij" ? "" : c.toLowerCase(), txt)));
+}
+
+// ── Nachtstand volgens het rooster ────────────────────────────────────────────
+// Gewone nacht 23:00–06:30; voor een ochtenddienst tot 05:45; na een nachtdienst ook overdag 07:30–14:30 (slapen).
+function sleeping(n) {
+  const k = dkey(n), m = n.getHours() * 60 + n.getMinutes();
+  const end = shiftOf(k) === "OD" ? 5 * 60 + 45 : 6 * 60 + 30;
+  if (m >= 23 * 60 || m < end) return true;
+  return shiftOf(addDays(k, -1)) === "ND" && m >= 7 * 60 + 30 && m < 14 * 60 + 30;
+}
+let wakeUntil = 0;
+function nightCheck(n = new Date()) { document.body.classList.toggle("night", sleeping(n) && Date.now() > wakeUntil); }
+// Eerste tik in de nachtstand maakt het scherm 2 minuten wakker (en vinkt of opent nog niets)
+document.addEventListener("click", e => {
+  if (!document.body.classList.contains("night")) return;
+  e.preventDefault(); e.stopPropagation(); wakeUntil = Date.now() + 2 * 60e3; nightCheck();
+}, true);
+async function keepAwake() { try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch (e) { /* zonder wake lock: Automatisch vergrendelen op Nooit */ } }
+
+// ── Klok en datum ─────────────────────────────────────────────────────────────
+let lastDay = "", started = false;
+function tick() {
+  const n = new Date();
+  $("clock").textContent = hm(n);
+  $("date").textContent = n.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
+  if (dkey(n) !== lastDay) { const first = !lastDay; lastDay = dkey(n); drawShift(); if (started && !first) { refreshData(); loadAgenda(); } }
+  nightCheck(n);
+}
+
+// ── Weer (Open-Meteo, gratis en zonder account) ─────────────────────────────────
+const WX = {
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  part: '<circle cx="9" cy="9" r="3.5"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 20h9a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.3 2.2A3 3 0 0 0 8 20z"/>',
+  cloud: '<path d="M7 19h10a4.5 4.5 0 0 0 .4-9A6 6 0 0 0 6 11.5 3.8 3.8 0 0 0 7 19z"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+  rain: '<path d="M7 15h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 8.5 3.3 3.3 0 0 0 7 15z"/><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/>',
+  snow: '<path d="M7 14h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 7.5 3.3 3.3 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 21.5h.01M14 21.5h.01" stroke-width="2.6"/>',
+  storm: '<path d="M7 14h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 7.5 3.3 3.3 0 0 0 7 14z"/><path d="M12 14l-2 4h3l-2 4"/>',
+};
+function wmo(c) { // WMO-weercode → [tekst, icoon]
+  if (c === 0) return ["Zonnig", "sun"]; if (c <= 2) return ["Licht bewolkt", "part"]; if (c === 3) return ["Bewolkt", "cloud"];
+  if (c <= 48) return ["Mist", "fog"]; if (c <= 57) return ["Motregen", "rain"]; if (c <= 67) return ["Regen", "rain"];
+  if (c <= 77) return ["Sneeuw", "snow"]; if (c <= 82) return ["Buien", "rain"]; if (c <= 86) return ["Sneeuwbuien", "snow"]; return ["Onweer", "storm"];
+}
+async function loadWeather() {
+  const q = `latitude=${GENK.lat}&longitude=${GENK.lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBrussels&forecast_days=6`;
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?" + q);
+    if (!res.ok) throw new Error(res.status);
+    const w = await res.json(), [txt, ico] = wmo(w.current.weather_code);
+    const now = el("div", "wx-now"), info = el("div");
+    info.append(el("b", null, Math.round(w.current.temperature_2m) + "°"),
+      el("small", null, `${txt} · regen ${w.daily.precipitation_probability_max[0] ?? 0}%`),
+      el("small", null, `Vandaag ${Math.round(w.daily.temperature_2m_min[0])}° tot ${Math.round(w.daily.temperature_2m_max[0])}°`));
+    now.append(icon(WX[ico], 'fill="none" stroke="#DCC9A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'), info);
+    const days = el("div", "wx-days");
+    for (let i = 1; i < 6; i++) {
+      const d = el("span"), day = dparse(w.daily.time[i]).toLocaleDateString("nl-BE", { weekday: "short" });
+      d.append(el("div", null, day.replace(".", "")), icon(WX[wmo(w.daily.weather_code[i])[1]]), el("b", null, Math.round(w.daily.temperature_2m_max[i]) + "°"), el("i", null, " " + Math.round(w.daily.temperature_2m_min[i]) + "°"));
+      days.append(d);
+    }
+    fill("wx", "Weer in Genk", [now, days]);
+  } catch (e) { fail("wx", "Weer in Genk", "Het weer ophalen lukte niet. Nieuwe poging binnen 30 minuten."); }
+}
+
+// ── Ordo: to-do's (vandaag + achterstallig), afvinken op de wand ─────────────────
+// Achterstallig zoals in Ordo: niet afgevinkt, niet in de Brain dump, met een dag vóór vandaag.
+// Herhalende taken en klussen uit Huisvader vink je in Ordo af (daar hoort extra logica bij); een tik opent dan Ordo.
+let todos = [], hvTaskIds = new Set();
+async function loadTodos() {
+  const t0 = today();
+  const [t, h] = await Promise.all([
+    sb.from("lists_tasks").select("id,name,done,done_at,day,start_time,sort_order,repeat")
+      .or(`day.eq.${t0},and(day.lt.${t0},done.eq.false)`).not("later", "is", true).not("archived", "is", true),
+    sb.from("lists_house").select("task_id").not("task_id", "is", null),
+  ]);
+  if (t.error || h.error) return fail("todo", "To-do's", "To-do's laden lukte niet. Nieuwe poging binnen 2 minuten.");
+  todos = t.data; hvTaskIds = new Set(h.data.map(x => x.task_id)); drawTodos();
+}
+const byTime = (a, b) => (a.start_time || "99") < (b.start_time || "99") ? -1 : (a.start_time || "99") > (b.start_time || "99") ? 1 : (a.sort_order || 0) - (b.sort_order || 0);
+function drawTodos() {
+  const t0 = today();
+  const late = todos.filter(t => t.day < t0 && !t.done).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
+  const open = todos.filter(t => t.day === t0 && !t.done).sort(byTime), done = todos.filter(t => t.day === t0 && t.done).sort(byTime);
+  const rows = [...late, ...open, ...done], max = 8, nodes = rows.slice(0, max).map(t => todoRow(t, t0));
+  if (rows.length > max) nodes.push(el("div", "more", `en nog ${rows.length - max} in Ordo`));
+  if (!rows.length) nodes.push(empty("Niets gepland voor vandaag."));
+  const n = open.length + late.length;
+  fill("todo", "To-do's", nodes, n ? `${n} open` : rows.length ? "alles af" : "", ["Ordo", ORDO]);
+}
+function todoRow(t, t0) {
+  const inOrdo = !!t.repeat || hvTaskIds.has(t.id);
+  const r = el("button", "td" + (t.done ? " ok" : t.day < t0 ? " late" : "") + (inOrdo ? " open" : ""));
+  r.type = "button";
+  const days = Math.round((dparse(t0) - dparse(t.day)) / 864e5);
+  const note = t.done ? "" : t.day < t0 ? (days === 1 ? "gisteren" : `${days} dagen te laat`) : (t.start_time || "").slice(0, 5);
+  const box = el("u"); box.append(icon(CHECK));
+  r.append(box, el("span", null, t.name), el("em", null, inOrdo && !t.done ? (note ? note + " · " : "") + (t.repeat ? "herhaling, in Ordo" : "Huisvader, in Ordo") : note));
+  r.setAttribute("aria-label", (inOrdo ? "Openen in Ordo: " : t.done ? "Terugzetten: " : "Afvinken: ") + t.name);
+  r.addEventListener("click", () => { if (inOrdo) location.href = ORDO; else setTaskDone(t, !t.done); });
+  return r;
+}
+async function setTaskDone(t, v) {
+  const before = { done: t.done, done_at: t.done_at ?? null };
+  const patch = { done: v, done_at: v ? new Date().toISOString() : null };
+  Object.assign(t, patch); drawTodos();
+  const { error } = await sb.from("lists_tasks").update(patch).eq("id", t.id);
+  if (error) { Object.assign(t, before); drawTodos(); say("Afvinken lukte niet. Probeer het opnieuw."); return; }
+  say(v ? `${t.name} afgevinkt.` : `${t.name} teruggezet.`, () => setTaskDone(t, !v));
+}
+
+// ── Ordo: boodschappen, afvinken = in het mandje (zoals in Ordo) ─────────────────
+let items = [];
+async function loadShop() {
+  const { data, error } = await sb.from("lists_items").select("id,name,list_order").eq("on_list", true).eq("done", false).order("list_order");
+  if (error) return fail("shop", "Boodschappen", "Boodschappen laden lukte niet.");
+  items = data; drawShop();
+}
+function drawShop() {
+  const box = el("div", "shop");
+  for (const i of items.slice(0, 40)) {
+    const b = el("button", null, i.name); b.type = "button"; b.setAttribute("aria-label", "In het mandje: " + i.name);
+    b.addEventListener("click", () => setItemDone(i, true)); box.append(b);
+  }
+  fill("shop", "Boodschappen", items.length ? [box] : [empty("De lijst is leeg.")], items.length ? String(items.length) : "", ["Ordo", ORDO]);
+}
+async function setItemDone(i, v) {
+  const keep = items.slice();
+  if (v) items = items.filter(x => x.id !== i.id); else if (!items.some(x => x.id === i.id)) items = [...items, i].sort((a, b) => (a.list_order || 0) - (b.list_order || 0));
+  drawShop();
+  const { error } = await sb.from("lists_items").update({ done: v }).eq("id", i.id);
+  if (error) { items = keep; drawShop(); say("Afvinken lukte niet. Probeer het opnieuw."); return; }
+  if (v) say(`${i.name} in het mandje.`, () => setItemDone(i, false));
+}
+
+// ── Google Agenda via de edge function van Ordo (alleen lezen) + Ordo-taken met een uur ──
+let gEvents = [], gFeeds = [], timedTasks = [];
+const gSeries = uid => uid.replace(/@\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z?)?$/, "");
+// Zelfde verberg-regels als Ordo: uid, "s:<reeks>" of "f:<reeks>|<begin>"
+function gHidden(f, ev) {
+  const sr = gSeries(ev.uid);
+  return f.hidden.some(k => k === ev.uid || k === "s:" + sr || (k.startsWith("f:" + sr + "|") && ev.start >= k.slice(k.lastIndexOf("|") + 1)));
+}
+async function loadAgenda() {
+  const t0 = today();
+  try {
+    const { data: feeds, error: fe } = await sb.from("lists_calendar_feeds").select("id,color,enabled,hidden");
+    if (fe) throw fe;
+    gFeeds = feeds.filter(f => f.enabled !== false).map(f => ({ ...f, hidden: Array.isArray(f.hidden) ? f.hidden : [] }));
+    if (!gFeeds.length) { gEvents = []; return drawAgenda(); }
+    const { data, error } = await sb.functions.invoke("lists-gcal", { body: { from: t0, to: addDays(t0, 2) } });
+    if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
+    gEvents = data.events.filter(ev => { const f = gFeeds.find(x => x.id === ev.feed); return f && !gHidden(f, ev); });
+    drawAgenda();
+  } catch (e) { fail("agenda", "Agenda", "Google Agenda ophalen lukte niet. Nieuwe poging binnen 10 minuten."); }
+}
+async function loadTimedTasks() {
+  const t0 = today();
+  const { data, error } = await sb.from("lists_tasks").select("name,day,start_time,minutes")
+    .gte("day", t0).lte("day", addDays(t0, 1)).not("start_time", "is", null).not("later", "is", true).not("archived", "is", true);
+  timedTasks = error ? [] : data;
+}
+function dayItems(k) {
+  const out = [];
+  for (const ev of gEvents) {
+    const f = gFeeds.find(x => x.id === ev.feed), color = /^#[0-9a-f]{6}$/i.test(f?.color || "") ? f.color : null;
+    if (ev.allDay) { if (ev.start <= k && ev.end > k) out.push({ t: "", sort: "", title: ev.title, where: ev.location, color }); continue; }
+    const s = new Date(ev.start), e = new Date(ev.end);
+    if (dkey(s) === k || (dkey(s) < k && e > dparse(k))) out.push({ t: dkey(s) === k ? hm(s) : "door", sort: dkey(s) === k ? hm(s) : "00:00", s, e, title: ev.title, where: ev.location, color });
+  }
+  for (const t of timedTasks) if (t.day === k) {
+    const s = dparse(k), [h, m] = t.start_time.split(":").map(Number); s.setHours(h, m);
+    out.push({ t: hm(s), sort: hm(s), s, e: new Date(+s + (t.minutes || 30) * 60e3), title: t.name, where: "Ordo", color: "#B08D57" });
+  }
+  return out.sort((a, b) => a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0);
+}
+function evRow(it, now) {
+  const r = el("div", "ev" + (it.s && it.s <= now && it.e > now ? " now" : "")), d = el("div", null, it.title);
+  if (it.color) d.style.setProperty("--dot", it.color);
+  if (it.where) d.append(el("small", null, it.where));
+  r.append(el("time", null, it.t || "dag"), d); return r;
+}
+function drawAgenda() {
+  const t0 = today(), now = new Date(), nodes = [];
+  const rest = dayItems(t0).filter(it => !it.e || it.e > now), tomorrow = dayItems(addDays(t0, 1));
+  for (const it of rest.slice(0, 6)) nodes.push(evRow(it, now));
+  if (!rest.length) nodes.push(empty("Niets meer vandaag."));
+  if (tomorrow.length) { nodes.push(el("div", "sub", "Morgen")); for (const it of tomorrow.slice(0, 3)) nodes.push(evRow(it, now)); }
+  fill("agenda", "Agenda", nodes, rest.length ? `nog ${rest.length} vandaag` : "", ["Ordo", ORDO]);
+}
+
+// ── Athanor: grafieken zoals op het dashboard van Athanor ─────────────────────────
+// Workouts per week: 8 weken (ma–zo), staafjes. Lichaamsgewicht: de laatste 20 metingen, gouden lijn met puntjes.
+let weekData = [], weightData = [];
+async function loadAthanor() {
+  const wk0 = monday(today()), from = addDays(wk0, -7 * 7);
+  const [w, m] = await Promise.all([
+    sb.from("workouts").select("started_at").is("deleted_at", null).gte("started_at", dparse(from).toISOString()),
+    sb.from("body_measurements").select("measured_at,value").eq("type_id", BODYWEIGHT_TYPE_ID).is("deleted_at", null).order("measured_at", { ascending: false }).limit(20),
+  ]);
+  if (w.error) fail("weeks", "Workouts per week", "Workouts laden lukte niet. Nieuwe poging binnen 2 minuten.");
+  else {
+    weekData = Array.from({ length: 8 }, (_, i) => ({ label: shortDate(dparse(addDays(from, i * 7))), value: 0 }));
+    for (const x of w.data) { const i = Math.round((dparse(monday(dkey(new Date(x.started_at)))) - dparse(from)) / (7 * 864e5)); if (i >= 0 && i < 8) weekData[i].value++; }
+    drawWeeks();
+  }
+  if (m.error) fail("weight", "Lichaamsgewicht", "Gewicht laden lukte niet. Nieuwe poging binnen 2 minuten.");
+  else { weightData = m.data.reverse().map(x => ({ t: new Date(x.measured_at), v: Number(x.value) })).filter(x => isFinite(x.v)); drawWeight(); }
+}
+function drawWeeks() {
+  const cur = weekData[7]?.value ?? 0, avg = weekData.slice(0, 7).reduce((a, b) => a + b.value, 0) / 7;
+  const big = el("div", "big"); big.append(el("b", null, String(cur)), el("span", null, `deze week · gemiddeld ${num(avg)} per week`));
+  const svg = sv("svg", { class: "chart", role: "img", "aria-label": "Workouts per week, laatste 8 weken" });
+  fill("weeks", "Workouts per week", [big, svg], "", ["Athanor", ATHANOR]);
+  chart(svg, "bars");
+}
+function drawWeight() {
+  if (!weightData.length) return fill("weight", "Lichaamsgewicht", [empty("Nog geen meting.")], "", ["Athanor", ATHANOR]);
+  const last = weightData[weightData.length - 1], first = weightData[0], diff = last.v - first.v;
+  const big = el("div", "big"); big.append(el("b", null, num(last.v) + " kg"), el("span", null, shortDate(last.t) + (weightData.length > 1 ? ` · ${diff <= 0 ? "−" : "+"}${num(Math.abs(diff))} kg sinds ${shortDate(first.t)}` : "")));
+  if (weightData.length < 2) return fill("weight", "Lichaamsgewicht", [big, empty("Voeg minstens twee metingen toe voor een grafiek.")], "", ["Athanor", ATHANOR]);
+  const svg = sv("svg", { class: "chart", role: "img", "aria-label": "Lichaamsgewicht, laatste metingen" });
+  fill("weight", "Lichaamsgewicht", [big, svg], "", ["Athanor", ATHANOR]);
+  chart(svg, "line");
+}
+// Mooie stappen voor de y-as (1, 2, 5 × 10ⁿ)
+function ticks(lo, hi, n = 4) {
+  const raw = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(x => x * p).find(x => x >= raw);
+  const out = [];
+  for (let v = Math.floor(lo / step) * step; v < hi + step; v += step) { out.push(+v.toFixed(6)); if (v >= hi) break; }
+  return out;
+}
+// Tekent op de echte breedte; opnieuw bij een andere schermgrootte (draaien)
+function chart(svg, kind) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.replaceChildren();
+  const bars = kind === "bars", data = bars ? weekData.map(d => d.value) : weightData.map(d => d.v);
+  const labels = bars ? weekData.map(d => d.label) : weightData.map(d => shortDate(d.t));
+  const lo0 = bars ? 0 : Math.min(...data), hi0 = bars ? Math.max(...data, 3) : Math.max(...data);
+  const spare = bars ? 0 : Math.max(.5, (hi0 - lo0) * .15), tk = ticks(lo0 - spare, hi0 + spare, bars ? 3 : 4);
+  const lo = tk[0], hi = tk[tk.length - 1], L = 14 + Math.max(...tk.map(v => num(v).length)) * 7, R = 8, T = 8, B = 20;
+  const y = v => T + (H - T - B) * (1 - (v - lo) / ((hi - lo) || 1));
+  for (const v of tk) svg.append(sv("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }), sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, num(v)));
+  const n = data.length, slot = (W - L - R) / n, x = i => L + slot * (i + .5);
+  const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 48))));
+  labels.forEach((t, i) => { if ((n - 1 - i) % every === 0) svg.append(sv("text", { x: x(i), y: H - 4, "text-anchor": "middle" }, t)); });
+  if (bars) {
+    const bw = Math.min(28, slot * .6);
+    data.forEach((v, i) => {
+      const top = y(v), h = Math.max(0, y(0) - top), r = Math.min(6, bw / 2, h);
+      if (!h) return;
+      const d = `M${x(i) - bw / 2} ${y(0)}V${top + r}q0 -${r} ${r} -${r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z`;
+      svg.append(sv("path", { d, fill: i === n - 1 ? "var(--accent)" : "var(--bar)" }));
+    });
+  } else {
+    const pts = data.map((v, i) => [x(i), y(v)]);
+    svg.append(sv("path", { d: pts.map(([a, b], i) => (i ? "L" : "M") + a.toFixed(1) + " " + b.toFixed(1)).join(""), fill: "none", stroke: "var(--accent)", "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    for (const [a, b] of pts) svg.append(sv("circle", { cx: a, cy: b, r: 2.5, fill: "var(--accent)" }));
+  }
+}
+const chartWatch = new ResizeObserver(() => { if (weekData.length) drawWeeks(); if (weightData.length > 1) drawWeight(); });
+
+// ── Verversen ─────────────────────────────────────────────────────────────────
+let lastOk = 0;
+async function refreshData() {
+  if (document.hidden) return;
+  await Promise.all([loadTodos(), loadShop(), loadAthanor(), loadTimedTasks().then(drawAgenda)]);
+  lastOk = Date.now(); $("stamp").textContent = "Bijgewerkt " + hm(new Date());
+}
+function start() {
+  if (started) return; started = true;
+  $("login").hidden = true; $("wall").hidden = false;
+  $("dock").replaceChildren(...APPS.map(([name, c, href, svgPaths]) => {
+    const a = el("a", "app"); a.href = href; const s = el("span"); s.style.setProperty("--c", c);
+    s.append(icon(svgPaths, 'fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')); a.append(s, name); return a;
+  }));
+  chartWatch.observe($("weeks")); chartWatch.observe($("weight"));
+  tick(); setInterval(tick, 10e3);
+  loadWeather(); setInterval(loadWeather, EVERY.weer);
+  refreshData(); setInterval(refreshData, EVERY.data);
+  loadAgenda(); setInterval(loadAgenda, EVERY.agenda);
+  setInterval(drawAgenda, 60e3); // voorbije afspraken verdwijnen
+  keepAwake();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    keepAwake(); tick();
+    if (Date.now() - lastOk > 60e3) { refreshData(); loadAgenda(); loadWeather(); }
+  });
+}
+
+// ── Opstarten ─────────────────────────────────────────────────────────────────
+(async () => {
+  let s = null;
+  try { s = sb ? (await sb.auth.getSession()).data?.session : null; } catch (e) { s = null; }
+  if (s) start(); else $("login").hidden = false;
+})();
+}
+</script>
+</body>
+</html>
