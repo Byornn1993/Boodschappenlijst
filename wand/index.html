@@ -31,9 +31,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);ove
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(110% 75% at 8% 0%,#2C3E50 0%,#18232E 50%,#101418 100%)}
 button,input{font:inherit;color:inherit}
 
-/* ── Scherm: drie kolommen + dock (liggend), twee kolommen (staand) ── */
-.wall{height:100%;height:100vh;box-sizing:border-box;display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:14px;
-  padding:calc(env(safe-area-inset-top) + 18px) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+/* ── Scherm: drie kolommen over de hele hoogte (liggend), twee kolommen (staand); geen dock meer (Bjorn 16/12) ── */
+.wall{height:100%;height:100vh;box-sizing:border-box;display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:minmax(0,1fr);gap:14px;
+  padding:calc(env(safe-area-inset-top) + 18px) max(16px,env(safe-area-inset-right)) max(26px,calc(env(safe-area-inset-bottom) + 8px)) max(16px,env(safe-area-inset-left));
   font-size:clamp(13px,1.35vw,19px);transition:opacity 1.2s,filter 1.2s}
 .wall[hidden]{display:none}
 .col{display:flex;flex-direction:column;gap:14px;min-height:0}
@@ -101,11 +101,7 @@ button,input{font:inherit;color:inherit}
 .big b{font-size:1.5em;font-weight:600;font-variant-numeric:tabular-nums}
 .big span{color:var(--muted);font-size:.85em}
 
-.dock{grid-column:1/-1;justify-self:center;align-self:end;display:flex;gap:clamp(14px,2.2vw,30px);background:rgba(16,20,24,.55);border:1px solid var(--card-line);border-radius:26px;padding:.55em 1.2em;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.app{display:grid;justify-items:center;gap:.25em;font-size:.75em;color:var(--champ);min-width:64px;padding:.2em;background:none;border:0;cursor:pointer}
-.app span{width:3.3em;height:3.3em;border-radius:.95em;display:grid;place-items:center;background:var(--c)}
-.app svg{width:52%;height:52%}
-.stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(0px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:.4em;font-size:11px;color:rgba(203,185,148,.55)}
+.stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(5px,calc(env(safe-area-inset-bottom) - 14px));display:flex;align-items:center;gap:.4em;font-size:11px;color:rgba(203,185,148,.55)}
 .stamp button{min-height:44px;padding:0 .2em;background:none;border:0;color:inherit;font-size:inherit;text-decoration:underline;cursor:pointer}
 
 /* Screensaver in de nachtstand: eigen foto (bewaard op dit toestel, niet in de repo), wazig als achtergrond, scherp rechts, klok midden links */
@@ -184,7 +180,6 @@ body.night .stamp,body.night .toast{opacity:0}
     <section class="card grow ath" id="weeks"><h2>Workouts per week</h2><div class="empty">Laden…</div></section>
     <section class="card grow ath" id="weight"><h2>Lichaamsgewicht</h2><div class="empty">Laden…</div></section>
   </div>
-  <nav class="dock" id="dock" aria-label="Apps"></nav>
 </main>
 <div class="frame" id="frame" hidden><button class="back" id="back" type="button">‹ Terug naar Wand</button></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" type="button">Ongedaan maken</button></div>
@@ -200,12 +195,6 @@ const ORDO = "https://byornn1993.github.io/Boodschappenlijst/", ATHANOR = "https
 const BODYWEIGHT_TYPE_ID = "6f1c2a10-0000-4000-8000-000000000001"; // zelfde vaste id als in Athanor (src/data/measurementTypes.ts)
 const GENK = { lat: 50.965, lon: 5.5 };
 const EVERY = { data: 2 * 60e3, agenda: 10 * 60e3, weer: 30 * 60e3 };
-const APPS = [
-  ["Ordo", "#2C3E50", ORDO, '<path d="M6 7h12M6 12h12M6 17h7"/>'],
-  ["Aurum", "#8E6E3E", "https://byornn1993.github.io/Bjorn-finance/", '<circle cx="12" cy="12" r="7.5"/><path d="M14.5 9.2a3 3 0 1 0 0 5.6M8 11h5M8 13h5"/>'],
-  ["Athanor", "#4E5F52", ATHANOR, '<path d="M4 12h16M7 8v8M17 8v8M4 10v4M20 10v4"/>'],
-  ["Unio", "#7A4E45", "https://byornn1993.github.io/Our-Network/", '<path d="M12 19s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 2.8C19 14.6 12 19 12 19z"/>'],
-];
 
 // ── Hulpjes ───────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -594,10 +583,6 @@ async function refreshData() {
 function start() {
   if (started) return; started = true;
   $("login").hidden = true; $("wall").hidden = false;
-  $("dock").replaceChildren(...APPS.map(([name, c, href, svgPaths]) => {
-    const a = appLink("", href, name === "Ordo" ? ORDO_TASKS : null, "app"); const s = el("span"); s.style.setProperty("--c", c);
-    s.append(icon(svgPaths, 'fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')); a.append(s, name); return a;
-  }));
   chartWatch.observe($("weeks")); chartWatch.observe($("weight"));
   tick(); setInterval(tick, 10e3);
   loadWeather(); setInterval(loadWeather, EVERY.weer);
