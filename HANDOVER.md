@@ -31,11 +31,11 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 **Laatste versie: lists-v126 (12/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v129** (16/12): Wand: kaarten Afspraken en Taken, apps openen binnen de wand, screensaver met eigen foto; Ordo zonder opstartscherm in een frame.
 - **lists-v128** (15/12): nieuwe aparte app **Wand** in `wand/` (iPad aan de muur: klok, rooster, weer, agenda, to-do's en boodschappen afvinken, Athanor-grafieken); `sw.js` laat `/wand/` met rust.
 - **lists-v127** (15/12): Planner: knop Achterstallig met glazen paneel (afvinken, naar vandaag, naar die dag).
 - **lists-v126** (12/12): Huisvader: Opruimen naast de soortfilter (jaarlijkse klussen blijven).
 - **lists-v125** (11/12): unslop-ronde: goud alleen voor hoofdknop/selectie/vinkje, alle lijsten als rijen, geen bolletje voor vaste items.
-- **lists-v124** (11/12): anti-AI-ronde 2: taken als rijen, minder kaders, geen gouden gloed of ✦.
 - **lists-v123** (10/12): taakblad: Begint om = tijdveld + Geen uur; Label weg.
 - **lists-v122** (10/12): panelen een tintje voller.
 - **lists-v121** (10/12): achtergrond nog 2 tintjes zachter (82%).

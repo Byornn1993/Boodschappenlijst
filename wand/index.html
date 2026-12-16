@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 <style>
-/* Wand: Magnum Opus op de muur (iPad Pro 11 inch, liggend). Leest Ordo en Athanor; to-do's en boodschappen afvinken kan. Altijd donker. */
+/* Wand: Magnum Opus op de muur (iPad Pro 11 inch, liggend). Leest Ordo en Athanor; taken afvinken kan. Altijd donker. */
 :root{
   --bg:#101418; --card:rgba(44,62,80,.55); --card-line:rgba(220,201,166,.14); --line:rgba(220,201,166,.1); --line-2:rgba(220,201,166,.08);
   --fg:#FBF6EE; --muted:#CBB994; --champ:#DCC9A6; --accent:#B08D57; --accent-text:#D4B47F; --accent-soft:rgba(176,141,87,.2);
@@ -30,7 +30,6 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(110% 75% at 8% 0%,#2C3E50 0%,#18232E 50%,#101418 100%)}
 button,input{font:inherit;color:inherit}
-a{color:inherit;text-decoration:none}
 
 /* ── Scherm: drie kolommen + dock (liggend), twee kolommen (staand) ── */
 .wall{height:100%;display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:14px;
@@ -42,7 +41,7 @@ a{color:inherit;text-decoration:none}
 .card.grow{flex:1 1 0;min-height:0}
 .card h2{margin:0 0 .5em;font-size:.8em;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:.5em;min-height:1.6em}
 .card h2 b{font-weight:500;color:var(--accent-text)}
-.card h2 a{margin-left:auto;color:var(--accent-text);font-weight:500;padding:.2em 0 .2em .8em}
+.card h2 .go{margin-left:auto;color:var(--accent-text);font-weight:500;padding:.2em 0 .2em .8em;min-height:44px;margin-block:-.6em;background:none;border:0;cursor:pointer}
 .empty{color:var(--muted);font-size:.92em}
 .err{color:var(--neg);font-size:.85em}
 
@@ -62,6 +61,13 @@ a{color:inherit;text-decoration:none}
 .wx-days svg{width:1.6em;height:1.6em;display:block;margin:.12em auto}
 .wx-days b{font-weight:500;color:var(--fg)}
 .wx-days i{font-style:normal;color:var(--muted)}
+.wx-hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3em;text-align:center;font-size:.8em;color:var(--champ)}
+.wx-hours svg{width:1.6em;height:1.6em;display:block;margin:.12em auto}
+.wx-hours b{display:block;font-weight:500;color:var(--fg)}
+.wx-hours i{display:block;font-style:normal;color:var(--md);font-size:.9em;min-height:1.2em}
+.wx-sun{margin-top:auto;padding-top:.6em;color:var(--muted);font-size:.8em}
+#wx{display:flex;flex-direction:column;gap:.9em}
+#wx .sub,#wx .wx-days{margin:0}
 
 .ev{display:grid;grid-template-columns:3.7em minmax(0,1fr);gap:.6em;padding:.4em 0;border-top:1px solid var(--line)}
 .ev:first-of-type{border-top:0}
@@ -85,9 +91,6 @@ a{color:inherit;text-decoration:none}
 .td:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .more{color:var(--muted);font-size:.82em;margin-top:.3em}
 
-.shop{display:flex;flex-wrap:wrap;gap:.4em}
-.shop button{min-height:44px;border:1px solid var(--line);background:rgba(220,201,166,.08);border-radius:99px;padding:.2em .95em;cursor:pointer}
-.shop button:active{background:var(--accent-soft)}
 
 /* Grafieken zoals het dashboard van Athanor: subtiel raster, assen in muted, lijn in goud */
 .chart{display:block;width:100%;flex:1 1 auto;min-height:5em}
@@ -99,18 +102,39 @@ a{color:inherit;text-decoration:none}
 .big span{color:var(--muted);font-size:.85em}
 
 .dock{grid-column:1/-1;justify-self:center;align-self:end;display:flex;gap:clamp(14px,2.2vw,30px);background:rgba(16,20,24,.55);border:1px solid var(--card-line);border-radius:26px;padding:.55em 1.2em;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.app{display:grid;justify-items:center;gap:.25em;font-size:.75em;color:var(--champ);min-width:64px;padding:.2em}
+.app{display:grid;justify-items:center;gap:.25em;font-size:.75em;color:var(--champ);min-width:64px;padding:.2em;background:none;border:0;cursor:pointer}
 .app span{width:3.3em;height:3.3em;border-radius:.95em;display:grid;place-items:center;background:var(--c)}
 .app svg{width:52%;height:52%}
-.stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:11px;color:rgba(203,185,148,.55)}
+.stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(0px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:.4em;font-size:11px;color:rgba(203,185,148,.55)}
+.stamp button{min-height:44px;padding:0 .2em;background:none;border:0;color:inherit;font-size:inherit;text-decoration:underline;cursor:pointer}
+
+/* Screensaver in de nachtstand: eigen foto (bewaard op dit toestel, niet in de repo), wazig als achtergrond, scherp rechts, klok midden links */
+.saver{position:fixed;inset:0;z-index:8;background:#000;display:grid;grid-template-columns:1fr auto;align-items:end;overflow:hidden}
+.saver[hidden]{display:none}
+.saver::before{content:"";position:absolute;inset:-60px;background:var(--photo) center/cover;filter:blur(40px) brightness(.35)}
+.saver img{position:relative;height:100vh;max-width:60vw;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.saver div{position:relative;align-self:center;justify-self:center;text-align:center;padding:0 max(24px,env(safe-area-inset-left));color:rgba(251,246,238,.8)}
+.saver b{display:block;font-size:clamp(72px,10vw,150px);font-weight:200;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.saver span{display:block;font-size:clamp(16px,1.8vw,24px);color:rgba(220,201,166,.75)}
+.saver span::first-letter{text-transform:uppercase}
+body.night .saver{opacity:.6}
 
 .toast{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);display:flex;align-items:center;gap:1em;background:#1F2B37;border:1px solid var(--card-line);border-radius:16px;padding:.5em .6em .5em 1.1em;box-shadow:0 18px 40px -12px rgba(0,0,0,.65);font-size:clamp(14px,1.3vw,18px);z-index:5}
 .toast[hidden]{display:none}
 .toast button{min-height:44px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;padding:0 1em;cursor:pointer}
 .toast button[hidden]{display:none}
 
+/* Een app (Ordo, Athanor, …) volledig openen bovenop de wand, met een knop terug */
+.frame{position:fixed;inset:0;z-index:10;background:var(--bg)}
+.frame[hidden]{display:none}
+.frame iframe,.frame img{display:block;width:100%;height:100%;border:0;object-fit:contain}
+.back{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:0 1.2em;border-radius:99px;border:1px solid var(--card-line);background:rgba(31,43,55,.92);color:var(--accent-text);font-weight:600;font-size:15px;cursor:pointer;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);z-index:1}
+.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#agenda,#todo{cursor:pointer}
+
 /* Nachtstand: bijna zwart, één tik maakt wakker */
 body.night .wall{opacity:.14;filter:saturate(.3)}
+body.night.photo .wall{opacity:0}
 body.night .stamp,body.night .toast{opacity:0}
 
 @media (orientation:portrait){
@@ -150,12 +174,11 @@ body.night .stamp,body.night .toast{opacity:0}
 <main class="wall" id="wall" hidden>
   <div class="col">
     <section class="card"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div><div class="shift" id="shift"></div></section>
-    <section class="card" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
-    <section class="card grow" id="shop"><h2>Boodschappen</h2><div class="empty">Laden…</div></section>
+    <section class="card grow" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
   </div>
   <div class="col">
-    <section class="card grow" id="agenda"><h2>Agenda</h2><div class="empty">Laden…</div></section>
-    <section class="card grow" id="todo"><h2>To-do's</h2><div class="empty">Laden…</div></section>
+    <section class="card grow" id="agenda"><h2>Afspraken</h2><div class="empty">Laden…</div></section>
+    <section class="card grow" id="todo"><h2>Taken</h2><div class="empty">Laden…</div></section>
   </div>
   <div class="col c3">
     <section class="card grow ath" id="weeks"><h2>Workouts per week</h2><div class="empty">Laden…</div></section>
@@ -163,8 +186,10 @@ body.night .stamp,body.night .toast{opacity:0}
   </div>
   <nav class="dock" id="dock" aria-label="Apps"></nav>
 </main>
+<div class="frame" id="frame" hidden><button class="back" id="back" type="button">‹ Terug naar Wand</button></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" type="button">Ongedaan maken</button></div>
-<div class="stamp" id="stamp"></div>
+<div class="saver" id="saver" hidden><div><b id="saverClock"></b><span id="saverDate"></span></div><img id="saverImg" alt=""></div>
+<div class="stamp"><span id="stamp"></span><button id="photoBtn" type="button">Screensaver-foto</button><input id="photoIn" type="file" accept="image/*" hidden></div>
 
 <script>
 {
@@ -201,15 +226,45 @@ const monday = k => { const d = dparse(k); return addDays(k, -((d.getDay() + 6) 
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const shortDate = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "short" }).replace(".", "");
 const num = (n, dec = 1) => n.toLocaleString("nl-BE", { maximumFractionDigits: dec });
-// Kaart vullen: kop (titel, extra tekst, link naar de app) + inhoud
+// Kaart vullen: kop (titel, extra tekst, link naar de app) + inhoud. link = [naam, adres, voorkeuren]
 function fill(id, title, nodes, extra, link) {
   const h = el("h2", null, title);
   if (extra) h.append(el("b", null, extra));
-  if (link) { const a = el("a", null, link[0] + " ›"); a.href = link[1]; h.append(a); }
+  if (link) h.append(appLink(link[0] + " ›", link[1], link[2]));
   $(id).replaceChildren(h, ...nodes);
 }
 const fail = (id, title, what) => fill(id, title, [el("div", "err", what)]);
 const empty = text => el("div", "empty", text);
+
+// ── Apps openen bovenop de wand ───────────────────────────────────────────────
+// Ordo, Athanor, Aurum en Unio staan op hetzelfde adres (byornn1993.github.io) als de wand, dus ze draaien hier
+// volledig, met hun eigen login en alle functies. Voor Ordo zetten we eerst de Planner klaar in de juiste weergave
+// (dezelfde voorkeuren die Ordo zelf onthoudt: lists-tab en lists-pl-mode).
+const ORDO_CAL = { "lists-tab": "task", "lists-pl-mode": "cal" }, ORDO_TASKS = { "lists-tab": "task", "lists-pl-mode": "tasks" };
+const IDLE = 5 * 60e3; // na 5 minuten niets aanraken: terug naar de wand
+let idleTimer = null;
+function idle() { clearTimeout(idleTimer); idleTimer = setTimeout(closeApp, IDLE); }
+function openApp(url, prefs) {
+  for (const k in prefs || {}) { try { localStorage.setItem(k, prefs[k]); } catch (e) { /* zonder opslag opent de app in haar laatste weergave */ } }
+  const f = el("iframe"); f.src = url; f.title = "App";
+  f.addEventListener("load", () => { try { ["pointerdown", "keydown", "wheel"].forEach(t => f.contentWindow.addEventListener(t, idle, { passive: true })); } catch (e) { /* ander adres: alleen de vaste tijd */ } });
+  $("frame").querySelector("iframe")?.remove(); $("frame").append(f); $("frame").hidden = false; idle();
+}
+function closeApp() {
+  clearTimeout(idleTimer); if ($("frame").hidden) return;
+  $("frame").querySelector("iframe")?.remove(); $("frame").hidden = true;
+  if (started) { refreshData(); loadAgenda(); } // wat je in de app veranderde, meteen op de wand
+}
+$("back").addEventListener("click", closeApp);
+// Knoppen in plaats van links: een link kan op de iPad (of in een voorbeeld) Safari openen in plaats van de app hier.
+function appLink(text, url, prefs, cls) {
+  const b = el("button", cls || "go", text); b.type = "button";
+  b.addEventListener("click", e => { e.stopPropagation(); openApp(url, prefs); });
+  return b;
+}
+// Tik op de afspraken = Ordo in de Kalender-week; tik op de taken-kaart (naast een vinkje) = Ordo in de Taken-week
+$("agenda").addEventListener("click", () => openApp(ORDO, ORDO_CAL));
+$("todo").addEventListener("click", e => { if (!e.target.closest(".td")) openApp(ORDO, ORDO_TASKS); });
 
 // ── Ongedaan maken (in plaats van bevestigen) ─────────────────────────────────
 let undoFn = null, toastTimer = null;
@@ -261,7 +316,36 @@ function sleeping(n) {
   return shiftOf(addDays(k, -1)) === "ND" && m >= 7 * 60 + 30 && m < 14 * 60 + 30;
 }
 let wakeUntil = 0;
-function nightCheck(n = new Date()) { document.body.classList.toggle("night", sleeping(n) && Date.now() > wakeUntil); }
+function nightCheck(n = new Date()) {
+  const night = sleeping(n) && Date.now() > wakeUntil, foto = night && !!photo;
+  if (night && !document.body.classList.contains("night")) closeApp(); // nachtstand: open app sluiten
+  document.body.classList.toggle("night", night); document.body.classList.toggle("photo", foto);
+  $("saver").hidden = !foto;
+  if (foto) { $("saverClock").textContent = hm(n); $("saverDate").textContent = n.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" }); }
+}
+
+// ── Screensaver-foto: één keer kiezen op de iPad, verkleind bewaard in de opslag van dit toestel ──
+// Bewust niet in de code of de repo: die is publiek, en een foto van je huis hoort daar niet.
+const PHOTO_KEY = "wand-foto";
+let photo = null;
+function showPhoto(src) {
+  photo = src || null;
+  $("saverImg").src = photo || ""; $("saver").style.setProperty("--photo", photo ? `url("${photo}")` : "none");
+  nightCheck();
+}
+try { showPhoto(localStorage.getItem(PHOTO_KEY)); } catch (e) { showPhoto(null); }
+$("photoBtn").addEventListener("click", () => $("photoIn").click());
+$("photoIn").addEventListener("change", async () => {
+  const file = $("photoIn").files[0]; $("photoIn").value = ""; if (!file) return;
+  try {
+    const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL("image/jpeg", .82);
+    localStorage.setItem(PHOTO_KEY, data); showPhoto(data);
+    say("Foto bewaard. Je ziet hem 's nachts als screensaver.");
+  } catch (e) { say("Deze foto lukte niet. Probeer een andere (jpg of png)."); }
+});
 // Eerste tik in de nachtstand maakt het scherm 2 minuten wakker (en vinkt of opent nog niets)
 document.addEventListener("click", e => {
   if (!document.body.classList.contains("night")) return;
@@ -294,8 +378,19 @@ function wmo(c) { // WMO-weercode → [tekst, icoon]
   if (c <= 48) return ["Mist", "fog"]; if (c <= 57) return ["Motregen", "rain"]; if (c <= 67) return ["Regen", "rain"];
   if (c <= 77) return ["Sneeuw", "snow"]; if (c <= 82) return ["Buien", "rain"]; if (c <= 86) return ["Sneeuwbuien", "snow"]; return ["Onweer", "storm"];
 }
+// Komende 6 uur (vanaf het volgende uur); tijden van Open-Meteo zijn al in Brusselse tijd ("2026-12-16T09:00")
+function hours(w) {
+  const n = new Date(), from = `${dkey(n)}T${pad(n.getHours())}:00`, i0 = w.hourly.time.findIndex(t => t > from), box = el("div", "wx-hours");
+  if (i0 < 0) return box;
+  for (let i = i0; i < i0 + 6 && i < w.hourly.time.length; i++) {
+    const h = el("span"), rain = w.hourly.precipitation_probability[i] ?? 0;
+    h.append(el("div", null, w.hourly.time[i].slice(11, 13) + "u"), icon(WX[wmo(w.hourly.weather_code[i])[1]]), el("b", null, Math.round(w.hourly.temperature_2m[i]) + "°"), el("i", null, rain >= 20 ? rain + "%" : ""));
+    box.append(h);
+  }
+  return box;
+}
 async function loadWeather() {
-  const q = `latitude=${GENK.lat}&longitude=${GENK.lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBrussels&forecast_days=6`;
+  const q = `latitude=${GENK.lat}&longitude=${GENK.lon}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FBrussels&forecast_days=6`;
   try {
     const res = await fetch("https://api.open-meteo.com/v1/forecast?" + q);
     if (!res.ok) throw new Error(res.status);
@@ -311,12 +406,12 @@ async function loadWeather() {
       d.append(el("div", null, day.replace(".", "")), icon(WX[wmo(w.daily.weather_code[i])[1]]), el("b", null, Math.round(w.daily.temperature_2m_max[i]) + "°"), el("i", null, " " + Math.round(w.daily.temperature_2m_min[i]) + "°"));
       days.append(d);
     }
-    fill("wx", "Weer in Genk", [now, days]);
+    fill("wx", "Weer in Genk", [now, hours(w), el("div", "sub", "Komende dagen"), days, el("div", "wx-sun", `Zon op ${w.daily.sunrise[0].slice(11, 16)} · onder ${w.daily.sunset[0].slice(11, 16)}`)]);
   } catch (e) { fail("wx", "Weer in Genk", "Het weer ophalen lukte niet. Nieuwe poging binnen 30 minuten."); }
 }
 
-// ── Ordo: to-do's (vandaag + achterstallig), afvinken op de wand ─────────────────
-// Achterstallig zoals in Ordo: niet afgevinkt, niet in de Brain dump, met een dag vóór vandaag.
+// ── Ordo: taken zonder uur (vandaag) + achterstallig, afvinken op de wand ─────────
+// Taken met een uur staan bij Afspraken. Achterstallig zoals in Ordo: niet afgevinkt, niet in de Brain dump, met een dag vóór vandaag (ook met een uur).
 // Herhalende taken en klussen uit Huisvader vink je in Ordo af (daar hoort extra logica bij); een tik opent dan Ordo.
 let todos = [], hvTaskIds = new Set();
 async function loadTodos() {
@@ -326,19 +421,20 @@ async function loadTodos() {
       .or(`day.eq.${t0},and(day.lt.${t0},done.eq.false)`).not("later", "is", true).not("archived", "is", true),
     sb.from("lists_house").select("task_id").not("task_id", "is", null),
   ]);
-  if (t.error || h.error) return fail("todo", "To-do's", "To-do's laden lukte niet. Nieuwe poging binnen 2 minuten.");
+  if (t.error || h.error) return fail("todo", "Taken", "Taken laden lukte niet. Nieuwe poging binnen 2 minuten.");
   todos = t.data; hvTaskIds = new Set(h.data.map(x => x.task_id)); drawTodos();
 }
 const byTime = (a, b) => (a.start_time || "99") < (b.start_time || "99") ? -1 : (a.start_time || "99") > (b.start_time || "99") ? 1 : (a.sort_order || 0) - (b.sort_order || 0);
 function drawTodos() {
   const t0 = today();
   const late = todos.filter(t => t.day < t0 && !t.done).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
-  const open = todos.filter(t => t.day === t0 && !t.done).sort(byTime), done = todos.filter(t => t.day === t0 && t.done).sort(byTime);
+  const loose = todos.filter(t => t.day === t0 && !t.start_time);
+  const open = loose.filter(t => !t.done).sort(byTime), done = loose.filter(t => t.done).sort(byTime);
   const rows = [...late, ...open, ...done], max = 8, nodes = rows.slice(0, max).map(t => todoRow(t, t0));
   if (rows.length > max) nodes.push(el("div", "more", `en nog ${rows.length - max} in Ordo`));
-  if (!rows.length) nodes.push(empty("Niets gepland voor vandaag."));
+  if (!rows.length) nodes.push(empty("Geen losse taken voor vandaag."));
   const n = open.length + late.length;
-  fill("todo", "To-do's", nodes, n ? `${n} open` : rows.length ? "alles af" : "", ["Ordo", ORDO]);
+  fill("todo", "Taken", nodes, n ? `${n} open` : rows.length ? "alles af" : "", ["Ordo", ORDO, ORDO_TASKS]);
 }
 function todoRow(t, t0) {
   const inOrdo = !!t.repeat || hvTaskIds.has(t.id);
@@ -349,7 +445,7 @@ function todoRow(t, t0) {
   const box = el("u"); box.append(icon(CHECK));
   r.append(box, el("span", null, t.name), el("em", null, inOrdo && !t.done ? (note ? note + " · " : "") + (t.repeat ? "herhaling, in Ordo" : "Huisvader, in Ordo") : note));
   r.setAttribute("aria-label", (inOrdo ? "Openen in Ordo: " : t.done ? "Terugzetten: " : "Afvinken: ") + t.name);
-  r.addEventListener("click", () => { if (inOrdo) location.href = ORDO; else setTaskDone(t, !t.done); });
+  r.addEventListener("click", e => { e.stopPropagation(); if (inOrdo) openApp(ORDO, ORDO_TASKS); else setTaskDone(t, !t.done); });
   return r;
 }
 async function setTaskDone(t, v) {
@@ -361,31 +457,7 @@ async function setTaskDone(t, v) {
   say(v ? `${t.name} afgevinkt.` : `${t.name} teruggezet.`, () => setTaskDone(t, !v));
 }
 
-// ── Ordo: boodschappen, afvinken = in het mandje (zoals in Ordo) ─────────────────
-let items = [];
-async function loadShop() {
-  const { data, error } = await sb.from("lists_items").select("id,name,list_order").eq("on_list", true).eq("done", false).order("list_order");
-  if (error) return fail("shop", "Boodschappen", "Boodschappen laden lukte niet.");
-  items = data; drawShop();
-}
-function drawShop() {
-  const box = el("div", "shop");
-  for (const i of items.slice(0, 40)) {
-    const b = el("button", null, i.name); b.type = "button"; b.setAttribute("aria-label", "In het mandje: " + i.name);
-    b.addEventListener("click", () => setItemDone(i, true)); box.append(b);
-  }
-  fill("shop", "Boodschappen", items.length ? [box] : [empty("De lijst is leeg.")], items.length ? String(items.length) : "", ["Ordo", ORDO]);
-}
-async function setItemDone(i, v) {
-  const keep = items.slice();
-  if (v) items = items.filter(x => x.id !== i.id); else if (!items.some(x => x.id === i.id)) items = [...items, i].sort((a, b) => (a.list_order || 0) - (b.list_order || 0));
-  drawShop();
-  const { error } = await sb.from("lists_items").update({ done: v }).eq("id", i.id);
-  if (error) { items = keep; drawShop(); say("Afvinken lukte niet. Probeer het opnieuw."); return; }
-  if (v) say(`${i.name} in het mandje.`, () => setItemDone(i, false));
-}
-
-// ── Google Agenda via de edge function van Ordo (alleen lezen) + Ordo-taken met een uur ──
+// ── Afspraken: Google Agenda via de edge function van Ordo (alleen lezen) + Ordo-taken met een uur ──
 let gEvents = [], gFeeds = [], timedTasks = [];
 const gSeries = uid => uid.replace(/@\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z?)?$/, "");
 // Zelfde verberg-regels als Ordo: uid, "s:<reeks>" of "f:<reeks>|<begin>"
@@ -404,7 +476,7 @@ async function loadAgenda() {
     if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
     gEvents = data.events.filter(ev => { const f = gFeeds.find(x => x.id === ev.feed); return f && !gHidden(f, ev); });
     drawAgenda();
-  } catch (e) { fail("agenda", "Agenda", "Google Agenda ophalen lukte niet. Nieuwe poging binnen 10 minuten."); }
+  } catch (e) { fail("agenda", "Afspraken", "Google Agenda ophalen lukte niet. Nieuwe poging binnen 10 minuten."); }
 }
 async function loadTimedTasks() {
   const t0 = today();
@@ -438,7 +510,7 @@ function drawAgenda() {
   for (const it of rest.slice(0, 6)) nodes.push(evRow(it, now));
   if (!rest.length) nodes.push(empty("Niets meer vandaag."));
   if (tomorrow.length) { nodes.push(el("div", "sub", "Morgen")); for (const it of tomorrow.slice(0, 3)) nodes.push(evRow(it, now)); }
-  fill("agenda", "Agenda", nodes, rest.length ? `nog ${rest.length} vandaag` : "", ["Ordo", ORDO]);
+  fill("agenda", "Afspraken", nodes, rest.length ? `nog ${rest.length} vandaag` : "", ["Ordo", ORDO, ORDO_CAL]);
 }
 
 // ── Athanor: grafieken zoals op het dashboard van Athanor ─────────────────────────
@@ -516,14 +588,14 @@ const chartWatch = new ResizeObserver(() => { if (weekData.length) drawWeeks(); 
 let lastOk = 0;
 async function refreshData() {
   if (document.hidden) return;
-  await Promise.all([loadTodos(), loadShop(), loadAthanor(), loadTimedTasks().then(drawAgenda)]);
-  lastOk = Date.now(); $("stamp").textContent = "Bijgewerkt " + hm(new Date());
+  await Promise.all([loadTodos(), loadAthanor(), loadTimedTasks().then(drawAgenda)]);
+  lastOk = Date.now(); $("stamp").textContent = "Bijgewerkt " + hm(new Date()) + " ·";
 }
 function start() {
   if (started) return; started = true;
   $("login").hidden = true; $("wall").hidden = false;
   $("dock").replaceChildren(...APPS.map(([name, c, href, svgPaths]) => {
-    const a = el("a", "app"); a.href = href; const s = el("span"); s.style.setProperty("--c", c);
+    const a = appLink("", href, name === "Ordo" ? ORDO_TASKS : null, "app"); const s = el("span"); s.style.setProperty("--c", c);
     s.append(icon(svgPaths, 'fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')); a.append(s, name); return a;
   }));
   chartWatch.observe($("weeks")); chartWatch.observe($("weight"));
