@@ -104,7 +104,7 @@ button,input{font:inherit;color:inherit}
 .stamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(5px,calc(env(safe-area-inset-bottom) - 14px));display:flex;align-items:center;gap:.4em;font-size:11px;color:rgba(203,185,148,.55)}
 .stamp button{min-height:44px;padding:0 .2em;background:none;border:0;color:inherit;font-size:inherit;text-decoration:underline;cursor:pointer}
 
-/* Screensaver in de nachtstand: eigen foto (bewaard op dit toestel, niet in de repo), wazig als achtergrond, scherp rechts, klok midden links */
+/* Screensaver na 10 min niets aanraken en in de nachtstand: eigen foto (bewaard op dit toestel, niet in de repo), wazig als achtergrond, scherp rechts, klok midden links */
 .saver{position:fixed;inset:0;z-index:8;background:#000;display:grid;grid-template-columns:1fr auto;align-items:end;overflow:hidden}
 .saver[hidden]{display:none}
 .saver::before{content:"";position:absolute;inset:-60px;background:var(--photo) center/cover;filter:blur(40px) brightness(.35)}
@@ -230,9 +230,10 @@ const empty = text => el("div", "empty", text);
 // volledig, met hun eigen login en alle functies. Voor Ordo zetten we eerst de Planner klaar in de juiste weergave
 // (dezelfde voorkeuren die Ordo zelf onthoudt: lists-tab en lists-pl-mode).
 const ORDO_CAL = { "lists-tab": "task", "lists-pl-mode": "cal" }, ORDO_TASKS = { "lists-tab": "task", "lists-pl-mode": "tasks" };
-const IDLE = 5 * 60e3; // na 5 minuten niets aanraken: terug naar de wand
-let idleTimer = null;
-function idle() { clearTimeout(idleTimer); idleTimer = setTimeout(closeApp, IDLE); }
+const REST = 10 * 60e3; // na 10 minuten niets aanraken (ook in een app): app dicht, screensaver aan
+let lastUse = Date.now();
+function idle() { lastUse = Date.now(); }
+["pointerdown", "keydown", "wheel"].forEach(t => document.addEventListener(t, idle, { passive: true, capture: true }));
 function openApp(url, prefs) {
   for (const k in prefs || {}) { try { localStorage.setItem(k, prefs[k]); } catch (e) { /* zonder opslag opent de app in haar laatste weergave */ } }
   const f = el("iframe"); f.src = url; f.title = "App";
@@ -240,7 +241,7 @@ function openApp(url, prefs) {
   $("frame").querySelector("iframe")?.remove(); $("frame").append(f); $("frame").hidden = false; idle();
 }
 function closeApp() {
-  clearTimeout(idleTimer); if ($("frame").hidden) return;
+  if ($("frame").hidden) return;
   $("frame").querySelector("iframe")?.remove(); $("frame").hidden = true;
   if (started) { refreshData(); loadAgenda(); } // wat je in de app veranderde, meteen op de wand
 }
@@ -306,9 +307,9 @@ function sleeping(n) {
 }
 let wakeUntil = 0;
 function nightCheck(n = new Date()) {
-  const night = sleeping(n) && Date.now() > wakeUntil, foto = night && !!photo;
-  if (night && !document.body.classList.contains("night")) closeApp(); // nachtstand: open app sluiten
-  document.body.classList.toggle("night", night); document.body.classList.toggle("photo", foto);
+  const night = sleeping(n) && Date.now() > wakeUntil, rest = !!photo && Date.now() - lastUse > REST, foto = (night || rest) && !!photo;
+  if ((night && !document.body.classList.contains("night")) || (rest && !document.body.classList.contains("rest"))) closeApp(); // open app sluiten
+  document.body.classList.toggle("night", night); document.body.classList.toggle("rest", rest); document.body.classList.toggle("photo", foto);
   $("saver").hidden = !foto;
   if (foto) { $("saverClock").textContent = hm(n); $("saverDate").textContent = n.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" }); }
 }
@@ -332,13 +333,17 @@ $("photoIn").addEventListener("change", async () => {
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     const data = c.toDataURL("image/jpeg", .82);
     localStorage.setItem(PHOTO_KEY, data); showPhoto(data);
-    say("Foto bewaard. Je ziet hem 's nachts als screensaver.");
+    say("Foto bewaard. Je ziet hem als screensaver na 10 minuten zonder aanraken, en 's nachts.");
   } catch (e) { say("Deze foto lukte niet. Probeer een andere (jpg of png)."); }
 });
-// Eerste tik in de nachtstand maakt het scherm 2 minuten wakker (en vinkt of opent nog niets)
+// Eerste tik op de screensaver of in de nachtstand maakt de wand wakker (en vinkt of opent nog niets);
+// 's nachts blijft hij dan 2 minuten wakker, overdag tot je weer 10 minuten niets aanraakt
 document.addEventListener("click", e => {
-  if (!document.body.classList.contains("night")) return;
-  e.preventDefault(); e.stopPropagation(); wakeUntil = Date.now() + 2 * 60e3; nightCheck();
+  const b = document.body.classList;
+  if (!b.contains("night") && !b.contains("rest")) return;
+  e.preventDefault(); e.stopPropagation(); lastUse = Date.now();
+  if (b.contains("night")) wakeUntil = Date.now() + 2 * 60e3;
+  nightCheck();
 }, true);
 async function keepAwake() { try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch (e) { /* zonder wake lock: Automatisch vergrendelen op Nooit */ } }
 
