@@ -669,6 +669,12 @@ body.sheet-open .tabs { display: none; }
 .sh-subs .icon { min-height: 36px; min-width: 36px; }
 .sh-foot { display: flex; gap: 8px; justify-content: space-between; margin-top: 4px; }
 .sh-foot .btn { min-height: 44px; }
+/* lists-v130: vakje (afvinken) en pijltje (sluiten) rechts onderaan het taakblad */
+.sh-right { display: flex; align-items: center; gap: 6px; }
+.sh-done { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+.sh-done .check { width: 26px; height: 26px; border-color: color-mix(in srgb, var(--accent) 75%, var(--line)); }
+.sh-foot .btn.sh-ok { padding: 0 22px; }
+.sh-ok svg.i { width: 22px; height: 22px; }
 .btn.danger { background: transparent; color: var(--neg); border-color: color-mix(in srgb, var(--neg) 45%, transparent); }
 .btn.danger:hover { background: transparent; border-color: var(--neg); }
 
@@ -3149,6 +3155,7 @@ function addTask(key, raw) {
   const link = key === "dump" ? null : guessLink(q.name);
   taskCol.add({ name: q.name, link, ...placeFor(key), startTime: q.startTime, minutes: q.minutes, subtasks: [], done: false, doneAt: null,
     sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
+  if (q.startTime) timeOrder(key);
   if (link) say(`Gekoppeld aan ${LINKS[link]}. Aanpassen kan door op de taak te tikken.`);
   return true;
 }
@@ -3199,7 +3206,7 @@ function setDone(t, v) {
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, nid);
-  taskCol.doc(t.id).update({ ...patch, repeat: null });
+  taskCol.doc(t.id).update({ ...patch, repeat: null }); if (t.startTime) timeOrder(next);
   say(`Volgende keer: ${dayLong(next)}.`, () => { taskCol.doc(nid).delete(); taskCol.doc(t.id).update({ done: false, doneAt: null, day: t.day ?? null, repeat: t.repeat }); });
 }
 
@@ -3216,6 +3223,7 @@ function moveTask(t, key, idx) {
     so = idx + 1;
   }
   taskCol.doc(t.id).update({ ...placeFor(key), sortOrder: so, ...(key === "dump" ? { startTime: null } : {}) });
+  timeOrder(key);
   if (from !== key) say(key === "dump" ? `${t.name} staat in je Brain dump.` : `${t.name} staat op ${dayLong(key)}.`);
 }
 
@@ -3620,8 +3628,8 @@ function tlNew(col, key, s, m) {
   const finish = save => {
     if (done) return; done = true;
     const name = inp.value.trim().slice(0, 200); b.remove();
-    if (save && name) taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: m, subtasks: [], done: false, doneAt: null,
-      sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
+    if (save && name) { taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: m, subtasks: [], done: false, doneAt: null,
+      sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() }); timeOrder(key); }
     else renderTasks(true);
   };
   inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } if (ev.key === "Escape") { ev.stopPropagation(); finish(false); } };
@@ -3653,6 +3661,13 @@ function tlSub(t, b, meta) {
   c.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG.sub}</svg>`; c.append(`${d}/${subs.length}`);
   c.setAttribute("aria-label", `${d} van ${subs.length} subtaken af`);
   b.classList.add("has-sub"); (meta || b).append(c);
+}
+// lists-v130: afvinken (of terug openzetten) vanuit het taakblad. Staat de kaart in beeld, dan speelt die mee.
+function toggleTask(t, v) {
+  const li = document.querySelector(`.card[data-id="${t.id}"]`);
+  if (li) { const c = li.querySelector(":scope > .check"); if (c) c.checked = v; return v ? doneWithFlair(li, t) : undoTaskWithFlair(li, t); }
+  tlFlair(t, v ? "just-done" : "just-undone"); animHold = true;
+  setTimeout(() => { animHold = false; setDone(t, v); if (v) allDoneCheck(t); }, v ? FLAIR_DONE_MS : FLAIR_UNDO_MS);
 }
 function block(it) {
   const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : ""));
@@ -3746,11 +3761,20 @@ function asStep() {
   if (moved && asAgain) asAgain();
   if (moved) asRaf = requestAnimationFrame(asStep);
 }
+// lists-v130 (Bjorn 16/12): de takenlijst van een dag volgt de agenda. Taken met een uur staan daar in de volgorde van hun uur,
+// taken zonder uur houden hun plek ertussen. Alleen als de volgorde echt verandert, wordt de dag opnieuw genummerd.
+function timeOrder(day) {
+  if (!day || day === "dump") return;
+  const group = groupOf(day), timed = group.filter(x => x.startTime).sort((a, b) => mins(a.startTime) - mins(b.startTime) || ord(a, b, "sortOrder"));
+  let i = 0; const want = group.map(x => x.startTime ? timed[i++] : x);
+  if (want.every((x, n) => x === group[n])) return;
+  want.forEach((x, n) => { if (x.sortOrder !== n + 1) taskCol.doc(x.id).update({ sortOrder: n + 1 }); });
+}
 // Een taak op een dag en uur zetten (vanuit een kolom, de Brain dump of een ander uur)
 function scheduleAt(t, day, start) {
   const patch = { later: false, day, startTime: hm(start), minutes: t.minutes || 30 };
   if (where(t) !== day) patch.sortOrder = nextOrder(groupOf(day), "sortOrder");
-  taskCol.doc(t.id).update(patch);
+  taskCol.doc(t.id).update(patch); timeOrder(day);
   say(`${t.name}: ${dayLong(day)} om ${hm(start)}.`);
 }
 
@@ -4275,7 +4299,7 @@ function sheetSave() {
     const t = tasks.find(x => x.id === s.id); if (!t) return;
     if (!patch.name) patch.name = t.name;
     if (place !== where(t)) Object.assign(patch, placeFor(place), { sortOrder: nextOrder(groupOf(place), "sortOrder") });
-    taskCol.doc(t.id).update(patch);
+    taskCol.doc(t.id).update(patch); timeOrder(place);
   }
   s.orig = cur; s.changed = true; s.lastPlace = place;
 }
@@ -4461,8 +4485,19 @@ function sheetFoot(s) {
     if (s.gev && !s.id) { sheet = null; hideSheet(); if (gSeries(s.gev) !== s.gev.uid) gRecur(s.gev); else gHide(s.gev, "one"); return; }
     const t = tasks.find(x => x.id === s.id); sheet = null; hideSheet();
     if (t) removeWithUndo(taskCol, [t], null, "Taak verwijderd."); };
-  const ok = el("button", "btn", "Klaar"); ok.type = "button"; ok.onclick = () => closeSheet(true);
-  const foot = el("div", "sh-foot"); foot.append(del, ok);
+  // lists-v130 (Bjorn 17/12): rechts een afvinkvakje en een pijltje. Pijltje = bewaren en sluiten; vakje = bewaren, sluiten en afvinken.
+  const ok = el("button", "btn sh-ok"); ok.type = "button"; ok.title = "Klaar"; ok.setAttribute("aria-label", "Klaar, sluiten");
+  ok.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  ok.onclick = () => closeSheet(true);
+  const right = el("div", "sh-right"), t0 = tasks.find(x => x.id === s.id);
+  if (t0) {
+    const hit = el("label", "sh-done"), cb = checkbox("sh-done", t0.done, t0.done ? "Nog niet klaar" : "Taak afvinken", v => {
+      closeSheet(true); const t = tasks.find(x => x.id === s.id); if (t && t.done !== v) setTimeout(() => toggleTask(t, v), 150);
+    });
+    hit.title = t0.done ? "Nog niet klaar" : "Afvinken"; hit.append(cb); right.append(hit);
+  }
+  right.append(ok);
+  const foot = el("div", "sh-foot"); foot.append(del, right);
   return foot;
 }
 

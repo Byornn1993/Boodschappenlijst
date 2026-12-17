@@ -410,6 +410,28 @@ try {
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
+  // lists-v130 (17/12): taakblad met afvinkvakje + pijltje; takenlijst volgt de volgorde van de agenda
+  for (const [L, vp, touch] of [['Taakblad v130 gsm', { width: 390, height: 844 }, true], ['Taakblad v130 laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.evaluate(() => { const t0 = today(); [['RT ochtend', '09:00', 1], ['RT zonder uur', null, 2], ['RT middag', '14:00', 3]].forEach(([name, st, so]) =>
+      taskCol.add({ name, later: false, day: t0, startTime: st, minutes: st ? 30 : null, done: false, doneAt: null, subtasks: [], sortOrder: 100 + so, created: Date.now() })); });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const t = tasks.find(x => x.name === 'RT middag'); scheduleAt(t, today(), 420); }); await page.waitForTimeout(400);
+    const ord = await page.evaluate(() => groupOf(today()).map(x => x.name).filter(n => n.startsWith('RT ')).join(' | '));
+    check(`${L}: lijst volgt de agenda`, ord === 'RT middag | RT zonder uur | RT ochtend', ord);
+    await page.evaluate(() => openSheet(tasks.find(x => x.name === 'RT ochtend'))); await page.waitForTimeout(500);
+    check(`${L}: taakblad heeft vakje en pijltje`, (await page.locator('#sheet .sh-done .check').count()) === 1 && (await page.locator('#sheet .sh-ok svg').count()) === 1);
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-taakblad-v130.png`) });
+    await tap(page, touch, '#sheet .sh-done'); await page.waitForTimeout(1800);
+    const d1 = (await db(page, 'lists_tasks')).find((x) => x.name === 'RT ochtend');
+    check(`${L}: vakje sluit het blad en vinkt af`, !!d1 && d1.done === true && await page.evaluate(() => !sheet));
+    await page.evaluate(() => openSheet(tasks.find(x => x.name === 'RT zonder uur'))); await page.waitForTimeout(500);
+    await tap(page, touch, '#sheet .sh-ok'); await page.waitForTimeout(500);
+    const d2 = (await db(page, 'lists_tasks')).find((x) => x.name === 'RT zonder uur');
+    check(`${L}: pijltje sluit zonder afvinken`, !!d2 && !d2.done && await page.evaluate(() => !sheet));
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);
 } finally {

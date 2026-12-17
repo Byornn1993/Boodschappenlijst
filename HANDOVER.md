@@ -31,6 +31,7 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 **Laatste versie: lists-v126 (12/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v130** (17/12): taakblad met afvinkvakje + pijltje (i.p.v. Klaar); takenlijst volgt de volgorde van de agenda.
 - **lists-v129** (16/12): Wand: kaarten Afspraken en Taken, apps openen binnen de wand, screensaver met eigen foto; Ordo zonder opstartscherm in een frame.
 - **lists-v128** (15/12): nieuwe aparte app **Wand** in `wand/` (iPad aan de muur: klok, rooster, weer, agenda, to-do's en boodschappen afvinken, Athanor-grafieken); `sw.js` laat `/wand/` met rust.
 - **lists-v127** (15/12): Planner: knop Achterstallig met glazen paneel (afvinken, naar vandaag, naar die dag).
