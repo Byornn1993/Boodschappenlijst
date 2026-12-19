@@ -15,16 +15,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+<script>/* thema vóór de eerste tekening, zelfde voorkeur als Ordo */try{var t=localStorage.getItem('lists-theme')||'dark';document.documentElement.setAttribute('data-theme',t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark')}catch(e){}</script>
 <style>
-/* Wand: Magnum Opus op de muur (iPad Pro 11 inch, liggend). Leest Ordo en Athanor; taken afvinken kan. Altijd donker. */
+/* Wand: Magnum Opus op de muur (iPad Pro 11 inch, liggend). Leest Ordo en Athanor; Taken afvinken kan. Donker of licht met de themaknop (zelfde voorkeur als Ordo: lists-theme); nacht en screensaver altijd donker. */
 :root{
   --bg:#101418; --card:rgba(44,62,80,.55); --card-line:rgba(220,201,166,.14); --line:rgba(220,201,166,.1); --line-2:rgba(220,201,166,.08);
   --fg:#FBF6EE; --muted:#CBB994; --champ:#DCC9A6; --accent:#B08D57; --accent-text:#D4B47F; --accent-soft:rgba(176,141,87,.2);
-  --pos:#8DBF98; --neg:#E0907E; --od:#D9AE63; --md:#7FA7C9; --nd:#9C8FD6;
+  --pos:#8DBF98; --neg:#E0907E; --done:#8f8577; --od:#D9AE63; --md:#7FA7C9; --nd:#9C8FD6;
   --bar:color-mix(in srgb,var(--muted) 45%,transparent);
   --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:dark;
 }
+/* Licht thema (kleuren van Ordo licht). Op body, zodat de nachtstand altijd donker blijft. */
+html[data-theme="light"] body:not(.night){
+  --bg:#FBF6EE; --card:rgba(255,255,255,.78); --card-line:rgba(176,141,87,.25); --line:rgba(176,141,87,.2); --line-2:rgba(44,62,80,.08);
+  --fg:#101418; --muted:#6E6253; --champ:#7A5C2E; --accent:#B08D57; --accent-text:#7E6036; --accent-soft:#F1E7D4;
+  --pos:#4E7F5A; --neg:#A9503E; --od:#9A6A12; --md:#3F6F99; --nd:#6152A8; --done:#A39787;
+  color-scheme:light;
+}
+html[data-theme="light"] body:not(.night) .back{background:rgba(255,253,249,.94);color:#7E6036}
+html[data-theme="light"] body:not(.night)::before{background:radial-gradient(110% 75% at 8% 0%,#F1E7D4 0%,#F7F0E4 50%,#FBF6EE 100%)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -45,7 +55,21 @@ button,input{font:inherit;color:inherit}
 .empty{color:var(--muted);font-size:.92em}
 .err{color:var(--neg);font-size:.85em}
 
-.clock{font-size:clamp(60px,8vw,124px);font-weight:250;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
+.clockcard{position:relative;display:flex;flex-direction:column;justify-content:center;flex:1.25 1 0}
+.clockcard .date{font-size:1.3em}
+/* Themaknop zoals in Ordo/Aurum/Athanor/Unio: zon in donker, maan in licht, altijd in beweging */
+.themebtn{position:absolute;top:.7em;right:.7em;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--card-line);background:var(--card);color:var(--accent-text);cursor:pointer;padding:0}
+.themebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#thIcon .ry{stroke-dasharray:1 1;animation:thRay 2.4s ease-in-out infinite}
+#thIcon .ry.r2{animation-delay:.6s}#thIcon .ry.r3{animation-delay:1.2s}#thIcon .ry.r4{animation-delay:1.8s}
+@keyframes thRay{0%,100%{stroke-dasharray:1 1;opacity:1}50%{stroke-dasharray:.45 1;opacity:.45}}
+#thIcon .mn{transform-origin:12px 12px;animation:thRock 3s ease-in-out infinite}
+@keyframes thRock{0%,100%{transform:rotate(-18deg) translateY(.6px)}50%{transform:rotate(14deg) translateY(-1.2px)}}
+#thIcon .st{fill:currentColor;stroke:currentColor;stroke-width:0;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;animation:thTwinkle 2s ease-in-out infinite}
+#thIcon .st.s2{animation-delay:.4s}#thIcon .st.s3{animation-delay:.8s}#thIcon .st.s4{animation-delay:1.2s}#thIcon .st.s5{animation-delay:1.6s}
+@keyframes thTwinkle{0%,100%{opacity:0;stroke-width:0;transform:rotate(0)}45%{opacity:1;stroke-width:1.1;transform:rotate(45deg)}60%{opacity:1;stroke-width:.3;transform:rotate(60deg)}}
+@media (prefers-reduced-motion:reduce){#thIcon .ry,#thIcon .mn,#thIcon .st{animation:none}#thIcon .st{opacity:1}}
+.clock{font-size:clamp(72px,9.4vw,150px);font-weight:250;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
 .date{font-size:1.1em;color:var(--champ);margin-top:.3em}
 .date::first-letter{text-transform:uppercase}
 .shift{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.7em;font-size:.85em}
@@ -54,7 +78,7 @@ button,input{font:inherit;color:inherit}
 .shift span.od{--sc:var(--od)}.shift span.md{--sc:var(--md)}.shift span.nd{--sc:var(--nd)}
 
 .wx-now{display:flex;align-items:center;gap:.7em}
-.wx-now svg{width:2.8em;height:2.8em;flex:none}
+.wx-now svg{width:2.8em;height:2.8em;flex:none;color:var(--champ)}
 .wx-now b{font-size:2.3em;font-weight:300;line-height:1}
 .wx-now small{display:block;color:var(--muted);font-size:.85em}
 .wx-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em;margin-top:.7em;text-align:center;font-size:.8em;color:var(--champ)}
@@ -86,7 +110,7 @@ button,input{font:inherit;color:inherit}
 .td span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td em{margin-left:auto;flex:none;font-style:normal;font-size:.78em;color:var(--muted)}
 .td.late em{color:var(--neg)}
-.td.ok{color:#8f8577}.td.ok span{text-decoration:line-through}.td.ok u{background:var(--accent)}.td.ok u svg{opacity:1}
+.td.ok{color:var(--done)}.td.ok span{text-decoration:line-through}.td.ok u{background:var(--accent)}.td.ok u svg{opacity:1}
 .td.open u{border-style:dashed}
 .td:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .more{color:var(--muted);font-size:.82em;margin-top:.3em}
@@ -169,8 +193,8 @@ body.night .stamp,body.night .toast{opacity:0}
 
 <main class="wall" id="wall" hidden>
   <div class="col">
-    <section class="card"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div><div class="shift" id="shift"></div></section>
-    <section class="card grow" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
+    <section class="card grow clockcard"><button class="themebtn" id="themeBtn" type="button" aria-label="Licht thema" title="Licht thema"><svg id="thIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="clock" id="clock">--:--</div><div class="date" id="date"></div><div class="shift" id="shift"></div></section>
+    <section class="card" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
   </div>
   <div class="col">
     <section class="card grow" id="agenda"><h2>Afspraken</h2><div class="empty">Laden…</div></section>
@@ -244,6 +268,7 @@ function closeApp() {
   if ($("frame").hidden) return;
   $("frame").querySelector("iframe")?.remove(); $("frame").hidden = true;
   if (started) { refreshData(); loadAgenda(); } // wat je in de app veranderde, meteen op de wand
+  try { const t = localStorage.getItem("lists-theme"); applyTheme(t === "light" || (t === "auto" && matchMedia("(prefers-color-scheme: light)").matches)); } catch (e) { /* thema blijft */ } // thema in Ordo gewisseld? de wand volgt
 }
 $("back").addEventListener("click", closeApp);
 // Knoppen in plaats van links: een link kan op de iPad (of in een voorbeeld) Safari openen in plaats van de app hier.
@@ -347,6 +372,22 @@ document.addEventListener("click", e => {
 }, true);
 async function keepAwake() { try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch (e) { /* zonder wake lock: Automatisch vergrendelen op Nooit */ } }
 
+// ── Thema: één tik = licht <-> donker, zelfde voorkeur als Ordo (lists-theme), dus Ordo in de wand volgt mee ──
+const SUN = '<circle cx="12" cy="12" r="4"/><path class="ry" pathLength="1" d="M12 4V.5"/><path class="ry" pathLength="1" d="M12 20v3.5"/><path class="ry r2" pathLength="1" d="M6.34 6.34L3.87 3.87"/><path class="ry r2" pathLength="1" d="M17.66 17.66l2.47 2.47"/><path class="ry r3" pathLength="1" d="M4 12H.5"/><path class="ry r3" pathLength="1" d="M20 12h3.5"/><path class="ry r4" pathLength="1" d="M6.34 17.66l-2.47 2.47"/><path class="ry r4" pathLength="1" d="M17.66 6.34l2.47-2.47"/>';
+const MOON = '<path class="mn" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path class="st s1" d="M19 2.50l0.60 1.40 1.40 0.60-1.40 0.60-0.60 1.40-0.60-1.40-1.40-0.60 1.40-0.60Z"/><path class="st s2" d="M22 7.50l0.39 0.91 0.91 0.39-0.91 0.39-0.39 0.91-0.39-0.91-0.91-0.39 0.91-0.39Z"/><path class="st s3" d="M15.6 0.50l0.33 0.77 0.77 0.33-0.77 0.33-0.33 0.77-0.33-0.77-0.77-0.33 0.77-0.33Z"/><path class="st s4" d="M23.2 2.20l0.30 0.70 0.70 0.30-0.70 0.30-0.30 0.70-0.30-0.70-0.70-0.30 0.70-0.30Z"/><path class="st s5" d="M16.6 6.50l0.27 0.63 0.63 0.27-0.63 0.27-0.27 0.63-0.27-0.63-0.63-0.27 0.63-0.27Z"/>';
+function isLight() { return document.documentElement.getAttribute("data-theme") === "light"; }
+function applyTheme(light) {
+  document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+  $("thIcon").innerHTML = light ? MOON : SUN;
+  const t = light ? "Donker thema" : "Licht thema"; $("themeBtn").setAttribute("aria-label", t); $("themeBtn").title = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#FBF6EE" : "#101418";
+}
+$("themeBtn").addEventListener("click", e => {
+  e.stopPropagation(); const light = !isLight(); applyTheme(light);
+  try { localStorage.setItem("lists-theme", light ? "light" : "dark"); } catch (err) { /* zonder opslag: alleen tot herladen */ }
+});
+applyTheme(isLight());
+
 // ── Klok en datum ─────────────────────────────────────────────────────────────
 let lastDay = "", started = false;
 function tick() {
@@ -393,7 +434,7 @@ async function loadWeather() {
     info.append(el("b", null, Math.round(w.current.temperature_2m) + "°"),
       el("small", null, `${txt} · regen ${w.daily.precipitation_probability_max[0] ?? 0}%`),
       el("small", null, `Vandaag ${Math.round(w.daily.temperature_2m_min[0])}° tot ${Math.round(w.daily.temperature_2m_max[0])}°`));
-    now.append(icon(WX[ico], 'fill="none" stroke="#DCC9A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'), info);
+    now.append(icon(WX[ico], 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'), info);
     const days = el("div", "wx-days");
     for (let i = 1; i < 6; i++) {
       const d = el("span"), day = dparse(w.daily.time[i]).toLocaleDateString("nl-BE", { weekday: "short" });
