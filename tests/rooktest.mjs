@@ -32,9 +32,9 @@ const browser = await chromium.launch();
 
 async function open(label, viewport, touch, theme) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: theme === 'light' ? 'light' : 'dark' });
-  // Opstartscherm: telkens de korte versie (sneller testen), thema vooraf gekozen.
+  // Opstartscherm: vandaag al gezien, dus de app opent meteen (sneller testen), thema vooraf gekozen.
   await ctx.addInitScript((t) => {
-    try { localStorage.setItem('lists-theme', t); for (const k of ['mo-splash-ordo']) localStorage.setItem(k, 'rooktest'); } catch (e) {}
+    try { localStorage.setItem('lists-theme', t); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); } catch (e) {}
   }, theme);
   const page = await ctx.newPage();
   const errors = [];
@@ -376,7 +376,7 @@ try {
   for (const mode of ['cal', 'tasks']) {
     const L = `laptop maandag (${mode === 'cal' ? 'Kalender' : 'Taken'})`;
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, colorScheme: 'dark' });
-    await ctx.addInitScript((m) => { try { localStorage.setItem('lists-theme', 'dark'); localStorage.setItem('mo-splash-ordo', 'rooktest'); localStorage.setItem('lists-pl-mode', m); } catch (e) {} }, mode);
+    await ctx.addInitScript((m) => { try { localStorage.setItem('lists-theme', 'dark'); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); localStorage.setItem('lists-pl-mode', m); } catch (e) {} }, mode);
     const page = await ctx.newPage();
     await page.clock.install({ time: new Date('2026-12-07T10:00:00') });
     await page.goto(URL);

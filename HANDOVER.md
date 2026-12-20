@@ -28,9 +28,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v126 (12/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v132 (20/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v132** (20/12): opstartscherm zonder slogan "Orde uit chaos" en nog maar 1x per dag (daarna opent de app meteen).
 - **lists-v131** (17/12): menubalk verdeelt de 4 tabbladen gelijkmatig (4 kolommen i.p.v. 5).
 - **lists-v130** (17/12): taakblad met afvinkvakje + pijltje (i.p.v. Klaar); takenlijst volgt de volgorde van de agenda.
 - **lists-v129** (16/12): Wand: kaarten Afspraken en Taken, apps openen binnen de wand, screensaver met eigen foto; Ordo zonder opstartscherm in een frame.
