@@ -1,7 +1,8 @@
 // Rooktest vóór elke push (onderhoudsplan stap 3, 5/12/2026).
 // Opent Ordo met de nagebootste database (tests/stub.js) op gsm staand, gsm liggend en laptop (donker + licht)
 // en doet de dagelijkse handelingen: inloggen, alle tabbladen, taak toevoegen in de agenda en in Taken,
-// afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, Huisvader (klus toevoegen, jaarlijks, Plan in → taak in de Planner, taak afvinken → klus klaar).
+// afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, Huisvader (klus toevoegen, jaarlijks, Plan in → taak in de Planner, taak afvinken → klus klaar),
+// Papieren (document toevoegen, foto naar de opslag, Let op, Plan in zonder uur, wissen haalt de foto weg).
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -56,7 +57,7 @@ const tap = (page, touch, sel) => (touch ? page.tap(sel) : page.click(sel));
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1);
 
 async function tabs(page, label, touch, size) {
-  for (const id of ['tabTask', 'tabList', 'tabStd', 'tabHouse']) {
+  for (const id of ['tabTask', 'tabList', 'tabStd', 'tabHouse', 'tabDocs']) {
     const tab = page.locator('#' + id);
     if (!(await tab.isVisible())) continue; // laptop: Vast zit in Boodschappen
     await tap(page, touch, '#' + id);
@@ -429,6 +430,49 @@ try {
     await tap(page, touch, '#sheet .sh-ok'); await page.waitForTimeout(500);
     const d2 = (await db(page, 'lists_tasks')).find((x) => x.name === 'RT zonder uur');
     check(`${L}: pijltje sluit zonder afvinken`, !!d2 && !d2.done && await page.evaluate(() => !sheet));
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v133 (21/12): Papieren. Document toevoegen, einddatum, foto naar de opslag (niet in de tabel), Let op met ✕, Plan in (alleen een dag), wissen.
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGP8z8DAwMDAxMDAwAAAHQIDAZ9n6q8AAAAASUVORK5CYII=', 'base64');
+  for (const [L, vp, touch] of [['Papieren gsm', { width: 390, height: 844 }, true], ['Papieren laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.waitForTimeout(1300); // de veeg-tip op de gsm (na 1,5 s) eerst laten verschijnen
+    await tap(page, touch, '#tabDocs'); await page.waitForTimeout(450);
+    check(`${L}: tabblad Papieren met lege uitleg`, (await page.locator('#tabDocs').getAttribute('aria-selected')) === 'true' && await page.locator('#emptyDocs').isVisible());
+    await tap(page, touch, '#addDoc button'); await page.waitForTimeout(300);
+    check(`${L}: Voeg toe met leeg veld geeft uitleg`, /Typ eerst een naam/.test(await page.locator('.toast').textContent().catch(() => '')) && (await db(page, 'lists_docs')).length === 0);
+    await page.fill('#inDoc', 'Garantie koelkast'); await tap(page, touch, '#addDoc button'); await page.waitForTimeout(600);
+    const d0 = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie koelkast');
+    check(`${L}: document toevoegen (soort geraden: garantie) en blad open`, !!d0 && d0.kind === 'garantie' && await page.locator('#hvSheet').isVisible());
+    const end = await page.evaluate(() => docAddD(today(), 20));
+    await page.locator('#hvSheetBody input[aria-label="Garantie tot"]').fill(end); await page.locator('#hvSheetBody input[aria-label="Bij wie"]').fill('Krëfel');
+    await page.locator('#hvSheetBody textarea[aria-label="Notities"]').click(); await page.waitForTimeout(900);
+    await page.setInputFiles('#hvSheetBody .doc-addfile input', { name: 'ticket.png', mimeType: 'image/png', buffer: PNG }); await page.waitForTimeout(1200);
+    const d1 = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie koelkast'), up = await page.evaluate(() => window.__t.uploads);
+    check(`${L}: einddatum en winkel bewaard`, !!d1 && d1.ends === end && d1.party === 'Krëfel', JSON.stringify(d1 && { e: d1.ends, p: d1.party }));
+    check(`${L}: foto naar de opslag, in de tabel alleen het pad`, !!d1 && d1.files?.length === 1 && d1.files[0].path?.startsWith('u1/' + d1.id + '/') && !('data' in d1.files[0]) && up.length === 1 && up[0].bucket === 'lists-docs' && up[0].type === 'image/jpeg');
+    check(`${L}: bijlage zichtbaar in het blad`, (await page.locator('#hvSheetBody .doc-file img').count()) === 1);
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-papieren-blad.png`) });
+    await page.locator('#hvSheetBody .hv-acts .btn', { hasText: 'Sluiten' }).click(); await page.waitForTimeout(500);
+    check(`${L}: Let op toont de garantie die binnen 20 dagen afloopt`, await page.locator('#docSoonBox').isVisible() && (await page.locator('#ulDocSoon li', { hasText: 'Garantie koelkast' }).count()) === 1);
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-papieren.png`) });
+    await tap(page, touch, '#docSoonX'); await page.waitForTimeout(300);
+    check(`${L}: ✕ verbergt Let op`, await page.locator('#docSoonBox').isHidden());
+    await tap(page, touch, '#tabTask'); await page.waitForTimeout(400); await tap(page, touch, '#tabDocs'); await page.waitForTimeout(400);
+    check(`${L}: Let op terug na Papieren opnieuw openen`, await page.locator('#docSoonBox').isVisible());
+    await page.locator('#ulDocSoon .hv-plan').first().click(); await page.waitForTimeout(450);
+    check(`${L}: Plan in vraagt alleen een dag`, await page.locator('#hvPlanDay').isVisible() && await page.locator('#hvPlanTime').isHidden() && await page.locator('#hvPlanDur').isHidden());
+    await tap(page, touch, '#hvPlanGo'); await page.waitForTimeout(500);
+    const d2 = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie koelkast'), tk = (await db(page, 'lists_tasks')).find((x) => x.id === d2?.task_id);
+    check(`${L}: Plan in maakt een taak zonder uur`, !!tk && !!tk.day && !tk.start_time && /Uit Papieren/.test(tk.notes || ''), JSON.stringify(tk && { d: tk.day, s: tk.start_time }));
+    await page.evaluate(() => { $('inDoc').value = 'koel'; $('inDoc').dispatchEvent(new Event('input')); }); await page.waitForTimeout(200);
+    check(`${L}: zoeken vindt het document`, (await page.locator('#docGroups li').count()) === 1);
+    await page.evaluate(() => { $('inDoc').value = ''; $('inDoc').dispatchEvent(new Event('input')); });
+    await page.locator('#docGroups .doc-open', { hasText: 'Garantie koelkast' }).click(); await page.waitForTimeout(450);
+    await page.locator('#hvSheetBody .hv-del').click(); await page.waitForTimeout(9000);
+    const gone = !(await db(page, 'lists_docs')).some((x) => x.name === 'Garantie koelkast'), left = await page.evaluate(() => Object.keys(window.__t.files).length);
+    check(`${L}: wissen haalt document en foto weg (na Ongedaan maken)`, gone && left === 0, `bestanden over: ${left}`);
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }

@@ -1,10 +1,32 @@
+// Nagebootste Supabase Storage (Papieren, lists-v133): bestanden als data-URL in sessionStorage "stub-files".
+window.__stubStorage = (T, wait, offline) => {
+  const files = (() => { try { return JSON.parse(sessionStorage.getItem('stub-files')) || {}; } catch (e) { return {}; } })();
+  const keep = () => { try { sessionStorage.setItem('stub-files', JSON.stringify(files)); } catch (e) {} };
+  T.files = files; T.uploads = [];
+  return {
+    from: (bucket) => ({
+      async upload(path, blob, o = {}) {
+        await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
+        const data = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        T.uploads.push({ bucket, path, type: o.contentType, size: blob.size }); files[path] = data; keep();
+        return { data: { path }, error: null };
+      },
+      async createSignedUrls(paths) {
+        await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
+        return { data: paths.map((p) => ({ path: p, signedUrl: files[p] || null, error: files[p] ? null : 'Object not found' })), error: null };
+      },
+      async remove(paths) { await wait(); paths.forEach((p) => delete files[p]); keep(); return { data: paths.map((name) => ({ name })), error: null }; },
+    }),
+  };
+};
 // Nagebootste Supabase in het geheugen, alleen voor de UI-test.
 (() => {
-  const db = { lists_items: [], lists_house: [], lists_tasks: [], lists_calendar_feeds: [] };
+  const db = { lists_items: [], lists_house: [], lists_tasks: [], lists_calendar_feeds: [], lists_docs: [] };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
     lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null, notes: null, subtasks: [] },
     lists_calendar_feeds: { color: null, enabled: true, sort_order: null, hidden: [] },
+    lists_docs: { kind: 'contract', notice: 0, renew: false, per: 'maand', files: [], task_id: null, sort_order: null },
     lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
   try { const saved = sessionStorage.getItem('stub-db'); if (saved) Object.assign(db, JSON.parse(saved)); } catch (e) {}
@@ -22,7 +44,7 @@
       await wait();
       if (T.offline || sessionStorage.getItem('stub-offline')) return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0 };
       if (T.fail) return { data: null, error: { message: 'kapot' }, status: 400 };
-      const rows = db[this.t];
+      const rows = (db[this.t] ||= []);
       if (this.op === 'select') return { data: JSON.parse(JSON.stringify(rows)), error: null, status: 200 };
       T.writes.push({ t: this.t, op: this.op, v: this.v, id: this.id });
       const dup = (name, id) => this.t === 'lists_items' && rows.some((r) => r.id !== id && r.name.toLowerCase() === name.toLowerCase());
@@ -49,6 +71,7 @@
       const fire = (ev) => cb && cb(ev, session);
       return {
         from: (t) => new Q(t),
+        storage: window.__stubStorage(T, wait, () => T.offline || sessionStorage.getItem('stub-offline')),
         // Nep-edge function lists-gcal: per ingeschakelde agenda een paar afspraken rond vandaag (T.gcalFail = fout)
         functions: {
           async invoke(name, { body }) {

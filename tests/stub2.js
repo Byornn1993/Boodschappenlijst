@@ -1,15 +1,37 @@
+// Nagebootste Supabase Storage (Papieren, lists-v133): bestanden als data-URL in sessionStorage "stub-files".
+window.__stubStorage = (T, wait, offline) => {
+  const files = (() => { try { return JSON.parse(sessionStorage.getItem('stub-files')) || {}; } catch (e) { return {}; } })();
+  const keep = () => { try { sessionStorage.setItem('stub-files', JSON.stringify(files)); } catch (e) {} };
+  T.files = files; T.uploads = [];
+  return {
+    from: (bucket) => ({
+      async upload(path, blob, o = {}) {
+        await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
+        const data = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        T.uploads.push({ bucket, path, type: o.contentType, size: blob.size }); files[path] = data; keep();
+        return { data: { path }, error: null };
+      },
+      async createSignedUrls(paths) {
+        await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
+        return { data: paths.map((p) => ({ path: p, signedUrl: files[p] || null, error: files[p] ? null : 'Object not found' })), error: null };
+      },
+      async remove(paths) { await wait(); paths.forEach((p) => delete files[p]); keep(); return { data: paths.map((name) => ({ name })), error: null }; },
+    }),
+  };
+};
 // Nagebootste Supabase met meerdere gebruikers en huishoudens (zoals migratie 005), voor de UI-test van Delen.
 // De database staat in localStorage (gedeeld tussen tabbladen), de login per tabblad in sessionStorage.
 // Wachtwoord is altijd 'goed'. Wijzigingen in het ene tabblad komen als "realtime" binnen in het andere.
 (() => {
   const KEY = 'stub2-db';
-  const fresh = () => ({ users: {}, members: {}, households: [], invites: [], lists_items: [], lists_house: [], lists_tasks: [] });
+  const fresh = () => ({ users: {}, members: {}, households: [], invites: [], lists_items: [], lists_house: [], lists_tasks: [], lists_docs: [] });
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { return fresh(); } };
   const save = (db) => { localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem('stub2-tick', String(Math.random())); };
   const defaults = {
     lists_items: { standard: false, on_list: false, done: false, list_order: null, std_order: null },
     lists_house: { kind: 'onderhoud', yearly: false, done: false, done_at: null, sort_order: null, task_id: null, notes: null, subtasks: [] },
     lists_tasks: { link: null, later: false, done: false, done_at: null, sort_order: null },
+    lists_docs: { kind: 'contract', notice: 0, renew: false, per: 'maand', files: [], task_id: null, sort_order: null },
   };
   const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30 });
   const wait = () => new Promise((r) => setTimeout(r, T.delay));
@@ -27,7 +49,7 @@
     return db.members[me];
   }
   const emailOf = (db, id) => Object.keys(db.users).find((e) => db.users[e] === id);
-  const visible = (db, t) => t === 'lists_items' ? db.lists_items.filter((r) => r.household_id === db.members[uid()]) : db[t].filter((r) => r.user_id === uid());
+  const visible = (db, t) => t === 'lists_items' ? db.lists_items.filter((r) => r.household_id === db.members[uid()]) : (db[t] ||= []).filter((r) => r.user_id === uid());
 
   class Q {
     constructor(t) { this.t = t; this.op = 'select'; this.id = null; }
@@ -118,6 +140,7 @@
       const fire = (ev) => cb && cb(ev, session);
       return {
         from: (t) => new Q(t),
+        storage: window.__stubStorage(T, wait, offline),
         async rpc(name, args = {}) {
           await wait();
           T.rpcs.push({ name, args });

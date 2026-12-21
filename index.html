@@ -109,7 +109,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 /* Menubalk vast onderaan met icoon, naam en een bolletje met het aantal open items.
    Telefoon: over de volle breedte. Laptop: tegen de onderrand, even breed als de lijsten,
    zodat er onder de balk niets van de lijst zichtbaar blijft. */
-.tabs { position: fixed; z-index: var(--z-nav); display: grid; grid-template-columns: 1fr 1.3fr .85fr 1.1fr; gap: 0; /* lists-v131: 4 tabbladen (Bjorn 17/12: mooi in het midden) */
+.tabs { position: fixed; z-index: var(--z-nav); display: grid; grid-template-columns: 1fr 1.3fr .85fr 1.1fr 1fr; gap: 0; /* lists-v131: 4 tabbladen (Bjorn 17/12: mooi in het midden); lists-v133: 5 met Papieren */
   border-top: 1px solid var(--line); }
 .tabs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
   font: 600 var(--fs-2xs) var(--font-body); letter-spacing: -.01em; border: 0;
@@ -599,7 +599,7 @@ li.card.pl-lifted { opacity: .3; }
    en de Planner gebruikt de hoogte van het scherm in plaats van alles in lage kolommen te proppen. */
 @media (min-width: 721px) and (max-height: 540px) {
   .tabs { top: 0; transform: none; width: calc(82px + env(safe-area-inset-left, 0px));
-    grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(0, 64px)); align-content: center; gap: 2px;
+    grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 64px)); align-content: center; gap: 2px;
     border-right: 1px solid var(--line); }
   .tabs button { font-size: var(--fs-2xs); gap: 2px; }
   .tabs svg.i { width: 20px; height: 20px; }
@@ -738,7 +738,7 @@ body.plan #shareBox:not([hidden]) { position: fixed; z-index: var(--z-share); to
 
   /* Zijbalk: smal, alleen iconen (naam blijft voor schermlezers) */
   .tabs { width: calc(56px + env(safe-area-inset-left, 0px)); top: 0; transform: none;
-    grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(0, 56px)); align-content: center; gap: 4px;
+    grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 56px)); align-content: center; gap: 4px;
     border-right: 1px solid var(--line); }
   .tabs button { justify-content: center; }
   .tabs button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1856,6 +1856,67 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
   .list:not(.plan) > li > .icon:not(.grip):not(.shop-pill) { opacity: 0; transition: opacity var(--t-fast); }
   .list:not(.plan) > li:hover > .icon, .list:not(.plan) > li:focus-within > .icon { opacity: 1; }
 }
+/* ══ Papieren (administratie, lists-v133, 21/12): garanties, contracten, verzekeringen, belastingen met foto's of scans ══ */
+#viewDocs > div { max-width: 760px; }
+.doc-groups { display: flex; flex-direction: column; gap: 16px; }
+.doc-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); }
+.doc-card h2 { margin: 0; font: 600 var(--fs-sm) var(--font-body); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.doc-card h2 svg.i { width: 16px; height: 16px; color: var(--accent); }
+.doc-soon-list { margin: 0 -16px -14px; border: 0; border-top: 1px solid var(--line-2); border-radius: 0 0 var(--r) var(--r); background: transparent; }
+.doc-find { display: flex; gap: 8px; }
+.doc-row, .doc-soon { gap: 10px; }
+.doc-open { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.doc-thumb { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--champ); border: 1px solid var(--card-line); }
+.doc-thumb svg.i { width: 20px; height: 20px; }
+.doc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.doc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.doc-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.doc-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--muted); }
+.doc-row.old .doc-nm, .doc-row.old .doc-thumb { opacity: .55; }
+.doc-due { flex: none; font-size: var(--fs-xs); font-weight: 700; padding: 2px 8px; border-radius: 10px; color: var(--champ); background: color-mix(in srgb, var(--accent) 18%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-due.hot { color: #101418; background: var(--accent); }
+.doc-clip { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.doc-clip svg.i { width: 15px; height: 15px; }
+.doc-soon .hv-plan { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.doc-soon .hv-plan svg.i { width: 16px; height: 16px; }
+.doc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.doc-grid .wide { grid-column: 1 / -1; }
+.doc-grid .sh-sec input[type=date] { width: 100%; font: var(--fs-input) var(--font-body); color: var(--fg); border: 1px solid var(--line); height: 40px; box-sizing: border-box; padding: 0 10px; color-scheme: inherit; background: var(--input); border-radius: var(--r-sm); }
+.doc-money { display: flex; gap: 6px; }
+.doc-money input { flex: 1 1 50%; min-width: 0; }
+.doc-money select { flex: 1 1 50%; min-width: 0; }
+.doc-hint { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+.doc-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.doc-file { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--card-line); background: var(--card); padding: 0; cursor: zoom-in; display: grid; place-items: center; color: var(--champ); }
+.doc-file img { width: 100%; height: 100%; object-fit: cover; }
+.doc-file small { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: var(--fs-2xs); color: #FBF6EE; background: linear-gradient(transparent, rgba(16,20,24,.85)); text-align: left; }
+.doc-file svg.i { width: 26px; height: 26px; }
+.doc-addfile { aspect-ratio: 3 / 4; border-radius: 10px; border: 1px dashed var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--champ); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; text-align: center; padding: 4px; }
+.doc-addfile svg.i { width: 22px; height: 22px; }
+.doc-addfile input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.doc-addfile.busy { opacity: .6; pointer-events: none; }
+.doc-view { position: fixed; inset: 0; z-index: calc(var(--z-sheet-top) + 5); display: flex; flex-direction: column; background: rgba(8,10,12,.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.doc-view-top { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top, 0px)) 12px 10px; color: #FBF6EE; }
+.doc-view-top p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-sm); color: #DCC9A6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-view-top .icon { color: #FBF6EE; }
+.doc-view-img { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 12px max(16px, env(safe-area-inset-bottom, 0px)); }
+.doc-view-img img, .doc-view-img iframe { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #fff; }
+.doc-view-img iframe { width: min(900px, 100%); height: 100%; border: 0; }
+@media (min-width: 1240px) and (min-height: 501px) {
+  #viewDocs > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start; grid-template-columns: minmax(0, 760px) minmax(0, 520px); max-width: none; }
+  #viewDocs > div > * { grid-column: 1; min-width: 0; }
+  #viewDocs #docSoonBox { grid-area: 1 / 2 / span 3; }
+  #viewDocs .hv-bar { grid-area: 1 / 1; } #viewDocs .doc-find { grid-area: 2 / 1; } #viewDocs #docGroups, #viewDocs #emptyDocs { grid-area: 3 / 1 / span 4; }
+}
+.doc-soon .doc-sub { white-space: normal; }
+/* filterknoppen: nooit half afgesneden, ze lopen door op een tweede regel als het niet past */
+#docFilter { flex-wrap: wrap; overflow: visible; }
+.doc-card h2 .doc-x { margin: -10px -10px -10px auto; width: 40px; height: 40px; color: var(--muted); }
+.doc-card h2 .doc-x svg.i { width: 18px; height: 18px; color: inherit; }
+#hvPlanDlg.doc-plan .hv-plan-row .fld:not(:first-child) { display: none; }
+#hvPlanDlg.doc-plan .hv-plan-row { grid-template-columns: 1fr; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -1884,6 +1945,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     <button role="tab" id="tabList" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.2L21.5 8H6.2"/></svg><span class="lbl">Boodschappen</span> <span class="count" id="cntList"></span></button>
     <button role="tab" id="tabStd" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="lbl">Vast</span> <span class="count" id="cntStd"></span></button>
     <button role="tab" id="tabHouse" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/><path d="M16 7V4h2v4.5"/></svg><span class="lbl">Huisvader</span> <span class="count" id="cntHouse"></span></button>
+    <button role="tab" id="tabDocs" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2.5Z"/><path d="M7.5 13.5h9M7.5 16.5h5.5"/></svg><span class="lbl">Papieren</span> <span class="count" id="cntDocs"></span></button>
   </div>
 
   <div class="side-brand" aria-hidden="true"><img src="icon.svg" alt=""><span><b>Ordo</b><small>Orde uit chaos</small></span></div>
@@ -2001,6 +2063,26 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     </div>
   </section>
 
+  <section id="viewDocs" hidden>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="doc-card" id="docSoonBox" hidden>
+        <h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg>Let op, de komende 60 dagen<button class="icon doc-x" id="docSoonX" type="button" aria-label="Let op verbergen tot je Papieren opnieuw opent" title="Verbergen tot je Papieren opnieuw opent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></h2>
+        <ul class="list doc-soon-list" id="ulDocSoon"></ul>
+      </div>
+      <div class="hv-bar">
+        <div class="hv-filter" id="docFilter" role="group" aria-label="Toon soort">
+          <button type="button" data-k="" aria-pressed="true">Alles</button><button type="button" data-k="garantie" aria-pressed="false">Garanties</button><button type="button" data-k="contract" aria-pressed="false">Contracten</button><button type="button" data-k="verzekering" aria-pressed="false">Verzekeringen</button><button type="button" data-k="belasting" aria-pressed="false">Belastingen</button>
+        </div>
+      </div>
+      <form class="add doc-find" id="addDoc">
+        <input id="inDoc" type="search" placeholder="Zoek of voeg toe, bv. Garantie wasmachine" autocomplete="off" enterkeyhint="done" aria-label="Zoeken of nieuw document">
+        <button type="submit">Voeg toe</button>
+      </form>
+      <div class="doc-groups" id="docGroups"></div>
+      <div class="empty" id="emptyDocs" hidden><strong id="emptyDocsT">Nog geen papieren</strong><span id="emptyDocsS">Garanties, contracten, verzekeringen en belastingpapieren, met een foto of scan erbij. Ordo zegt het op tijd als iets afloopt of als je moet opzeggen.</span></div>
+    </div>
+  </section>
+
   <section id="viewLogin">
     <form class="login" id="loginForm">
       <p>Log in met je Athanor-account (vroeger Be Strong).</p>
@@ -2042,6 +2124,13 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 </div>
 <div class="appmenu ctxmenu" id="ctxMenu" role="menu" aria-label="Taak" hidden></div>
 <div class="appmenu ctxmenu latemenu" id="lateMenu" role="dialog" aria-label="Achterstallige taken" hidden></div>
+<div class="doc-view" id="docView" role="dialog" aria-modal="true" aria-label="Bijlage" hidden>
+  <div class="doc-view-top"><p id="docViewCap"></p>
+    <button class="icon" id="docViewDel" type="button" aria-label="Bijlage verwijderen" title="Bijlage verwijderen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>
+    <button class="icon" id="docViewClose" type="button" aria-label="Sluiten" title="Sluiten"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="doc-view-img" id="docViewImg"></div>
+</div>
 <div class="sheet-back hv-sheetback" id="hvSheet" hidden>
   <div class="sheet hv-sheet" role="dialog" aria-modal="true" aria-label="Klus" id="hvSheetBody"></div>
 </div>
@@ -2098,6 +2187,7 @@ function hideSplash() {
   })), Math.max(0, min - performance.now()));
 }
 setTimeout(hideSplash, 4500); // vangnet als de app niet klaar raakt; hideSplash wacht zelf de 3,69 s af
+let docs = []; // Papieren (lists-v133)
 let items = [], houses = [], tasks = [], allTasks = [], view = "task", busy = false; // allTasks: ook opgeruimde (gearchiveerde) taken, voor Analytics
 const $ = id => document.getElementById(id);
 // Instellingen en bewaarde gegevens op dit toestel. localStorage kan ontbreken (privévenster): dan gewoon niets bewaren.
@@ -2127,7 +2217,7 @@ function errText(e) {
 }
 
 const VIEWS = { task: ["tabTask", "viewTask", "Ordo"], list: ["tabList", "viewList", "Boodschappen"], std: ["tabStd", "viewStd", "Vaste items"],
-                house: ["tabHouse", "viewHouse", "Huisvader"] };
+                house: ["tabHouse", "viewHouse", "Huisvader"], docs: ["tabDocs", "viewDocs", "Papieren"] };
 // Dichtstbijzijnde element dat zelf scrolt (anders het middenstuk)
 function scrollParent(el) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
@@ -2194,6 +2284,9 @@ function setSub() {
   const subs = {
     list: () => { const o = n("cntList"), d = kids("ulListDone"); return [o + " op je lijst", d ? d + " in mandje" : ""].filter(Boolean).join(" · "); },
     std: () => plural(n("cntStd"), "vast item", "vaste items"),
+    docs: () => { if (!docs.length) return "";
+      const s = docs.filter(docSoon).length, f = docs.reduce((n, d) => n + d.files.length, 0);
+      return [docs.length + (docs.length === 1 ? " document" : " documenten"), s ? s + " binnenkort" : "", f ? f + (f === 1 ? " bijlage" : " bijlagen") : ""].filter(Boolean).join(" · "); },
     house: () => { const o = houses.filter(h => !h.done), y = houses.filter(h => h.yearly).length, p = o.filter(h => hvTask(h)).length;
       return [plural(o.length, "klus open", "klussen open"), y ? y + " jaarlijks" : "", p ? p + " ingepland" : ""].filter(Boolean).join(" · "); },
   };
@@ -2473,7 +2566,7 @@ function render() {
   if (loaded || !userId) hideSplash();
   document.body.classList.toggle("not-loaded", !loaded && !!userId); // inlogscherm nooit verbergen
   if (loaded && !was && userId && !document.getElementById("splash")) { document.body.classList.add("just-loaded"); setTimeout(() => document.body.classList.remove("just-loaded"), 700); }
-  renderTasks(); renderShopping(); renderHouse();
+  renderTasks(); renderShopping(); renderHouse(); renderDocs();
   if (focused) document.querySelector(`[data-grip="${focused}"]`)?.focus();
 }
 
@@ -4707,7 +4800,7 @@ function openHvPlan(h) {
   hvDays(day);
   $("hvPlanDlg").hidden = false;
 }
-function closeHvPlan() { $("hvPlanDlg").hidden = true; hvPlanFor = null; }
+function closeHvPlan() { $("hvPlanDlg").hidden = true; hvPlanFor = null; docPlanFor = null; $("hvPlanDlg").classList.remove("doc-plan"); }
 // Snelkeuze: de komende 7 dagen (vrije dagen volgens het werkrooster krijgen een stippellijn)
 function hvDays(sel) {
   const box = $("hvPlanDays"), d0 = new Date(today() + "T12:00"); box.replaceChildren();
@@ -5357,7 +5450,394 @@ function drawGcal() {
   box.replaceChildren(...(feeds.length ? [list] : []), st, ...general, form, help);
 }
 
-const tables = [taskCol, col, houseCol, feedCol];
+// ── Papieren (administratie, lists-v133, 21/12): garanties, contracten, verzekeringen en belastingpapieren, met foto's of scans erbij.
+// Per document: soort, bij wie, nummer, begin- en einddatum, opzegtermijn, stilzwijgend verlengd, bedrag (per maand/kwartaal/jaar) en bijlagen.
+// Ordo rekent de eerstvolgende deadline uit (garantie loopt af, opzeggen vóór, vervaldag, indienen vóór) en zet wat binnen 60 dagen valt bij Let op,
+// met Plan in naar de Planner. (21/12 Bjorn: geen vaste lasten en geen Aurum-koppeling, dat ziet hij al in Aurum.)
+// Bijlagen: een foto wordt op het toestel verkleind (max. 1600 px, JPEG) vóór hij bewaard wordt. Het bestand gaat naar Supabase Storage
+// (privé-bucket lists-docs, map <user_id>/<document>/, migratie 016); in de tabel staat alleen het pad. Tonen gebeurt met tijdelijke links (1 uur).
+// Wissen (document of bijlage) haalt het bestand pas weg als "Ongedaan maken" voorbij is.
+const DOC_KINDS = { garantie: "Garanties", contract: "Contracten", verzekering: "Verzekeringen", belasting: "Belastingen" };
+const DOC_ONE = { garantie: "Garantie", contract: "Contract", verzekering: "Verzekering", belasting: "Belasting" };
+const DOC_END = { garantie: "Garantie tot", contract: "Einddatum", verzekering: "Vervaldag", belasting: "Indienen vóór" };
+const DOC_PER = { maand: "per maand", kwartaal: "per kwartaal", jaar: "per jaar", eenmalig: "eenmalig" };
+const DOC_SOON = 60;
+const DOC_ICO = {
+  garantie: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m8.8 12 2.2 2.2 4.4-4.6"/>',
+  contract: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h4"/>',
+  verzekering: '<path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9Z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/>',
+  belasting: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="m9.5 14.5 5-5"/><circle cx="9.8" cy="9.8" r=".9"/><circle cx="14.2" cy="14.2" r=".9"/>',
+  clip: '<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>',
+  cam: '<path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.2" r="3.6"/>',
+  pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><text x="12" y="17.5" font-size="5.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">PDF</text>',
+};
+const docSvg = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${DOC_ICO[k]}</svg>`;
+const DOC_BUCKET = "lists-docs";
+// Tijdelijke links naar de bestanden: per pad { url, exp }. Een foto die je net toevoegde, staat er meteen (lokaal).
+const docUrls = new Map(), docUrlWant = new Set(); let docUrlT = 0;
+function docSrc(f) {
+  if (f.data) return f.data; // oud voorbeeldformaat
+  if (!f.path) return null;
+  const u = docUrls.get(f.path);
+  if (u && u.exp > Date.now()) return u.url; // ook null: kort geleden mislukt, niet meteen opnieuw vragen
+  docUrlWant.add(f.path); clearTimeout(docUrlT); docUrlT = setTimeout(docUrlFetch, 30);
+  return null;
+}
+async function docUrlFetch() {
+  const paths = [...docUrlWant]; docUrlWant.clear(); if (!paths.length || !userId) return;
+  let res; try { res = await sb.storage.from(DOC_BUCKET).createSignedUrls(paths, 3600); } catch (e) { res = { error: e }; }
+  if (res.error || !res.data) { paths.forEach(p => docUrls.set(p, { url: null, exp: Date.now() + 60e3 })); return; }
+  for (const r of res.data) docUrls.set(r.path, { url: r.signedUrl || null, exp: Date.now() + (r.signedUrl ? 50 * 60e3 : 5 * 60e3) });
+  renderDocs();
+}
+// Bestanden in Storage wissen zodra "Ongedaan maken" voorbij is en niemand ze nog gebruikt
+function docPurgeLater(paths) {
+  paths = paths.filter(Boolean); if (!paths.length) return;
+  setTimeout(() => {
+    const live = new Set(docs.flatMap(d => d.files.map(f => f.path)));
+    const gone = paths.filter(p => !live.has(p));
+    if (gone.length && userId) sb.storage.from(DOC_BUCKET).remove(gone).catch(() => {});
+  }, 8000);
+}
+let docSoonOff = false; // ✕ bij Let op: weg tot je Papieren opnieuw opent (Bjorn 21/12)
+let docFilter = pref.get("lists-doc-filter") || "", docQuery = "", docOpen = null, docPlanFor = null, docTimer = null, docViewing = null;
+const docCol = collection("lists_docs", r => {
+  docs = r.map(d => ({ ...d, kind: DOC_KINDS[d.kind] ? d.kind : "contract", files: Array.isArray(d.files) ? d.files : [], created: d.created || 0,
+    amount: d.amount != null && d.amount !== "" && !isNaN(d.amount) ? Number(d.amount) : null, notice: Number.isInteger(d.notice) ? d.notice : 0,
+    renew: !!d.renew, per: DOC_PER[d.per] ? d.per : "maand", taskId: d.taskId || null,
+    begins: typeof d.begins === "string" ? d.begins.slice(0, 10) : null, ends: typeof d.ends === "string" ? d.ends.slice(0, 10) : null }));
+});
+
+// Datums (dagsleutels jjjj-mm-dd, rekenen op de middag zodat zomeruur niets verschuift)
+const docD = k => new Date(k + "T12:00");
+const docAddM = (k, m) => { const d = docD(k), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dkey(d); };
+const docAddD = (k, n) => { const d = docD(k); d.setDate(d.getDate() + n); return dkey(d); };
+const daysTo = k => Math.round((docD(k) - docD(today())) / 864e5);
+const docFmt = k => docD(k).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" });
+const inDays = n => n === 0 ? "vandaag" : n === 1 ? "morgen" : n < 0 ? `${-n} dagen geleden` : `over ${n} dagen`;
+const euro = v => v.toLocaleString("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const kb = n => n >= 1e6 ? (n / 1e6).toLocaleString("nl-BE", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(n / 1e3)) + " kB";
+const docCanEnd = d => d.kind === "contract" || d.kind === "verzekering";
+
+// Eerstvolgende einddatum: stilzwijgend verlengd = telkens een jaar verder, tot ze vandaag of later valt
+function docEnd(d) {
+  if (!d.ends) return null;
+  let e = d.ends, i = 0;
+  if (d.renew) while (daysTo(e) < 0 && i++ < 60) e = docAddM(e, 12);
+  return e;
+}
+// Eerstvolgende deadline: { day, what, short }. Opzegtermijn voorbij bij een stilzwijgend verlengd contract = volgend jaar opnieuw.
+function docDeadline(d) {
+  let e = docEnd(d); if (!e) return null;
+  if (docCanEnd(d) && d.notice > 0) {
+    let o = docAddM(e, -d.notice);
+    if (d.renew && daysTo(o) < 0) { e = docAddM(e, 12); o = docAddM(e, -d.notice); }
+    return { day: o, end: e, what: "Opzeggen vóór", short: "opzeggen vóór " + docFmt(o) };
+  }
+  const past = daysTo(e) < 0;
+  const what = { garantie: past ? "Garantie verlopen op" : "Garantie loopt af op", contract: past ? "Afgelopen op" : "Loopt af op", verzekering: "Vervaldag", belasting: "Indienen vóór" }[d.kind];
+  const short = { garantie: (past ? "verlopen " : "tot ") + docFmt(e), contract: (past ? "afgelopen " : "tot ") + docFmt(e), verzekering: "vervalt " + docFmt(e), belasting: "vóór " + docFmt(e) }[d.kind];
+  return { day: e, end: e, what, short };
+}
+const docSoon = d => { const x = docDeadline(d), n = x && daysTo(x.day); return x && n >= 0 && n <= DOC_SOON ? x : null; };
+const docOld = d => !d.renew && d.kind !== "belasting" && d.ends && daysTo(d.ends) < 0;
+const docTask = d => d.taskId ? tasks.find(t => t.id === d.taskId) || null : null;
+const docPick = d => (!docFilter || d.kind === docFilter) &&
+  (!docQuery || [d.name, d.party, d.ref, d.notes, DOC_ONE[d.kind]].some(x => x && x.toLocaleLowerCase("nl").includes(docQuery)));
+// Soort raden uit de naam bij toevoegen (anders de gekozen filter, anders Contract)
+const docGuess = name => /garantie|kassaticket|factuur|aankoop/i.test(name) ? "garantie" : /verzeker|polis|familiale|omnium|hospitalisatie|brand/i.test(name) ? "verzekering"
+  : /belasting|aanslag|aangifte|fiscaal|attest|myminfin|tax/i.test(name) ? "belasting" : /contract|abonnement|huur|energie|internet|gsm/i.test(name) ? "contract" : docFilter || "contract";
+
+function docSub(d) {
+  const x = docDeadline(d), bits = [];
+  if (d.party) bits.push(d.party);
+  if (d.amount) bits.push(d.per === "eenmalig" || !docCanEnd(d) ? euro(d.amount) : `${euro(d.amount)} ${DOC_PER[d.per].replace("per ", "/ ")}`);
+  if (x) bits.push(x.short);
+  return bits.join(" · ");
+}
+function docThumb(d) {
+  const t = el("span", "doc-thumb"), img = d.files.find(f => /^image\//.test(f.type)), src = img && docSrc(img);
+  if (src) { const i = el("img"); i.src = src; i.alt = ""; i.loading = "lazy"; t.append(i); } else t.innerHTML = docSvg(d.kind);
+  return t;
+}
+function docOpenBtn(d, sub) {
+  const open = el("button", "doc-open"); open.type = "button"; open.setAttribute("aria-label", "Open " + d.name);
+  const txt = el("span", "doc-txt"); txt.append(el("span", "doc-nm", d.name)); if (sub) txt.append(el("span", "doc-sub", sub));
+  open.append(docThumb(d), txt);
+  open.onclick = () => { if (Date.now() < swipedUntil || Date.now() < dragSuppress) return; openDocSheet(d.id); };
+  return open;
+}
+function docLi(d) {
+  const li = el("li", "doc-row" + (docOld(d) ? " old" : "")), open = docOpenBtn(d, docSub(d)), s = docSoon(d);
+  if (s) { const n = daysTo(s.day); open.append(el("span", "doc-due" + (n <= 14 ? " hot" : ""), n <= 1 ? inDays(n) : n + " d")); }
+  if (d.files.length) { const c = el("span", "doc-clip"); c.innerHTML = docSvg("clip"); c.append(String(d.files.length)); c.title = d.files.length === 1 ? "1 bijlage" : d.files.length + " bijlagen"; open.append(c); }
+  li.append(open);
+  swipe(li, { text: "Openen", tone: "pos", fn: () => openDocSheet(d.id) }, { text: "Verwijderen", tone: "neg", fn: () => docDelete(d) });
+  return li;
+}
+function docSoonLi(d) {
+  const x = docSoon(d), n = daysTo(x.day), li = el("li", "doc-soon");
+  const open = docOpenBtn(d, `${x.what} ${docFmt(x.day)} · ${inDays(n)}`), t = docTask(d);
+  const p = el("button", "hv-plan" + (t ? " on" : "")); p.type = "button";
+  p.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS.cal}</svg>`; p.append(t ? (t.done ? "Gedaan" : hvShort(new Date(t.day + "T12:00"))) : "Plan in");
+  p.setAttribute("aria-label", t ? `Ingepland op ${dayLong(t.day)}, ander moment kiezen` : "Plan in: " + d.name);
+  p.onclick = () => openDocPlan(d);
+  li.append(open, p);
+  return li;
+}
+function docDelete(d) { removeWithUndo(docCol, [d], null, `${d.name} verwijderd.`); docPurgeLater(d.files.map(f => f.path)); }
+
+function renderDocs() {
+  const list = docs.filter(docPick), soon = docs.filter(d => docSoon(d) && (!docFilter || d.kind === docFilter))
+    .sort((a, b) => daysTo(docSoon(a).day) - daysTo(docSoon(b).day));
+  $("cntDocs").textContent = docs.filter(d => docSoon(d) && daysTo(docSoon(d).day) <= 14).length || "";
+  $("docSoonBox").hidden = !soon.length || !!docQuery || docSoonOff;
+  $("ulDocSoon").replaceChildren(...soon.map(docSoonLi));
+  // per soort, verlopen garanties onderaan
+  const box = $("docGroups"); box.replaceChildren();
+  for (const k of Object.keys(DOC_KINDS)) {
+    const g = list.filter(d => d.kind === k).sort((a, b) => (docOld(a) - docOld(b)) || a.name.localeCompare(b.name, "nl"));
+    if (!g.length) continue;
+    const lbl = el("div", "section-label"); lbl.append(el("span", null, DOC_KINDS[k]), el("span", null, String(g.length)));
+    const ul = el("ul", "list doc-list"); ul.append(...g.map(docLi));
+    box.append(lbl, ul);
+  }
+  const none = !list.length && loaded;
+  $("emptyDocs").hidden = !none;
+  $("emptyDocsT").textContent = docs.length ? "Niets gevonden" : "Nog geen papieren";
+  $("emptyDocsS").textContent = docs.length ? (docQuery ? `Niets met "${$("inDoc").value.trim()}". Tik op Voeg toe om het als nieuw document te bewaren.` : "Geen papieren van deze soort.")
+    : "Garanties, contracten, verzekeringen en belastingpapieren, met een foto of scan erbij. Ordo zegt het op tijd als iets afloopt of als je moet opzeggen.";
+  $("docFilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === docFilter));
+  if (docOpen) { if (!docs.some(d => d.id === docOpen)) closeDocSheet(); else docSheetRefresh(); }
+}
+$("docSoonX").onclick = () => { docSoonOff = true; renderDocs(); };
+$("tabDocs").addEventListener("click", () => { if (view !== "docs" && docSoonOff) { docSoonOff = false; renderDocs(); } }, true);
+$("docFilter").onclick = e => { const b = e.target.closest("button"); if (!b) return; docFilter = b.dataset.k; pref.set("lists-doc-filter", docFilter); renderDocs(); };
+// Eén veld: typen = zoeken in je papieren, Voeg toe = nieuw document met die naam (en meteen het blad open om de rest in te vullen)
+$("inDoc").oninput = () => { docQuery = $("inDoc").value.trim().toLocaleLowerCase("nl"); renderDocs(); };
+$("addDoc").onsubmit = e => {
+  e.preventDefault();
+  const name = $("inDoc").value.trim();
+  if (!name) { say("Typ eerst een naam in het veld, bv. Garantie koelkast, en tik dan op Voeg toe."); $("inDoc").focus(); return; }
+  const id = crypto.randomUUID(), kind = docGuess(name);
+  docCol.add({ name, kind, party: null, ref: null, begins: kind === "garantie" ? today() : null, ends: null, notice: 0, renew: false, amount: null,
+    per: kind === "garantie" || kind === "belasting" ? "eenmalig" : "maand", notes: null, files: [], taskId: null, created: Date.now() }, id);
+  $("inDoc").value = ""; docQuery = ""; $("inDoc").blur();
+  setTimeout(() => openDocSheet(id), 60);
+};
+
+// ── Glazen blad van een document (zelfde blad als bij een klus). Alles wordt meteen bewaard.
+function docPatch(patch) { const d = docs.find(x => x.id === docOpen); if (d) docCol.doc(d.id).update(patch); }
+function docBind(inp, key, parse = v => v.trim() || null) {
+  inp.dataset.f = key;
+  const save = () => { const d = docs.find(x => x.id === docOpen); if (!d) return; const v = parse(inp.value); if ((v ?? null) !== (d[key] ?? null)) docPatch({ [key]: v }); };
+  inp._save = save;
+  inp.oninput = () => { clearTimeout(docTimer); docTimer = setTimeout(save, 700); };
+  inp.onchange = inp.onblur = () => { clearTimeout(docTimer); save(); };
+  return inp;
+}
+function openDocSheet(id) {
+  if (hvOpen) closeHvSheet();
+  docOpen = id; drawDocSheet();
+  const b = $("hvSheet"); b.classList.remove("closing"); b.hidden = false; document.body.classList.add("sheet-open");
+  $("hvSheetBody").setAttribute("aria-label", "Document"); $("hvSheetBody").scrollTop = 0;
+}
+function closeDocSheet() {
+  clearTimeout(docTimer);
+  $("hvSheetBody").querySelectorAll("[data-f]").forEach(i => i._save && i._save());
+  docOpen = null; $("hvSheetBody").setAttribute("aria-label", "Klus");
+  closeHvSheet(); // zelfde blad, zelfde animatie
+}
+function docSheetRefresh() {
+  const d = docs.find(x => x.id === docOpen); if (!d) return;
+  const act = document.activeElement;
+  if (act && $("hvSheetBody").contains(act) && act.matches("input, textarea, select")) { docMeta(d); return; }
+  const y = $("hvSheetBody").scrollTop; drawDocSheet(); $("hvSheetBody").scrollTop = y;
+}
+function docMeta(d) {
+  const m = $("doc-smeta"); if (!m) return; m.replaceChildren();
+  const x = docDeadline(d), t = docTask(d);
+  m.append(el("span", null, DOC_ONE[d.kind]));
+  if (x) m.append(el("span", null, `${x.what} ${docFmt(x.day)} (${inDays(daysTo(x.day))})`));
+  if (t) m.append(icoTxt("hv-when", "cal", `In je Planner op ${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
+}
+const docSec = (label, ...kids) => { const s = el("div", "sh-sec"); s.append(el("span", null, label), ...kids); return s; };
+const docTxt = (val, ph, aria, max = 200) => { const i = el("input", "txt"); i.value = val || ""; i.placeholder = ph; i.maxLength = max; i.autocomplete = "off"; i.setAttribute("aria-label", aria); i.enterKeyHint = "done";
+  i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }; return i; };
+const docSel = (opts, val, aria) => { const s = el("select"); s.setAttribute("aria-label", aria);
+  for (const [v, t] of opts) { const o = el("option", null, t); o.value = v; if (String(v) === String(val ?? "")) o.selected = true; s.append(o); } return s; };
+function drawDocSheet() {
+  const d = docs.find(x => x.id === docOpen), body = $("hvSheetBody"); if (!d) return;
+  body.replaceChildren();
+  const grab = el("div", "hv-grab"); grab.onclick = closeDocSheet; body.append(grab);
+  // naam
+  const top = el("div", "sh-top"), name = el("textarea"); name.rows = 1; name.value = d.name; name.maxLength = 200; name.setAttribute("aria-label", "Naam van het document"); name.enterKeyHint = "done";
+  name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); name.blur(); } };
+  name.onblur = () => { const v = name.value.trim(); if (!v) { name.value = d.name; return; } if (v !== d.name) docPatch({ name: v }); };
+  top.append(name); body.append(top);
+  const meta = el("div", "hv-smeta"); meta.id = "doc-smeta"; body.append(meta); docMeta(d);
+  // soort
+  const row = el("div", "sh-row"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Soort");
+  for (const k of Object.keys(DOC_KINDS)) {
+    const b = el("button", "toggle" + (d.kind === k ? " on" : ""), DOC_ONE[k]); b.type = "button"; b.setAttribute("aria-pressed", d.kind === k);
+    b.onclick = () => { if (d.kind !== k) docPatch({ kind: k, ...(docCanEnd({ kind: k }) ? {} : { per: "eenmalig", notice: 0, renew: false }) }); };
+    row.append(b);
+  }
+  body.append(docSec("Soort", row));
+  // gegevens
+  const grid = el("div", "doc-grid");
+  grid.append(docSec("Bij", docBind(docTxt(d.party, d.kind === "garantie" ? "Winkel, bv. Krëfel" : d.kind === "belasting" ? "bv. FOD Financiën" : "Firma, bv. Ethias", "Bij wie"), "party")));
+  grid.append(docSec(d.kind === "verzekering" ? "Polisnummer" : d.kind === "belasting" ? "Aanslagjaar of nummer" : d.kind === "garantie" ? "Serienummer" : "Klantnummer", docBind(docTxt(d.ref, "", "Nummer"), "ref")));
+  const dIn = (v, aria) => { const i = el("input"); i.type = "date"; i.value = v || ""; i.setAttribute("aria-label", aria); return i; };
+  const pd = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  grid.append(docSec(d.kind === "garantie" ? "Gekocht op" : d.kind === "belasting" ? "Ontvangen op" : "Begindatum", docBind(dIn(d.begins, "Begindatum"), "begins", pd)));
+  grid.append(docSec(DOC_END[d.kind], docBind(dIn(d.ends, DOC_END[d.kind]), "ends", pd)));
+  if (docCanEnd(d)) {
+    grid.append(docSec("Opzegtermijn", docBind(docSel([[0, "Geen"], [1, "1 maand"], [2, "2 maanden"], [3, "3 maanden"], [6, "6 maanden"]], d.notice, "Opzegtermijn"), "notice", v => parseInt(v, 10) || 0)));
+    const rn = el("button", "toggle" + (d.renew ? " on" : ""), "↻ Verlengt vanzelf"); rn.type = "button"; rn.setAttribute("aria-pressed", d.renew);
+    rn.onclick = () => docPatch({ renew: !d.renew });
+    const r = el("div", "sh-row"); r.append(rn); grid.append(docSec("Verlenging", r));
+  }
+  // bedrag
+  const amt = el("input", "txt"); amt.inputMode = "decimal"; amt.value = d.amount != null ? String(d.amount).replace(".", ",") : ""; amt.placeholder = "0,00"; amt.setAttribute("aria-label", "Bedrag in euro");
+  amt.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); amt.blur(); } };
+  docBind(amt, "amount", v => { const n = parseFloat(v.replace(/\s|€/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; });
+  const money = el("div", "doc-money"); money.append(amt);
+  if (docCanEnd(d)) money.append(docBind(docSel(Object.entries(DOC_PER), d.per, "Hoe vaak"), "per", v => v));
+  grid.append(docSec(d.kind === "garantie" ? "Aankoopprijs" : d.kind === "belasting" ? "Bedrag (terug of te betalen)" : "Bedrag", money));
+  [...grid.children].slice(-1)[0].classList.add("wide");
+  body.append(grid);
+  // bijlagen
+  const files = el("div", "doc-files");
+  d.files.forEach((f, i) => {
+    const b = el("button", "doc-file"); b.type = "button"; b.setAttribute("aria-label", `Bijlage ${i + 1} bekijken`);
+    const src = /^image\//.test(f.type) && docSrc(f);
+    if (src) { const im = el("img"); im.src = src; im.alt = ""; b.append(im); } else b.innerHTML = docSvg(/^image\//.test(f.type) ? "cam" : "pdf");
+    b.append(el("small", null, kb(f.size || 0)));
+    b.onclick = () => openDocView(d.id, f.id); files.append(b);
+  });
+  const add = el("label", "doc-addfile"), inp = el("input"); inp.type = "file"; inp.accept = "image/*,application/pdf"; inp.multiple = true;
+  add.innerHTML = docSvg("cam"); add.append(el("span", null, "Foto of scan"), inp);
+  inp.onchange = () => { const list = [...inp.files]; inp.value = ""; if (list.length) docAddFiles(d.id, list, add); };
+  files.append(add);
+  const tot = d.files.reduce((s, f) => s + (f.size || 0), 0);
+  body.append(docSec("Bijlagen", files, el("p", "doc-hint", d.files.length ? `${d.files.length === 1 ? "1 bijlage" : d.files.length + " bijlagen"}, samen ${kb(tot)}. Foto's worden op je gsm verkleind voor ze bewaard worden.`
+    : "Trek een foto van het papier of kies een scan (pdf). Ordo verkleint foto's tot ± 200 kB.")));
+  // notities
+  const notes = el("textarea"); notes.value = d.notes || ""; notes.maxLength = 4000; notes.rows = 2; notes.placeholder = "Waar ligt het origineel, wat is gedekt, wie bellen…"; notes.setAttribute("aria-label", "Notities");
+  body.append(docSec("Notities", docBind(notes, "notes")));
+  // knoppen
+  const acts = el("div", "hv-acts"), x = docDeadline(d), t = docTask(d);
+  if (x && daysTo(x.day) >= 0) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = d.id; closeDocSheet(); openDocPlan(docs.find(y => y.id === id)); }; acts.append(p); }
+  const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeDocSheet;
+  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeDocSheet(); docDelete(d); };
+  acts.append(ok, del); body.append(acts);
+}
+$("hvSheet").onclick = e => { if (e.target === $("hvSheet")) (docOpen ? closeDocSheet : closeHvSheet)(); };
+dismissable({ close: closeDocSheet, open: () => !!docOpen && $("docView").hidden, esc: true });
+
+// Foto verkleinen op het toestel: langste zijde max. 1600 px, JPEG 72 %. Een pdf blijft zoals hij is (max. 3 MB).
+const docReadURL = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+async function docShrink(file) {
+  if (!/^image\/(jpeg|png|webp|heic|heif|gif)/i.test(file.type)) {
+    if (file.type && file.type !== "application/pdf") throw new Error("soort");
+    if (file.size > 3e6) throw new Error("te groot");
+    return { type: file.type || "application/pdf", data: await docReadURL(file), size: file.size, orig: file.size };
+  }
+  let bmp = null;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, s = Math.min(1, 1600 / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  const data = c.toDataURL("image/jpeg", .72);
+  return { type: "image/jpeg", data, size: Math.round((data.length - 23) * .75), orig: file.size, w: c.width, h: c.height };
+}
+async function docAddFiles(id, list, btnEl) {
+  btnEl.classList.add("busy");
+  const added = [];
+  for (const f of list.slice(0, 6)) {
+    try {
+      const x = await docShrink(f), fid = crypto.randomUUID(), ext = x.type === "application/pdf" ? "pdf" : "jpg";
+      const path = `${userId}/${id}/${fid}.${ext}`, blob = await (await fetch(x.data)).blob();
+      const up = await sb.storage.from(DOC_BUCKET).upload(path, blob, { contentType: x.type, upsert: false });
+      if (up.error) throw new Error(navigator.onLine ? "upload" : "offline");
+      docUrls.set(path, { url: x.data, exp: Infinity }); // meteen tonen zonder opnieuw te downloaden
+      const { data: _d, ...meta } = x;
+      added.push({ id: fid, name: (f.name || "bijlage").slice(0, 120), at: Date.now(), path, ...meta });
+    } catch (e) {
+      say(`${f.name || "Bestand"} lukte niet${e.message === "te groot" ? ": een pdf mag max. 3 MB zijn" : e.message === "soort" ? ": alleen foto's en pdf" : e.message === "offline" ? ": geen verbinding. Probeer opnieuw als je bereik hebt" : ""}.`);
+    }
+  }
+  btnEl.classList.remove("busy");
+  const d = docs.find(x => x.id === id); if (!d || !added.length) return;
+  docCol.doc(id).update({ files: [...d.files, ...added] });
+  const o = added.reduce((s, f) => s + f.orig, 0), n = added.reduce((s, f) => s + f.size, 0);
+  say(added.length === 1 ? (o > n * 1.2 ? `Bijlage bewaard: ${kb(o)} verkleind tot ${kb(n)}.` : `Bijlage bewaard (${kb(n)}).`) : `${added.length} bijlagen bewaard: ${kb(o)} verkleind tot ${kb(n)}.`);
+}
+// Bijlage groot bekijken (tik buiten de foto of ✕ = sluiten), met verwijderen en Ongedaan maken
+function openDocView(id, fid) {
+  const d = docs.find(x => x.id === id), f = d && d.files.find(x => x.id === fid); if (!f) return;
+  docViewing = { id, fid };
+  const src = docSrc(f); if (!src) { say("De bijlage is nog aan het laden, of er is geen verbinding."); return; }
+  const box = $("docViewImg"); box.replaceChildren();
+  if (/^image\//.test(f.type)) { const im = el("img"); im.src = src; im.alt = d.name; box.append(im); }
+  else { const a = el("a", "btn", "Pdf openen"); a.href = src; a.target = "_blank"; a.rel = "noopener"; box.append(a); }
+  $("docViewCap").textContent = `${d.name} · ${kb(f.size || 0)}${f.at ? " · " + new Date(f.at).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : ""}`;
+  $("docView").hidden = false;
+}
+function closeDocView() { $("docView").hidden = true; $("docViewImg").replaceChildren(); docViewing = null; }
+$("docViewClose").onclick = closeDocView;
+$("docViewImg").onclick = e => { if (e.target === $("docViewImg")) closeDocView(); };
+$("docViewDel").onclick = () => {
+  const v = docViewing, d = v && docs.find(x => x.id === v.id); closeDocView(); if (!d) return;
+  const before = d.files; docCol.doc(d.id).update({ files: before.filter(f => f.id !== v.fid) });
+  say("Bijlage verwijderd.", () => docCol.doc(d.id).update({ files: before }));
+  docPurgeLater(before.filter(f => f.id === v.fid).map(f => f.path));
+};
+dismissable({ close: closeDocView, open: () => !$("docView").hidden, esc: true });
+
+// ── Plan in vanuit Papieren: zelfde venster als bij een klus. Voorstel: twee weken vóór de deadline (of vandaag als dat al voorbij is).
+const docTaskName = d => { const x = docDeadline(d);
+  return x && x.what.startsWith("Opzeggen") ? `${d.name}: opzeggen of houden?` : d.kind === "garantie" ? `${d.name}: garantie nakijken` : d.kind === "belasting" ? `${d.name}: indienen` : `${d.name}: vervaldag`; };
+function openDocPlan(d) {
+  if (!d) return;
+  const t = docTask(d), x = docDeadline(d);
+  hvPlanFor = null; docPlanFor = d.id;
+  $("hvPlanName").textContent = docTaskName(d) + (x ? ` (${x.what.toLocaleLowerCase("nl")} ${docFmt(x.day)})` : "");
+  let day = t ? t.day : x ? docAddD(x.day, -14) : today(); if (day < today()) day = today();
+  $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
+  $("hvPlanDur").value = t ? String(t.minutes || "") : "30";
+  $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";
+  hvDays(day);
+  $("hvPlanDlg").classList.add("doc-plan"); // Bjorn 21/12: alleen een dag, geen uur of duur
+  $("hvPlanDlg").hidden = false;
+}
+function docPlanGo() {
+  const d = docs.find(x => x.id === docPlanFor); if (!d) { closeHvPlan(); return; }
+  const day = $("hvPlanDay").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { say("Kies een dag."); return; }
+  const startTime = null, minutes = null; // taak zonder uur, op die dag
+  const x = docDeadline(d), name = docTaskName(d), t = docTask(d);
+  if (t) taskCol.doc(t.id).update({ day, startTime, minutes, later: false, done: false, doneAt: null });
+  else {
+    const id = crypto.randomUUID();
+    const notes = [`Uit Papieren: ${d.name}`, x ? `${x.what} ${docFmt(x.day)}` : "", d.party ? "Bij " + d.party : "", d.ref ? "Nummer " + d.ref : ""].filter(Boolean).join(". ") + ".";
+    taskCol.add({ name, link: null, later: false, day, startTime, minutes, subtasks: [], notes, done: false, doneAt: null, sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
+    docCol.doc(d.id).update({ taskId: id });
+  }
+  closeHvPlan();
+  say(`${name} staat in je Planner op ${dayLong(day)}${startTime ? " om " + startTime : ""}.`);
+}
+function docPlanOff() {
+  const d = docs.find(x => x.id === docPlanFor), t = d && docTask(d); closeHvPlan(); if (!t) return;
+  taskCol.doc(t.id).delete(); docCol.doc(d.id).update({ taskId: null });
+  say(`${d.name} staat niet meer in de Planner.`, () => { taskCol.restore(t.id); docCol.doc(d.id).update({ taskId: t.id }); });
+}
+{ const go = $("hvPlanGo").onclick, off = $("hvPlanOff").onclick;
+  $("hvPlanGo").onclick = () => docPlanFor ? docPlanGo() : go();
+  $("hvPlanOff").onclick = () => docPlanFor ? docPlanOff() : off(); }
+
+const tables = [taskCol, col, houseCol, feedCol, docCol];
 const loadAll = () => tables.forEach(t => t.load());
 
 // Status rechtsboven: groen als de database bereikbaar is, de live verbinding open staat en niets meer wacht.

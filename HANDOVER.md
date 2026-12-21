@@ -20,6 +20,7 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 | **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, label, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
+| **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel. | Nee, privé |
 | **Huisvader** (sinds 7/12) | Klussen in en rond het huis: soort (onderhoud/herstelling/nieuw), ↻ jaarlijks (komt een jaar na afvinken terug), 📅 Plan in → taak in de Planner (link `house`, `task_id` op de klus); taak afvinken = klus klaar. Challenges en Later kopen zijn op 7/12 gewist (back-up in `import/`). | Nee, privé |
 
 Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Planner en Huisvader zijn van haar alleen.
@@ -28,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v132 (20/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v133 (21/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v133** (21/12): nieuw tabblad **Papieren** (garanties, contracten, verzekeringen, belastingen met foto's in Supabase Storage, Let op binnen 60 dagen, Plan in met alleen een dag). Migratie 016.
 - **lists-v132** (20/12): opstartscherm zonder slogan "Orde uit chaos" en nog maar 1x per dag (daarna opent de app meteen).
 - **lists-v131** (17/12): menubalk verdeelt de 4 tabbladen gelijkmatig (4 kolommen i.p.v. 5).
 - **lists-v130** (17/12): taakblad met afvinkvakje + pijltje (i.p.v. Klaar); takenlijst volgt de volgorde van de agenda.
@@ -162,6 +164,7 @@ B lists/
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
 | `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label`, `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
+| `lists_docs` | Papieren | `name`, `kind` (garantie/contract/verzekering/belasting), `party`, `ref`, `begins`, `ends`, `notice` (maanden), `renew`, `amount`, `per`, `notes`, `files` (jsonb-lijst `{id,name,type,size,path,at}`; bestand in Storage `lists-docs/<user_id>/…`), `task_id` |
 | `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak), `notes`, `subtasks` (zelfde vorm als bij taken) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
 | `lists_household_members` | Wie in welk huishouden zit (één per gebruiker) | `user_id`, `household_id` |
