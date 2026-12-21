@@ -3832,27 +3832,42 @@ function blockDrag(e, b, t, touch) {
 // zolang je vinger of muis bij de boven- of
 // onderrand staat, scrolt de agenda vanzelf verder (sneller naarmate je dichter bij de rand zit), ook als je niet beweegt.
 // De onderrand houdt rekening met de menubalk die op de gsm over de agenda ligt. again() zet het spookblok opnieuw onder je vinger.
-let asRaf = 0, asPt = null, asAgain = null;
+// lists-v135 (Bjorns filmpje 21/12): op de gsm schoot de agenda in een fractie van een seconde over de hele dag. Nu rekent de snelheid
+// in pixels per seconde (niet per beeldje: een iPhone tekent 120 beeldjes per seconde), start ze traag en loopt ze rustig op zolang je blijft staan.
+let asRaf = 0, asPt = null, asAgain = null, asT = 0, asHeld = 0, asRest = { x: 0, y: 0 };
 function tlAutoScroll(ev, again) {
   asPt = { x: ev.clientX, y: ev.clientY }; asAgain = again || null;
-  if (!asRaf) asRaf = requestAnimationFrame(asStep);
+  if (!asRaf) { asT = 0; asRaf = requestAnimationFrame(asStep); }
 }
-function tlAutoStop() { cancelAnimationFrame(asRaf); asRaf = 0; asPt = null; asAgain = null; }
-function asStep() {
-  asRaf = 0; if (!asPt || !dragging) return;
+function tlAutoStop() { cancelAnimationFrame(asRaf); asRaf = 0; asPt = null; asAgain = null; asHeld = 0; asRest = { x: 0, y: 0 }; }
+function asStep(now) {
+  asRaf = 0; if (!asPt || !dragging) { asHeld = 0; return; }
+  const dt = asT ? Math.min(0.05, (now - asT) / 1000) : 1 / 60; asT = now;
   let sc = document.querySelector(".tl.week .tl-scroll") || document.querySelector(".tl-scroll"); if (!sc) return;
   if (sc.scrollHeight <= sc.clientHeight + 1) sc = scrollParent(sc);
   const r = sc.getBoundingClientRect(), tabs = document.querySelector(".tabs"), tr = tabs && getComputedStyle(tabs).display !== "none" ? tabs.getBoundingClientRect() : null;
   const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight, tr && tr.top > innerHeight / 2 ? tr.top : Infinity);
-  const zone = MQ.touch.matches ? 70 : 44, speed = d => Math.round(4 + 18 * Math.min(1, d / zone));
-  let dy = 0, dx = 0;
-  if (asPt.y < top + zone) dy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) dy = speed(asPt.y - (bottom - zone));
-  if (sc.closest(".week") && asPt.y > r.top && asPt.y < r.bottom) { if (asPt.x < r.left + 76 && asPt.x > r.left) dx = -16; else if (asPt.x > r.right - 30 && asPt.x < r.right) dx = 16; }
+  // Gsm: 60 px rand, van ongeveer een half uur tot hoogstens 4 uur per seconde, en de eerste seconde aan halve snelheid of minder.
+  // Laptop: zelfde gevoel als vroeger (4 tot 22 px per beeldje bij 60 beeldjes per seconde).
+  const touch = MQ.touch.matches, zone = touch ? 60 : 44;
+  const lo = touch ? 25 : 240, hi = touch ? 4 * HPX : 1320, side = touch ? 240 : 960;
+  const near = (top + zone > asPt.y || asPt.y > bottom - zone) || (sc.closest(".week") && (asPt.x < r.left + 76 || asPt.x > r.right - 30));
+  asHeld = near ? asHeld + dt : 0;
+  const ramp = touch ? Math.min(1, 0.25 + asHeld / 1.2) : 1;
+  const speed = d => (lo + (hi - lo) * Math.min(1, d / zone) ** 2) * ramp;
+  let vy = 0, vx = 0;
+  if (asPt.y < top + zone) vy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) vy = speed(asPt.y - (bottom - zone));
+  if (sc.closest(".week") && asPt.y > r.top && asPt.y < r.bottom) { if (asPt.x < r.left + 76 && asPt.x > r.left) vx = -side; else if (asPt.x > r.right - 30 && asPt.x < r.right) vx = side; }
+  // Kleine stapjes (minder dan 1 px per beeldje) bijhouden tot ze een hele pixel zijn, anders blijft de agenda bij lage snelheid stilstaan.
+  asRest.y += vy * dt; asRest.x += vx * dt;
+  const dy = Math.trunc(asRest.y), dx = Math.trunc(asRest.x); asRest.y -= dy; asRest.x -= dx;
   const y0 = sc.scrollTop, x0 = sc.scrollLeft;
   if (dy) sc.scrollTop += dy; if (dx) sc.scrollLeft += dx;
   const moved = sc.scrollTop !== y0 || sc.scrollLeft !== x0;
   if (moved && asAgain) asAgain();
-  if (moved) asRaf = requestAnimationFrame(asStep);
+  // Ook doorgaan als er dit beeldje nog geen hele pixel bij kwam, zolang je in de rand staat en er nog ruimte is.
+  const room = (vy < 0 && sc.scrollTop > 0) || (vy > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1) || (vx < 0 && sc.scrollLeft > 0) || (vx > 0 && sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 1);
+  if (moved || room) asRaf = requestAnimationFrame(asStep); else asHeld = 0;
 }
 // lists-v130 (Bjorn 16/12): de takenlijst van een dag volgt de agenda. Taken met een uur staan daar in de volgorde van hun uur,
 // taken zonder uur houden hun plek ertussen. Alleen als de volgorde echt verandert, wordt de dag opnieuw genummerd.

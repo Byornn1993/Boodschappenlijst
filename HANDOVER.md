@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v134 (21/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v135 (21/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v135** (21/12): agenda scrolt op de gsm veel trager als je een blok naar de rand sleept (snelheid per seconde, loopt rustig op).
 - **lists-v134** (21/12): Papieren: foto eerst als heel blad, tikken = inzoomen en scrollen.
 - **lists-v133** (21/12): nieuw tabblad **Papieren** (garanties, contracten, verzekeringen, belastingen met foto's in Supabase Storage, Let op binnen 60 dagen, Plan in met alleen een dag). Migratie 016.
 - **lists-v132** (20/12): opstartscherm zonder slogan "Orde uit chaos" en nog maar 1x per dag (daarna opent de app meteen).
