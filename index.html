@@ -1901,9 +1901,13 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .doc-view-top { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top, 0px)) 12px 10px; color: #FBF6EE; }
 .doc-view-top p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-sm); color: #DCC9A6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .doc-view-top .icon { color: #FBF6EE; }
-.doc-view-img { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 12px max(16px, env(safe-area-inset-bottom, 0px)); }
-.doc-view-img img, .doc-view-img iframe { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #fff; }
-.doc-view-img iframe { width: min(900px, 100%); height: 100%; border: 0; }
+/* Bijlage bekijken (Bjorn 21/12: foto was te groot en niet te scrollen). Tik op de foto: heel blad → schermbreedte → 2x, daarna terug. */
+.doc-view-img { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 12px max(16px, env(safe-area-inset-bottom, 0px)); }
+.doc-view-img img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.doc-view-img[data-z="1"] img { width: max(min(100%, 1000px), 720px); max-width: none; height: auto; margin: 0 auto; }
+.doc-view-img[data-z="2"] img { width: calc(2 * max(min(100%, 1000px), 720px)); max-width: none; height: auto; cursor: zoom-out; }
+.doc-view-img .btn { display: inline-flex; margin: 30vh auto 0; }
+.doc-view-img:has(.btn) { text-align: center; }
 @media (min-width: 1240px) and (min-height: 501px) {
   #viewDocs > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start; grid-template-columns: minmax(0, 760px) minmax(0, 520px); max-width: none; }
   #viewDocs > div > * { grid-column: 1; min-width: 0; }
@@ -5781,9 +5785,11 @@ function openDocView(id, fid) {
   docViewing = { id, fid };
   const src = docSrc(f); if (!src) { say("De bijlage is nog aan het laden, of er is geen verbinding."); return; }
   const box = $("docViewImg"); box.replaceChildren();
-  if (/^image\//.test(f.type)) { const im = el("img"); im.src = src; im.alt = d.name; box.append(im); }
+  box.dataset.z = "0"; box.scrollTo(0, 0);
+  if (/^image\//.test(f.type)) { const im = el("img"); im.src = src; im.alt = d.name; im.title = "Tik om te zoomen";
+    im.onclick = () => { const z = (+box.dataset.z + 1) % 3; box.dataset.z = String(z); box.scrollTo(0, 0); }; box.append(im); }
   else { const a = el("a", "btn", "Pdf openen"); a.href = src; a.target = "_blank"; a.rel = "noopener"; box.append(a); }
-  $("docViewCap").textContent = `${d.name} · ${kb(f.size || 0)}${f.at ? " · " + new Date(f.at).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : ""}`;
+  $("docViewCap").textContent = `${d.name} · ${kb(f.size || 0)}${f.at ? " · " + new Date(f.at).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : ""}${/^image\//.test(f.type) ? " · tik op de foto om te zoomen" : ""}`;
   $("docView").hidden = false;
 }
 function closeDocView() { $("docView").hidden = true; $("docViewImg").replaceChildren(); docViewing = null; }
