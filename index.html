@@ -3776,7 +3776,7 @@ function block(it) {
   b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.id = t.id;
   b.onclick = () => { if (Date.now() >= dragSuppress) openSheet(t); };
   b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
-  if (!t.done) { const r = el("div", "tl-resize"); r.title = "Sleep om de duur te veranderen"; b.append(r); }
+  { const r = el("div", "tl-resize"); r.title = "Sleep om de duur te veranderen"; b.append(r); } // lists-v137: ook afgevinkte blokken
   b.addEventListener("pointerdown", e => blockDrag(e, b, t));
   return b;
 }
@@ -3824,8 +3824,8 @@ function tlDrag(e, b, o) {
   });
 }
 // Eigen taak: verplaatsen (dag en uur) of met de onderrand langer/korter maken.
+// lists-v137 (Bjorn 21/12): ook een afgevinkte (doorgestreepte) taak kun je verschuiven; ze blijft afgevinkt.
 function blockDrag(e, b, t, touch) {
-  if (t.done) return;
   tlDrag(e, b, { touch, start: mins(t.startTime), minutes: t.minutes || 30, label: t.name, resize: true,
     onResize: m => taskCol.doc(t.id).update({ minutes: m }), onDrop: (day, start) => scheduleAt(t, day, start) });
 }
@@ -5115,7 +5115,7 @@ document.addEventListener("pointerdown", e => {
     fired = true; navigator.vibrate?.(12); try { getSelection()?.removeAllRanges(); } catch (e) {}
     ctxOpen(host, x0, y0 + 12);
     // Blok op de tijdlijn: blijf je vinger houden en schuif je, dan verplaats je het (zoals met de muis)
-    if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t && !t.done) blockDrag(e, host, t, true); }
+    if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t) blockDrag(e, host, t, true); }
     else if (host.matches(".g-block")) { const ev = gByKey(host.dataset.g); if (ev) gBlockDrag(e, host, ev, true); }
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);

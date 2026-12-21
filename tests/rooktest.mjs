@@ -304,6 +304,17 @@ try {
           await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height - 2 + p0.hpx / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500);
           t5 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
           check(`${L}: blok langer trekken naar 120 min`, !!t5 && t5.minutes === 120, `${t5?.minutes} min`);
+          // lists-v137 (Bjorn 21/12): een afgevinkt (doorgestreept) blok kun je nog verschuiven; het blijft afgevinkt
+          await page.locator('.tl-block', { hasText: 'Rooktest sleepblok' }).first().click(); await page.waitForTimeout(400);
+          await page.click('.sh-done'); await page.waitForTimeout(1600);
+          check(`${L}: sleepblok afgevinkt via het taakblad`, (await page.locator('.tl-block.done', { hasText: 'Rooktest sleepblok' }).count()) > 0);
+          bb = await page.locator('.tl-block', { hasText: 'Rooktest sleepblok' }).first().boundingBox();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + 10); await page.mouse.down();
+          await page.mouse.move(bb.x + bb.width / 2, bb.y + 10 + p0.hpx, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(500);
+          t5 = (await db(page, 'lists_tasks')).find((x) => x.name === 'Rooktest sleepblok');
+          check(`${L}: afgevinkt blok verslepen naar 16:00, blijft afgevinkt`, !!t5 && t5.start_time?.startsWith('16:00') && t5.done === true, `${t5?.start_time}, done ${t5?.done}`);
+          await page.locator('.tl-block', { hasText: 'Rooktest sleepblok' }).first().click(); await page.waitForTimeout(400);
+          await page.click('.sh-done'); await page.waitForTimeout(1200); // weer openzetten, zoals de tests hierna verwachten
         }
         // gewone klik: blok van 30 min, greepje met de muis 30 min langer
         const p1 = await slot(page, 17);
