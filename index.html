@@ -3847,13 +3847,13 @@ function asStep(now) {
   if (sc.scrollHeight <= sc.clientHeight + 1) sc = scrollParent(sc);
   const r = sc.getBoundingClientRect(), tabs = document.querySelector(".tabs"), tr = tabs && getComputedStyle(tabs).display !== "none" ? tabs.getBoundingClientRect() : null;
   const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight, tr && tr.top > innerHeight / 2 ? tr.top : Infinity);
-  // Gsm: 60 px rand, van ongeveer een half uur tot hoogstens 4 uur per seconde, en de eerste seconde aan halve snelheid of minder.
+  // Gsm (lists-v136, Bjorn: "nog iets trager"): 60 px rand, van ongeveer een kwartier tot hoogstens 2 uur per seconde, en de eerste anderhalve seconde trager.
   // Laptop: zelfde gevoel als vroeger (4 tot 22 px per beeldje bij 60 beeldjes per seconde).
   const touch = MQ.touch.matches, zone = touch ? 60 : 44;
-  const lo = touch ? 25 : 240, hi = touch ? 4 * HPX : 1320, side = touch ? 240 : 960;
+  const lo = touch ? 13 : 240, hi = touch ? 2 * HPX : 1320, side = touch ? 160 : 960;
   const near = (top + zone > asPt.y || asPt.y > bottom - zone) || (sc.closest(".week") && (asPt.x < r.left + 76 || asPt.x > r.right - 30));
   asHeld = near ? asHeld + dt : 0;
-  const ramp = touch ? Math.min(1, 0.25 + asHeld / 1.2) : 1;
+  const ramp = touch ? Math.min(1, 0.2 + asHeld / 1.8) : 1;
   const speed = d => (lo + (hi - lo) * Math.min(1, d / zone) ** 2) * ramp;
   let vy = 0, vx = 0;
   if (asPt.y < top + zone) vy = -speed(top + zone - asPt.y); else if (asPt.y > bottom - zone) vy = speed(asPt.y - (bottom - zone));
