@@ -3407,14 +3407,18 @@ function repOnce(t, day, go) {
   else say(`${t.name} staat op ${dayLong(day)}. Volgende keer: ${dayLong(next)}.`, undo);
 }
 function deleteTask(t) {
-  if (!t.repeat || t.done || t.later) { removeWithUndo(taskCol, [t], null, "Taak verwijderd."); return; }
+  const drop = msg => { // hangt er een klus uit Huisvader aan, dan krijgt die haar subtaken terug
+    const back = hvUnplan(t); taskCol.doc(t.id).delete();
+    say(msg + (back ? " De klus blijft in Huisvader staan." : ""), () => { taskCol.restore(t.id); back?.(); say("Teruggezet."); });
+  };
+  if (!t.repeat || t.done || t.later) { drop("Taak verwijderd."); return; }
   askRecur("Herhalende taak verwijderen", `${repText(t)} Wat wil je verwijderen?`, [
     ["one", "Alleen deze keer", `De volgende keer blijft op ${dayLong(regularNext(t))}.`],
     ["next", "Deze en volgende keren", "De herhaling stopt."],
   ], v => {
-    if (v === "next") { removeWithUndo(taskCol, [t], null, "Taak en alle volgende keren verwijderd."); return; }
-    const { next, id } = addNext(t); taskCol.doc(t.id).delete();
-    say(`Alleen deze keer verwijderd. Volgende keer: ${dayLong(next)}.`, () => { taskCol.restore(t.id); taskCol.doc(id).delete(); say("Teruggezet."); });
+    if (v === "next") { drop("Taak en alle volgende keren verwijderd."); return; }
+    const { next, id } = addNext(t), back = hvUnplan(t, id); taskCol.doc(t.id).delete();
+    say(`Alleen deze keer verwijderd. Volgende keer: ${dayLong(next)}.`, () => { taskCol.restore(t.id); back?.(); taskCol.doc(id).delete(); say("Teruggezet."); });
   });
 }
 
@@ -4829,11 +4833,23 @@ function hvTaskDone(t, v) {
   houseCol.doc(h.id).update(v ? { done: true, doneAt: Date.now(), subtasks: hvCopy(t.subtasks) } : { done: false, doneAt: null });
 }
 
+// Klus klaar of terug open: haar taak in de Planner gaat mee, met dezelfde subtaken. Tot v139 bleef de taak afgevinkt als je de klus
+// terug openzette. Geeft terug hoe je het ongedaan maakt.
 function hvSetDone(h, v) {
-  const t = v ? hvTask(h) : null, back = { done: !!h.done, doneAt: h.doneAt ?? null, ...(t ? { subtasks: h.subtasks } : {}) };
-  if (v) { houseCol.doc(h.id).update({ done: true, doneAt: Date.now(), ...(t ? { subtasks: hvCopy(t.subtasks) } : {}) }); if (t) taskCol.doc(t.id).update({ done: true, doneAt: Date.now() }); }
-  else houseCol.doc(h.id).update({ done: false, doneAt: null });
-  return () => { houseCol.doc(h.id).update(back); if (t) taskCol.doc(t.id).update({ done: false, doneAt: null }); }; // ongedaan maken
+  const t = h.taskId && tasks.find(x => x.id === h.taskId && x.done !== v);
+  houseCol.doc(h.id).update({ done: v, doneAt: v ? Date.now() : null, ...(t && v ? { subtasks: hvCopy(t.subtasks) } : {}) });
+  const undo = t && setDone(t, v).undo; if (t && !v) taskCol.doc(t.id).update({ subtasks: hvCopy(h.subtasks) });
+  return () => {
+    houseCol.doc(h.id).update({ done: h.done, doneAt: h.doneAt ?? null, subtasks: h.subtasks });
+    if (t) { undo(); taskCol.doc(t.id).update({ subtasks: t.subtasks }); }
+  };
+}
+// De taak van een klus gaat weg uit de Planner: haar subtaken gaan terug naar de klus, ook wat je er na het inplannen bij zette of afvinkte.
+// to = de taak die haar plaats inneemt (volgende keer van een herhaling). Geeft terug hoe je het ongedaan maakt, of null als er geen klus aan hangt.
+function hvUnplan(t, to = null) {
+  const h = !t.done && houses.find(x => x.taskId === t.id && !x.done); if (!h) return null;
+  houseCol.doc(h.id).update({ taskId: to, subtasks: hvCopy(t.subtasks) });
+  return () => houseCol.doc(h.id).update({ taskId: t.id, subtasks: h.subtasks });
 }
 
 const hvShort = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "numeric" });
@@ -4987,12 +5003,18 @@ $("hvSheet").onclick = e => { if (e.target === $("hvSheet")) closeHvSheet(); };
 dismissable({ close: closeHvSheet, open: () => !!hvOpen, esc: true });
 
 // ── Plan in: dag (en eventueel uur en duur) kiezen → taak in de Planner, gekoppeld aan de klus.
+// Een duur die niet bij de vaste keuzes staat (45 min, 1u30), komt er voor deze klus tussen. Tot v139 was het vak dan leeg en wiste "Bewaren" de duur.
+function hvPlanDurs(m) {
+  const s = $("hvPlanDur"); s.querySelector("[data-own]")?.remove();
+  if (m && ![...s.options].some(o => +o.value === m)) { const o = new Option(dur(m), m); o.dataset.own = "1"; s.insertBefore(o, [...s.options].find(x => +x.value > m) || null); }
+  s.value = m || "";
+}
 function openHvPlan(h) {
   hvPlanFor = h.id; const t = hvTask(h);
   $("hvPlanName").textContent = h.name;
   const day = t?.day || today();
   $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
-  $("hvPlanDur").value = t ? String(t.minutes || "") : "60";
+  hvPlanDurs(t ? t.minutes : 60);
   $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";
   hvDays(day);
   $("hvPlanDlg").hidden = false;
@@ -5026,8 +5048,8 @@ $("hvPlanGo").onclick = () => {
 };
 $("hvPlanOff").onclick = () => {
   const h = houses.find(x => x.id === hvPlanFor), t = h && hvTask(h); closeHvPlan(); if (!t) return;
-  taskCol.doc(t.id).delete(); houseCol.doc(h.id).update({ taskId: null, subtasks: hvCopy(t.subtasks) }); // subtaken terug naar de klus
-  say(`${h.name} staat niet meer in de Planner.`, () => { taskCol.restore(t.id); houseCol.doc(h.id).update({ taskId: t.id }); });
+  const back = hvUnplan(t); taskCol.doc(t.id).delete();
+  say(`${h.name} staat niet meer in de Planner.`, () => { taskCol.restore(t.id); back(); });
 };
 $("hvPlanClose").onclick = closeHvPlan;
 $("hvPlanDlg").onclick = e => { if (e.target === $("hvPlanDlg")) closeHvPlan(); };
@@ -5156,12 +5178,12 @@ function copyToList(name, k) {
 }
 function moveToList(t, k) {
   const name = t.name.trim(); if (!name) return;
-  const undoNew = copyToList(name, k);
+  const back = hvUnplan(t), undoNew = back && k === "house" ? null : copyToList(name, k); // een ingeplande klus staat al in Huisvader: geen tweede
   taskCol.doc(t.id).delete();
-  const lost = [(t.subtasks || []).length && "subtaken", t.notes && "notitie", t.repeat && "herhaling"].filter(Boolean);
+  const lost = [!back && (t.subtasks || []).length && "subtaken", t.notes && "notitie", t.repeat && "herhaling"].filter(Boolean);
   const to = MOVE_TO.find(m => m.k === k).label;
   say(`${name} staat nu bij ${to}.` + (lost.length ? ` (${lost.join(" en ")} niet meegenomen)` : ""),
-    () => { undoNew(); taskCol.restore(t.id); say("Teruggezet in de planner."); });
+    () => { undoNew?.(); taskCol.restore(t.id); back?.(); say("Teruggezet in de planner."); });
 }
 
 let ctxTask = null;
