@@ -6093,20 +6093,46 @@ $("addDoc").onsubmit = e => {
   const name = $("inDoc").value.trim();
   if (!name) { say("Typ eerst een naam in het veld, bv. Garantie koelkast, en tik dan op Voeg toe."); $("inDoc").focus(); return; }
   const id = crypto.randomUUID(), kind = docGuess(name);
-  docCol.add({ name, kind, party: null, ref: null, begins: kind === "garantie" ? today() : null, ends: null, notice: 0, renew: false, amount: null,
+  docCol.add({ name, kind, party: null, ref: null, begins: kind === "garantie" ? today() : null, ends: kind === "garantie" ? docWarranty(today()) : null, notice: 0, renew: false, amount: null,
     per: kind === "garantie" || kind === "belasting" ? "eenmalig" : "maand", notes: null, files: [], taskId: null, created: Date.now() }, id);
   $("inDoc").value = ""; docQuery = ""; $("inDoc").blur();
   setTimeout(() => openDocSheet(id), 60);
 };
 
 // ── Glazen blad van een document (zelfde blad als bij een klus). Alles wordt meteen bewaard.
-function docPatch(patch) { const d = docs.find(x => x.id === docOpen); if (d) docCol.doc(d.id).update(patch); }
+function docPatch(patch) {
+  const d = docs.find(x => x.id === docOpen); if (!d) return;
+  const p = docEnds(d, patch); if (p !== patch) $("hvSheetBody").querySelector('[data-f="ends"]')?._set(p.ends || "");
+  docCol.doc(d.id).update(p);
+}
+// Garantie: Ordo stelt de einddatum voor, twee jaar na de aankoop (lists-v141, Bjorn 22/12). Het voorstel schuift mee met "Gekocht op" en valt
+// weg bij een andere soort. Koos je zelf een andere einddatum, dan blijft Ordo eraf.
+const docWarranty = k => k ? docAddM(k, 24) : null, docIsWarranty = d => d.kind === "garantie" && !!d.ends && d.ends === docWarranty(d.begins);
+function docEnds(d, patch) {
+  if ("ends" in patch || !("begins" in patch || "kind" in patch) || (d.ends && !docIsWarranty(d))) return patch;
+  const n = { ...d, ...patch }, ends = n.kind === "garantie" ? docWarranty(n.begins) : null;
+  return ends === (d.ends || null) ? patch : { ...patch, ends };
+}
+// Een veld bewaart alleen wat je er zelf in veranderde (lists-v141). Tot v140 bewaarde sluiten elk veld zoals het er stond, en kon het
+// terugzetten wat je intussen op je andere toestel invulde.
 function docBind(inp, key, parse = v => v.trim() || null) {
-  inp.dataset.f = key;
-  const save = () => { const d = docs.find(x => x.id === docOpen); if (!d) return; const v = parse(inp.value); if ((v ?? null) !== (d[key] ?? null)) docPatch({ [key]: v }); };
-  inp._save = save;
+  inp.dataset.f = key; let was = inp.value, keyAt = 0;
+  inp._set = v => { inp.value = was = v || ""; };
+  const save = inp._save = () => {
+    const d = docs.find(x => x.id === docOpen); if (!d || (inp.value === was && !inp.validity.badInput)) return;
+    const v = parse(inp.value);
+    if (inp.type === "date") { if (inp.validity.badInput || (inp.value && !v)) { inp._set(d[key]); return; } inp._set(v); } else was = inp.value; // halve of onmogelijke datum: terug zoals hij was
+    if ((v ?? null) !== (d[key] ?? null)) docPatch({ [key]: v });
+  };
+  if (inp.type === "date") { // kiezen in het kalendertje telt meteen, typen (laptop) pas als je klaar bent, zoals in het taakblad. Tot v140 was het veld weg na de maand.
+    inp.onkeydown = e => { keyAt = Date.now(); if (e.key === "Enter") { e.preventDefault(); save(); } };
+    inp.onchange = () => { if (Date.now() - keyAt > 100) save(); };
+    inp.onblur = () => { if (document.activeElement !== inp) save(); }; // niet als je alleen even naar een ander venster gaat
+    return inp;
+  }
+  if (inp.matches("select")) { inp.onchange = save; return inp; }
   inp.oninput = () => { clearTimeout(docTimer); docTimer = setTimeout(save, 700); };
-  inp.onchange = inp.onblur = () => { clearTimeout(docTimer); save(); };
+  inp.onblur = () => { clearTimeout(docTimer); save(); };
   return inp;
 }
 function openDocSheet(id) {
@@ -6121,10 +6147,18 @@ function closeDocSheet() {
   docOpen = null; $("hvSheetBody").setAttribute("aria-label", "Klus");
   closeHvSheet(); // zelfde blad, zelfde animatie
 }
+// Bezig in het blad: je zit in een veld, of je gaat net van een veld naar een ander veld of een knop. Het veld dat je verlaat, bewaart zichzelf.
+// Hertekenen zou dan het volgende veld of de knop onder je vinger weghalen (tot v140 was dat zo: na Tab was je getypte tekst weg).
+// Wat daardoor bleef liggen, wordt bijgewerkt zodra je uit de velden bent.
+let hvTo = null, hvLate = false;
+const hvBusy = () => { const a = hvTo || document.activeElement; return hvLate = !!a && $("hvSheetBody").contains(a) && (a === hvTo || a.matches("input, textarea, select")); };
+$("hvSheetBody").addEventListener("blur", e => {
+  hvTo = e.relatedTarget;
+  setTimeout(() => { hvTo = null; if (hvLate && !$("hvSheetBody").contains(document.activeElement)) docSheetRefresh(); });
+}, true);
 function docSheetRefresh() {
   const d = docs.find(x => x.id === docOpen); if (!d) return;
-  const act = document.activeElement;
-  if (act && $("hvSheetBody").contains(act) && act.matches("input, textarea, select")) { docMeta(d); return; }
+  if (hvBusy()) { docMeta(d); return; }
   const y = $("hvSheetBody").scrollTop; drawDocSheet(); $("hvSheetBody").scrollTop = y;
 }
 function docMeta(d) {
@@ -6133,12 +6167,35 @@ function docMeta(d) {
   m.append(el("span", null, DOC_ONE[d.kind]));
   if (x) m.append(el("span", null, `${x.what} ${docFmt(x.day)} (${inDays(daysTo(x.day))})`));
   if (t) m.append(icoTxt("hv-when", "cal", t.day ? `In je Planner op ${planLong(t)}` : "In je Brain dump"));
+  if ($("doc-ends")) $("doc-ends").hidden = !docIsWarranty(d);
+  if ($("doc-files")) docFileSec(d);
 }
 const docSec = (label, ...kids) => { const s = el("div", "sh-sec"); s.append(el("span", null, label), ...kids); return s; };
 const docTxt = (val, ph, aria, max = 200) => { const i = el("input", "txt"); i.value = val || ""; i.placeholder = ph; i.maxLength = max; i.autocomplete = "off"; i.setAttribute("aria-label", aria); i.enterKeyHint = "done";
   i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }; return i; };
 const docSel = (opts, val, aria) => { const s = el("select"); s.setAttribute("aria-label", aria);
   for (const [v, t] of opts) { const o = el("option", null, t); o.value = v; if (String(v) === String(val ?? "")) o.selected = true; s.append(o); } return s; };
+// Bijlagen in het blad. Ook bijgewerkt terwijl je in een veld zit, maar alleen als er iets bij kwam of wegging (anders mist je tik op een foto).
+function docFileSec(d) {
+  const src = f => /^image\//.test(f.type) && docSrc(f), key = d.files.map(f => f.id + (src(f) ? "+" : "")).join(), old = $("doc-files");
+  if (old?.dataset.key === key) return old;
+  const files = el("div", "doc-files");
+  d.files.forEach((f, i) => {
+    const b = el("button", "doc-file"); b.type = "button"; b.setAttribute("aria-label", `Bijlage ${i + 1} bekijken`);
+    if (src(f)) { const im = el("img"); im.src = src(f); im.alt = ""; b.append(im); } else b.innerHTML = docSvg(/^image\//.test(f.type) ? "cam" : "pdf");
+    b.append(el("small", null, kb(f.size || 0)));
+    b.onclick = () => openDocView(d.id, f.id); files.append(b);
+  });
+  const add = el("label", "doc-addfile"), inp = el("input"); inp.type = "file"; inp.accept = "image/*,application/pdf"; inp.multiple = true;
+  add.innerHTML = docSvg("cam"); add.append(el("span", null, "Foto of scan"), inp);
+  inp.onchange = () => { const list = [...inp.files]; inp.value = ""; if (list.length) docAddFiles(d.id, list, add); };
+  files.append(add);
+  const tot = d.files.reduce((s, f) => s + (f.size || 0), 0);
+  const sec = docSec("Bijlagen", files, el("p", "doc-hint", d.files.length ? `${d.files.length === 1 ? "1 bijlage" : d.files.length + " bijlagen"}, samen ${kb(tot)}. Foto's worden op je gsm verkleind voor ze bewaard worden.`
+    : "Trek een foto van het papier of kies een scan (pdf). Ordo verkleint foto's tot ± 200 kB."));
+  sec.id = "doc-files"; sec.dataset.key = key; old?.replaceWith(sec);
+  return sec;
+}
 function drawDocSheet() {
   const d = docs.find(x => x.id === docOpen), body = $("hvSheetBody"); if (!d) return;
   body.replaceChildren();
@@ -6146,14 +6203,15 @@ function drawDocSheet() {
   // naam
   const top = el("div", "sh-top"), name = el("textarea"); name.rows = 1; name.value = d.name; name.maxLength = 200; name.setAttribute("aria-label", "Naam van het document"); name.enterKeyHint = "done";
   name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); name.blur(); } };
-  name.onblur = () => { const v = name.value.trim(); if (!v) { name.value = d.name; return; } if (v !== d.name) docPatch({ name: v }); };
+  docBind(name, "name", v => { const t = v.trim() || docs.find(x => x.id === docOpen).name; name._set(t); return t; }); name.oninput = null; // de naam pas als je klaar bent
   top.append(name); body.append(top);
   const meta = el("div", "hv-smeta"); meta.id = "doc-smeta"; body.append(meta); docMeta(d);
   // soort
+  const leave = () => document.activeElement?.blur(); // op de iPhone blijft een veld actief als je een knop aantikt; het blad moet nu wel mee veranderen
   const row = el("div", "sh-row"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Soort");
   for (const k of Object.keys(DOC_KINDS)) {
     const b = el("button", "toggle" + (d.kind === k ? " on" : ""), DOC_ONE[k]); b.type = "button"; b.setAttribute("aria-pressed", d.kind === k);
-    b.onclick = () => { if (d.kind !== k) docPatch({ kind: k, ...(docCanEnd({ kind: k }) ? {} : { per: "eenmalig", notice: 0, renew: false }) }); };
+    b.onclick = () => { leave(); if (d.kind !== k) docPatch({ kind: k, ...(docCanEnd({ kind: k }) ? {} : { per: "eenmalig", notice: 0, renew: false }) }); };
     row.append(b);
   }
   body.append(docSec("Soort", row));
@@ -6161,14 +6219,15 @@ function drawDocSheet() {
   const grid = el("div", "doc-grid");
   grid.append(docSec("Bij", docBind(docTxt(d.party, d.kind === "garantie" ? "Winkel, bv. Krëfel" : d.kind === "belasting" ? "bv. FOD Financiën" : "Firma, bv. Ethias", "Bij wie"), "party")));
   grid.append(docSec(d.kind === "verzekering" ? "Polisnummer" : d.kind === "belasting" ? "Aanslagjaar of nummer" : d.kind === "garantie" ? "Serienummer" : "Klantnummer", docBind(docTxt(d.ref, "", "Nummer"), "ref")));
-  const dIn = (v, aria) => { const i = el("input"); i.type = "date"; i.value = v || ""; i.setAttribute("aria-label", aria); return i; };
-  const pd = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  const dIn = (v, aria) => { const i = el("input"); i.type = "date"; i.max = "2099-12-31"; i.value = v || ""; i.setAttribute("aria-label", aria); return i; };
+  const pd = v => { const k = v.replace(/^00(?=\d\d-)/, "20"); return /^(19|20)\d\d-\d\d-\d\d$/.test(k) ? k : null; }; // "5/1/27" mag ook
   grid.append(docSec(d.kind === "garantie" ? "Gekocht op" : d.kind === "belasting" ? "Ontvangen op" : "Begindatum", docBind(dIn(d.begins, "Begindatum"), "begins", pd)));
-  grid.append(docSec(DOC_END[d.kind], docBind(dIn(d.ends, DOC_END[d.kind]), "ends", pd)));
+  const tip = el("p", "doc-hint", "Voorstel: twee jaar na aankoop. Heb je langer garantie, pas het dan aan."); tip.id = "doc-ends"; tip.hidden = !docIsWarranty(d);
+  grid.append(docSec(DOC_END[d.kind], docBind(dIn(d.ends, DOC_END[d.kind]), "ends", pd), tip));
   if (docCanEnd(d)) {
     grid.append(docSec("Opzegtermijn", docBind(docSel([[0, "Geen"], [1, "1 maand"], [2, "2 maanden"], [3, "3 maanden"], [6, "6 maanden"]], d.notice, "Opzegtermijn"), "notice", v => parseInt(v, 10) || 0)));
     const rn = el("button", "toggle" + (d.renew ? " on" : ""), "↻ Verlengt vanzelf"); rn.type = "button"; rn.setAttribute("aria-pressed", d.renew);
-    rn.onclick = () => docPatch({ renew: !d.renew });
+    rn.onclick = () => { leave(); docPatch({ renew: !d.renew }); };
     const r = el("div", "sh-row"); r.append(rn); grid.append(docSec("Verlenging", r));
   }
   // bedrag
@@ -6180,22 +6239,7 @@ function drawDocSheet() {
   grid.append(docSec(d.kind === "garantie" ? "Aankoopprijs" : d.kind === "belasting" ? "Bedrag (terug of te betalen)" : "Bedrag", money));
   [...grid.children].slice(-1)[0].classList.add("wide");
   body.append(grid);
-  // bijlagen
-  const files = el("div", "doc-files");
-  d.files.forEach((f, i) => {
-    const b = el("button", "doc-file"); b.type = "button"; b.setAttribute("aria-label", `Bijlage ${i + 1} bekijken`);
-    const src = /^image\//.test(f.type) && docSrc(f);
-    if (src) { const im = el("img"); im.src = src; im.alt = ""; b.append(im); } else b.innerHTML = docSvg(/^image\//.test(f.type) ? "cam" : "pdf");
-    b.append(el("small", null, kb(f.size || 0)));
-    b.onclick = () => openDocView(d.id, f.id); files.append(b);
-  });
-  const add = el("label", "doc-addfile"), inp = el("input"); inp.type = "file"; inp.accept = "image/*,application/pdf"; inp.multiple = true;
-  add.innerHTML = docSvg("cam"); add.append(el("span", null, "Foto of scan"), inp);
-  inp.onchange = () => { const list = [...inp.files]; inp.value = ""; if (list.length) docAddFiles(d.id, list, add); };
-  files.append(add);
-  const tot = d.files.reduce((s, f) => s + (f.size || 0), 0);
-  body.append(docSec("Bijlagen", files, el("p", "doc-hint", d.files.length ? `${d.files.length === 1 ? "1 bijlage" : d.files.length + " bijlagen"}, samen ${kb(tot)}. Foto's worden op je gsm verkleind voor ze bewaard worden.`
-    : "Trek een foto van het papier of kies een scan (pdf). Ordo verkleint foto's tot ± 200 kB.")));
+  body.append(docFileSec(d));
   // notities
   const notes = el("textarea"); notes.value = d.notes || ""; notes.maxLength = 4000; notes.rows = 2; notes.placeholder = "Waar ligt het origineel, wat is gedekt, wie bellen…"; notes.setAttribute("aria-label", "Notities");
   body.append(docSec("Notities", docBind(notes, "notes")));
@@ -6203,7 +6247,7 @@ function drawDocSheet() {
   const acts = el("div", "hv-acts"), x = docDeadline(d), t = docTask(d);
   if (x && (daysTo(x.day) >= 0 || docSoon(d))) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = d.id; closeDocSheet(); openDocPlan(docs.find(y => y.id === id)); }; acts.append(p); }
   const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeDocSheet;
-  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeDocSheet(); docDelete(d); };
+  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeDocSheet(); docDelete(docs.find(y => y.id === d.id) || d); }; // zoals het nu is, met de foto's die je net toevoegde
   acts.append(ok, del); body.append(acts);
 }
 $("hvSheet").onclick = e => { if (e.target === $("hvSheet")) (docOpen ? closeDocSheet : closeHvSheet)(); };
