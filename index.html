@@ -5424,6 +5424,7 @@ function collection(table, apply) {
     if (res.error) { reachable = false; showStatus(); timer = tryLater(load); return; } // net als bij opslaan
     reachable = true; showStatus();
     base = res.data.map(fromRow); ready = fresh = true; saveCache(); show();
+    return true;
   };
   const refresh = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
   const write = op => {
@@ -6261,7 +6262,12 @@ $("btnLeave").onclick = async () => {
   if (!leaveArmed) { leaveArmed = true; renderShare(); return; }
   leaveArmed = false;
   await flush();
-  if (await shareCall("lists_leave", {}, "Je deelt niet meer. Je houdt een eigen kopie van Boodschappen en Vast.")) col.load();
+  // De kopie die de database voor je maakt, heeft geen winkels (die kolom kwam er later bij, migratie 012): hier onthouden en terugzetten (lists-v139).
+  const uid = userId, shops = new Map(items.filter(i => i.shop).map(i => [i.name.toLowerCase(), i.shop]));
+  if (!await shareCall("lists_leave", {}, "Je deelt niet meer. Je houdt een eigen kopie van Boodschappen en Vast.")) return;
+  while (uid === userId && !await col.load()) await new Promise(r => setTimeout(r, 3000)); // tot de kopie binnen is
+  if (uid !== userId) return;
+  for (const i of items) { const shop = !i.shop && shops.get(i.name.toLowerCase()); if (shop) col.doc(i.id).update({ shop }); }
 };
 
 // Wie is op dit toestel ingelogd? Supabase vernieuwt de login elk uur en kan dat niet zonder internet. Dan telt wat hier bewaard staat:
