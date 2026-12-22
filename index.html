@@ -1394,6 +1394,8 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .ctxmenu .ctx-sub { display: flex; align-items: center; gap: 8px; padding: 4px 12px 6px; font-size: var(--fs-2xs); letter-spacing: .14em; font-weight: 700; }
 .ctxmenu .ctx-sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gl-line), transparent); }
 .ctxmenu button.neg:hover { background: color-mix(in srgb, var(--neg) 12%, transparent); box-shadow: none; }
+/* gsm liggend: keuzes twee aan twee, anders valt het menu van een Google-afspraak (400 px hoog) deels buiten beeld (lists-v140) */
+@media (max-height: 500px) and (orientation: landscape) { .ctxmenu:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; } .ctxmenu > :not(button) { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .appmenu { animation: none; } }
 /* ── Achterstallig: glazen paneel met alles wat op een voorbije dag niet afgevinkt is ── */
 #plLateN { color: var(--neg); font-weight: 700; }
