@@ -1910,8 +1910,10 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .doc-view-img img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 .doc-view-img[data-z="1"] img { width: max(min(100%, 1000px), 720px); max-width: none; height: auto; margin: 0 auto; }
 .doc-view-img[data-z="2"] img { width: calc(2 * max(min(100%, 1000px), 720px)); max-width: none; height: auto; cursor: zoom-out; }
-.doc-view-img .btn { display: inline-flex; margin: 30vh auto 0; }
+.doc-view-img .btn { display: inline-flex; align-items: center; text-decoration: none; margin: 30vh auto 0; }
 .doc-view-img:has(.btn) { text-align: center; }
+.doc-wait { margin: 30vh 0 0; text-align: center; color: #DCC9A6; }
+.doc-wait + .btn { margin-top: 14px; }
 @media (min-width: 1240px) and (min-height: 501px) {
   #viewDocs > div { display: grid !important; gap: 18px 24px !important; align-items: start; align-content: start; grid-template-columns: minmax(0, 760px) minmax(0, 520px); max-width: none; }
   #viewDocs > div > * { grid-column: 1; min-width: 0; }
@@ -5735,19 +5737,18 @@ function docSrc(f, get = true) {
   if (get && !docUrlBusy.has(f.path)) { docUrlWant.add(f.path); clearTimeout(docUrlT); docUrlT = setTimeout(docUrlFetch, 30); }
   return null;
 }
-const docDraw = () => { if (dragging) renderLater = true; else safely(renderDocs); };
+const docDraw = () => { if (dragging) renderLater = true; else safely(renderDocs); if (docViewing && !docViewing.src) drawDocView(); };
 async function docUrlFetch() {
   const paths = [...docUrlWant]; docUrlWant.clear(); if (!paths.length || !userId) return;
   const isPdf = p => p.endsWith(".pdf"), pdfs = paths.filter(isPdf);
   paths.forEach(p => docUrlBusy.add(p));
   try { await Promise.all([docPhotos(paths.filter(p => !isPdf(p))), pdfs.length && docLinks(pdfs)]); }
-  finally { paths.forEach(p => docUrlBusy.delete(p)); }
+  finally { paths.forEach(p => docUrlBusy.delete(p)); docDraw(); }
 }
 async function docLinks(paths) {
   let res; try { res = await sb.storage.from(DOC_BUCKET).createSignedUrls(paths, 3600); } catch (e) { res = { error: e }; }
   if (res.error || !res.data) { paths.forEach(p => docUrls.set(p, { url: null, exp: Date.now() + 60e3 })); return; }
   for (const r of res.data) docUrls.set(r.path, { url: r.signedUrl || null, exp: Date.now() + (r.signedUrl ? 50 * 60e3 : 5 * 60e3) });
-  docDraw();
 }
 // Foto's: eerst alles wat al op dit toestel staat, daarna één voor één ophalen wat ontbreekt.
 async function docPhotos(paths) {
@@ -6059,8 +6060,7 @@ async function docAddFiles(id, list, btnEl) {
       const path = `${userId}/${id}/${fid}.${ext}`, blob = await (await fetch(x.data)).blob();
       const up = await sb.storage.from(DOC_BUCKET).upload(path, blob, { contentType: x.type, upsert: false });
       if (up.error) throw new Error(navigator.onLine ? "upload" : "offline");
-      docUrls.set(path, { url: x.data, exp: Infinity }); // meteen tonen zonder opnieuw te downloaden
-      if (ext === "jpg") docKeep(path, blob);
+      if (ext === "jpg") { docUrls.set(path, { url: x.data, exp: Infinity }); docKeep(path, blob); } // meteen tonen zonder opnieuw te downloaden
       const { data: _d, ...meta } = x;
       added.push({ id: fid, name: (f.name || "bijlage").slice(0, 120), at: Date.now(), path, ...meta });
     } catch (e) {
@@ -6073,18 +6073,31 @@ async function docAddFiles(id, list, btnEl) {
   const o = added.reduce((s, f) => s + f.orig, 0), n = added.reduce((s, f) => s + f.size, 0);
   say(added.length === 1 ? (o > n * 1.2 ? `Bijlage bewaard: ${kb(o)} verkleind tot ${kb(n)}.` : `Bijlage bewaard (${kb(n)}).`) : `${added.length} bijlagen bewaard: ${kb(o)} verkleind tot ${kb(n)}.`);
 }
-// Bijlage groot bekijken (tik buiten de foto of ✕ = sluiten), met verwijderen en Ongedaan maken
+// Bijlage groot bekijken (tik buiten de foto of ✕ = sluiten), met verwijderen en Ongedaan maken.
+// Het venster gaat meteen open. Is het bestand er nog niet, dan staat er "ophalen" en vult docDraw het zodra het binnen is
+// (lists-v139: tot v138 moest je een tweede keer tikken, en deed "Pdf openen" niets bij een pdf die je net had toegevoegd).
 function openDocView(id, fid) {
   const d = docs.find(x => x.id === id), f = d && d.files.find(x => x.id === fid); if (!f) return;
-  docViewing = { id, fid };
-  const src = docSrc(f); if (!src) { say("De bijlage is nog aan het laden, of er is geen verbinding."); return; }
-  const box = $("docViewImg"); box.replaceChildren();
-  box.dataset.z = "0"; box.scrollTo(0, 0);
-  if (/^image\//.test(f.type)) { const im = el("img"); im.src = src; im.alt = d.name; im.title = "Tik om te zoomen";
-    im.onclick = () => { const z = (+box.dataset.z + 1) % 3; box.dataset.z = String(z); box.scrollTo(0, 0); }; box.append(im); }
-  else { const a = el("a", "btn", "Pdf openen"); a.href = src; a.target = "_blank"; a.rel = "noopener"; box.append(a); }
+  docViewing = { id, fid, src: "" }; $("docViewImg").dataset.z = "0";
+  if (docUrls.get(f.path)?.url === null) docUrls.delete(f.path); // daarnet mislukt: nu opnieuw proberen
+  drawDocView();
   $("docViewCap").textContent = `${d.name} · ${kb(f.size || 0)}${f.at ? " · " + new Date(f.at).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : ""}${/^image\//.test(f.type) ? " · tik op de foto om te zoomen" : ""}`;
-  $("docView").hidden = false;
+  $("docView").hidden = false; $("docViewImg").scrollTo(0, 0);
+}
+function drawDocView() {
+  const v = docViewing, d = docs.find(x => x.id === v.id), f = d && d.files.find(x => x.id === v.fid), box = $("docViewImg"); if (!f) return;
+  const photo = /^image\//.test(f.type), src = docSrc(f); if (src && src === v.src) return; // staat er al (en is misschien ingezoomd)
+  v.src = src;
+  if (!src) {
+    const failed = docUrls.get(f.path)?.url === null, again = el("button", "btn", "Opnieuw proberen"); again.type = "button"; again.onclick = () => openDocView(v.id, v.fid);
+    box.replaceChildren(el("p", "doc-wait", !failed ? (photo ? "Foto ophalen…" : "Pdf ophalen…") : navigator.onLine ? "Ophalen lukte niet." : "Geen verbinding."), ...(failed ? [again] : []));
+  } else if (photo) {
+    const im = el("img"); im.src = src; im.alt = d.name; im.title = "Tik om te zoomen";
+    im.onclick = () => { const z = (+box.dataset.z + 1) % 3; box.dataset.z = String(z); box.scrollTo(0, 0); }; box.replaceChildren(im);
+  } else {
+    const a = el("a", "btn", "Pdf openen"); a.href = src; a.target = "_blank"; a.rel = "noopener"; box.replaceChildren(a);
+    a.onclick = e => { if (docSrc(f) !== src) { e.preventDefault(); drawDocView(); } }; // de tijdelijke link is verlopen: een nieuwe ophalen
+  }
 }
 function closeDocView() { $("docView").hidden = true; $("docViewImg").replaceChildren(); docViewing = null; }
 $("docViewClose").onclick = closeDocView;
