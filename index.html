@@ -5058,8 +5058,9 @@ dismissable({ close: closeHvPlan, open: () => !$("hvPlanDlg").hidden, esc: true 
 const exists = name => items.find(i => i.name.toLocaleLowerCase("nl") === name.toLocaleLowerCase("nl"));
 
 function addToList(name) {
-  const ex = exists(name), listOrder = nextOrder(items.filter(i => i.onList), "listOrder");
-  if (ex && shopView && shopOf(ex) && shopOf(ex) !== shopView) say(`${ex.name} staat op je lijst bij ${shopOf(ex)}.`);
+  const ex = exists(name), listOrder = nextOrder(items.filter(i => i.onList), "listOrder"), other = ex && shopView && !inShopView(ex) ? ` bij ${shopOf(ex)}` : "";
+  if (ex?.onList && !ex.done) say(`${ex.name} staat al op je lijst${other}.`); // tot v139 gebeurde er dan niets zichtbaars
+  else if (other) say(`${ex.name} staat op je lijst${other}.`);
   return ex ? col.doc(ex.id).update({ onList: true, done: false, ...(ex.onList && !ex.done ? {} : { listOrder }) })
                     : col.add({ name, standard: false, onList: true, done: false, listOrder, created: Date.now(), ...(shopView ? { shop: shopView } : {}) });
 }
@@ -5068,8 +5069,12 @@ function addToStd(name, shopQ) {
   // Op de gsm krijgt een nieuw vast item de winkel die bovenaan gekozen is (Overal = geen winkel).
   // vanuit de toevoegbalk in Boodschappen (laptop) de winkel van de filter bovenaan (shopQ).
   const shop = shopQ !== undefined ? (shopQ ? { shop: shopQ } : {}) : narrow.matches && stdShop !== "Overal" ? { shop: stdShop } : {};
-  return ex ? col.doc(ex.id).update({ standard: true, ...(ex.standard ? {} : { stdOrder }) })
-                    : col.add({ name, standard: true, onList: false, done: false, stdOrder, created: Date.now(), ...shop });
+  if (!ex) return col.add({ name, standard: true, onList: false, done: false, stdOrder, created: Date.now(), ...shop });
+  // Bestaat het al, dan komt het ook onder die winkel te staan en zegt Ordo dat (lists-v140). Tot v139 leek er niets te gebeuren.
+  const to = shop.shop || shopOf(ex), at = to ? ` bij ${to}` : "";
+  if (ex.standard && to === shopOf(ex)) { say(`${ex.name} is al een vast item${at}.`); return; }
+  col.doc(ex.id).update({ standard: true, ...(ex.standard ? {} : { stdOrder }), ...shop });
+  say(`${ex.name} is nu een vast item${at}.`, () => col.doc(ex.id).update({ standard: ex.standard, stdOrder: ex.stdOrder ?? null, shop: ex.shop ?? null }));
 }
 $("addList").onsubmit = e => {
   e.preventDefault();
@@ -5118,7 +5123,7 @@ function suggest(inputId, boxId, skip, pick) {
 const drawSuggList = suggest("inList", "suggList", i => i.onList && !i.done, addToList);
 const drawSuggStd = suggest("inStd", "suggStd", i => i.standard, addToStd);
 // nieuw vast item toevoegen vanuit Boodschappen (laptop, boven Snel toevoegen)
-const addStdQ = name => { addToStd(name, shopView || null); say(`${name} is een vast item${shopView ? " (" + shopView + ")" : ""}.`); };
+const addStdQ = name => { const isNew = !exists(name); addToStd(name, shopView || null); if (isNew) say(`${name} is een vast item${shopView ? " (" + shopView + ")" : ""}.`); };
 const drawSuggStdQ = suggest("inStdQ", "suggStdQ", i => i.standard, addStdQ);
 $("addStdQ").onsubmit = e => {
   e.preventDefault();
@@ -5329,9 +5334,11 @@ dismissable({ close: closeCtx, outside: "#ctxMenu", esc: true, scroll: true, res
 
 // Van de boodschappenlijst halen: het item blijft bewaard, als vast item of als suggestie voor de volgende keer.
 const offList = () => ({ onList: false, done: false });
+// Wat de voorbije 12 uur in je mandje ging, blijft daar (lists-v140). Wat er nog van een vorige keer afgevinkt staat, komt terug op de lijst.
+const inBasket = i => i.onList && i.done && (queue.some(op => op.id === i.id) || Date.now() - (updAt.get(i.id) || 0) < 12 * 36e5);
 $("btnFill").onclick = () => {
-  const todo = items.filter(i => i.standard && (!i.onList || i.done));
-  if (!todo.length) { say(items.some(i => i.standard) ? "Alle vaste items staan al op je lijst." : "Je hebt nog geen vaste items. Voeg ze toe bij 'Vast'."); return; }
+  const std = items.filter(i => i.standard), todo = std.filter(i => (!i.onList || i.done) && !inBasket(i));
+  if (!todo.length) { say(!std.length ? "Je hebt nog geen vaste items. Voeg ze toe bij 'Vast'." : std.some(inBasket) ? "Al je vaste items staan op je lijst of liggen in je mandje." : "Alle vaste items staan al op je lijst."); return; }
   // Nieuw op de lijst: onderaan, in de volgorde van Vast.
   let next = nextOrder(items.filter(i => i.onList), "listOrder");
   const order = new Map(todo.filter(i => !i.onList).sort((a, b) => ord(a, b, "stdOrder")).map(i => [i.id, next++]));
