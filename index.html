@@ -4405,17 +4405,17 @@ dismissable({ esc: () => closeLate() });
 
 // ── Taakdetails. Alles wat je aanpast wordt bewaard zodra je het blad sluit (Klaar, ✕, buiten het blad tikken of Escape).
 let sheet = null;
+const sheetOf = t => ({ name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
+  repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) });
 function openSheet(t) {
   if (Date.now() < dragSuppress || Date.now() < swipedUntil) return;
   t = tasks.find(x => x.id === t.id) || t; // tijdens een vink-animatie kan de kaart nog een oudere stand hebben
-  sheet = { id: t.id, name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
-    repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
+  sheet = { id: t.id, ...sheetOf(t) };
   sheet.orig = JSON.stringify(sheetData());
   drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
   if (!MQ.touch.matches) $("sh-name")?.focus();
 }
-function sheetData() {
-  const s = sheet;
+function sheetData(s = sheet) {
   return { name: s.name.trim(), place: s.link && s.place === "dump" ? today() : s.place, startTime: s.startTime || null, minutes: s.minutes || null,
     label: s.label.trim().slice(0, 40) || null, repeat: s.repeat || null, link: s.link || null, notes: s.notes.trim() || null,
     subtasks: s.subtasks.map(x => ({ ...x, name: x.name.trim() })).filter(x => x.name) };
@@ -4434,9 +4434,10 @@ let sheetTimer = null;
 function sheetSave() {
   clearTimeout(sheetTimer); sheetTimer = null;
   const s = sheet; if (!s) return;
-  const d = sheetData(), cur = JSON.stringify(d);
-  if (cur === s.orig) return;
-  const { place, ...patch } = d;
+  const d = sheetData(), t = s.id && tasks.find(x => x.id === s.id);
+  if (t && !d.name) d.name = t.name; // naamveld leeg: de naam blijft zoals hij was
+  const cur = JSON.stringify(d); if (cur === s.orig) return;
+  let { place, ...patch } = d;
   if (!s.id && s.gev) { // Google-afspraak: eerste wijziging maakt er een Ordo-taak van en verbergt deze keer in Ordo
     const ev = s.gev, f = gFeed(ev.feed), id = crypto.randomUUID();
     if (!patch.name) patch.name = ev.title.trim().slice(0, 200) || "Afspraak";
@@ -4445,12 +4446,26 @@ function sheetSave() {
     s.id = id; s.fromGoogle = { id, feed: ev.feed, uid: ev.uid };
     const n = document.querySelector("#sheet .sh-gnote"); if (n) n.textContent = "Nu een Ordo-taak. In Google is niets veranderd.";
   } else {
-    const t = tasks.find(x => x.id === s.id); if (!t) return;
-    if (!patch.name) patch.name = t.name;
-    if (place !== where(t)) Object.assign(patch, placeFor(place), { sortOrder: nextOrder(groupOf(place), "sortOrder") });
+    if (!t) return;
+    // Alleen wat hier veranderde bewaren (lists-v139). Tot v138 ging alles mee, en zette een open blad terug wat je intussen op je andere toestel deed.
+    const was = JSON.parse(s.orig); patch = Object.fromEntries(Object.entries(patch).filter(([k, v]) => !same(v, was[k])));
+    if (place !== was.place) Object.assign(patch, placeFor(place), { sortOrder: nextOrder(groupOf(place), "sortOrder") });
     taskCol.doc(t.id).update(patch); timeOrder(place);
   }
   s.orig = cur; s.changed = true; s.lastPlace = place;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Op je andere toestel iets veranderd terwijl het blad openstaat: overnemen, behalve wat je hier zelf net aanpaste.
+// Zit je in een veld te typen, dan niet hertekenen (op de gsm klapt anders het toetsenbord dicht).
+function sheetSync() {
+  const s = sheet, t = s?.id && tasks.find(x => x.id === s.id), a = document.activeElement; if (!t) return;
+  const inName = a?.id === "sh-name" && !MQ.touch.matches;
+  if (!inName && a?.matches("input, textarea, select") && $("sheetBody").contains(a)) return;
+  const was = JSON.parse(s.orig), mine = sheetData(), fresh = sheetOf(t), now = sheetData(fresh);
+  const news = Object.keys(now).filter(k => same(mine[k], was[k]) && !same(now[k], was[k])); if (!news.length) return;
+  for (const k of news) { s[k] = fresh[k]; was[k] = now[k]; }
+  s.orig = JSON.stringify(was);
+  const pos = inName && a.selectionStart; drawSheet(inName ? "sh-name" : null); if (inName) $("sh-name").setSelectionRange(pos, pos);
 }
 const sheetSoon = () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSave, 400); };
 let sheetPending = null; // subtaak die nog in het veld staat
@@ -5338,6 +5353,7 @@ const taskCol = collection("lists_tasks", r => {
       minutes: Number.isInteger(t.minutes) && t.minutes > 0 ? t.minutes : null, subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
       repeat: REPEATS[t.repeat] && t.repeat ? t.repeat : null, label: t.label || null, notes: t.notes || null, archived: !!t.archived }; });
   tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
+  if (sheet) sheetSync();
   if (!$("analytics").hidden) drawAnalytics();
 });
 // ── Google Agenda: afspraken alleen lezen, als eigen laag in de Planner ─────────────
