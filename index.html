@@ -1067,7 +1067,7 @@ form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[ari
 .hv-grab { width: 40px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 45%, transparent); margin: 0 auto 2px; cursor: pointer; }
 .hv-sname { font-family: var(--font-body); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 2px 0; width: 100%; }
 .hv-sname:focus { outline: none; border-bottom-color: var(--accent); }
-.hv-smeta { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); min-height: 0; }
+.hv-smeta { flex: none; display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); } /* flex: none: in een lang blad kromp deze regel tot 0 en stond hij door "Soort" */
 .hv-smeta:empty { display: none; }
 .hv-snotes { box-sizing: border-box; width: 100%; min-height: 64px; resize: vertical; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg);
   font: var(--fs-input) var(--font-body); padding: 10px 12px; }
@@ -2562,6 +2562,9 @@ function splashBusy() {
   const sp = document.getElementById("splash");
   return sp && !sp.dataset.out && !MQ.reduce.matches ? Math.max(0, SPLASH_CALM - performance.now()) : 0;
 }
+// Een fout bij het tekenen van één lijst mag de andere lijsten, het bewaren en het verbinden nooit tegenhouden (lists-v138). De fout wordt nog
+// wel gemeld (console en rooktest), maar los van de rest. Tot v137 bewaarde Ordo niets meer zodra er één regel niet getekend kon worden.
+const safely = fn => { try { fn(); } catch (e) { setTimeout(() => { throw e; }); } };
 function render() {
   const sw = splashBusy();
   if (sw > 0) { if (!splashRenderT) splashRenderT = setTimeout(() => { splashRenderT = 0; render(); }, sw); return; }
@@ -2571,7 +2574,7 @@ function render() {
   if (loaded || !userId) hideSplash();
   document.body.classList.toggle("not-loaded", !loaded && !!userId); // inlogscherm nooit verbergen
   if (loaded && !was && userId && !document.getElementById("splash")) { document.body.classList.add("just-loaded"); setTimeout(() => document.body.classList.remove("just-loaded"), 700); }
-  renderTasks(); renderShopping(); renderHouse(); renderDocs();
+  for (const draw of [renderTasks, renderShopping, renderHouse, renderDocs]) safely(draw);
   if (focused) document.querySelector(`[data-grip="${focused}"]`)?.focus();
 }
 
@@ -4704,6 +4707,9 @@ function hvSetDone(h, v) {
 }
 
 const hvShort = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "numeric" });
+// Wanneer staat de taak van een klus of document gepland? In de Brain dump heeft ze geen dag (tot v137 liep Ordo daarop vast).
+const planShort = t => t.day ? hvShort(new Date(t.day + "T12:00")) : "Brain dump";
+const planLong = t => t.day ? dayLong(t.day) + (t.startTime ? " · " + t.startTime : "") : "Brain dump";
 // lijnicoon + tekst (Unslop-ronde: geen emoji in knoppen en labels)
 const icoTxt = (cls, ico, txt) => { const s = el("span", cls); s.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ico]}</svg>`; s.append(document.createTextNode(txt)); return s; };
 function houseLi(h, group) {
@@ -4714,7 +4720,7 @@ function houseLi(h, group) {
   open.append(el("span", "hv-nm", h.name));
   const subs = hvSubs(h), t = hvTask(h);
   if (subs.length) open.append(el("span", "hv-cnt", `${subs.filter(x => x.done).length}/${subs.length}`));
-  if (!h.done && t) open.append(icoTxt("hv-when", "cal", hvShort(new Date(t.day + "T12:00"))));
+  if (!h.done && t) open.append(icoTxt("hv-when", "cal", planShort(t)));
   if (h.yearly) open.append(el("span", "hv-yr-i", "↻"));
   open.onclick = () => { if (Date.now() < swipedUntil || Date.now() < dragSuppress) return; openHvSheet(h.id); };
   li.append(cb, open);
@@ -4788,7 +4794,7 @@ function hvSheetRefresh() {
 function hvMeta(h) {
   const m = $("hv-smeta"); if (!m) return; m.replaceChildren();
   const t = hvTask(h), subs = hvSubs(h);
-  if (t) m.append(icoTxt("hv-when", "cal", `${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
+  if (t) m.append(icoTxt("hv-when", "cal", planLong(t)));
   if (subs.length) m.append(el("span", null, `${subs.filter(x => x.done).length} van ${subs.length} klaar`));
   if (h.done) m.append(el("span", null, h.yearly && hvBack(h) ? "↻ komt terug op " + hvBack(h).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "klaar op " + new Date(h.doneAt || Date.now()).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })));
 }
@@ -4854,7 +4860,7 @@ dismissable({ close: closeHvSheet, open: () => !!hvOpen, esc: true });
 function openHvPlan(h) {
   hvPlanFor = h.id; const t = hvTask(h);
   $("hvPlanName").textContent = h.name;
-  const day = t ? t.day : today();
+  const day = t?.day || today();
   $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
   $("hvPlanDur").value = t ? String(t.minutes || "") : "60";
   $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";
@@ -5267,7 +5273,7 @@ function collection(table, apply) {
   let base = [], timer = null, loadId = 0, ready = false;
   const trash = new Map(); // verwijderde regels, voor "Ongedaan maken"
   const rows = () => queue.filter(op => op.table === table).reduce(applyOp, base);
-  const show = () => { apply(rows().filter(r => typeof r.name === "string")); render(); };
+  const show = () => { safely(() => apply(rows().filter(r => typeof r.name === "string"))); render(); };
   const load = async () => {
     if (!userId) return;
     const id = ++loadId;
@@ -5657,8 +5663,8 @@ function docSoonLi(d) {
   const x = docSoon(d), n = daysTo(x.day), li = el("li", "doc-soon");
   const open = docOpenBtn(d, `${x.what} ${docFmt(x.day)} · ${inDays(n)}`), t = docTask(d);
   const p = el("button", "hv-plan" + (t ? " on" : "")); p.type = "button";
-  p.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS.cal}</svg>`; p.append(t ? (t.done ? "Gedaan" : hvShort(new Date(t.day + "T12:00"))) : "Plan in");
-  p.setAttribute("aria-label", t ? `Ingepland op ${dayLong(t.day)}, ander moment kiezen` : "Plan in: " + d.name);
+  p.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS.cal}</svg>`; p.append(t ? (t.done ? "Gedaan" : planShort(t)) : "Plan in");
+  p.setAttribute("aria-label", t ? (t.day ? `Ingepland op ${dayLong(t.day)}, ander moment kiezen` : "Staat in je Brain dump, kies een dag") : "Plan in: " + d.name);
   p.onclick = () => openDocPlan(d);
   li.append(open, p);
   return li;
@@ -5737,7 +5743,7 @@ function docMeta(d) {
   const x = docDeadline(d), t = docTask(d);
   m.append(el("span", null, DOC_ONE[d.kind]));
   if (x) m.append(el("span", null, `${x.what} ${docFmt(x.day)} (${inDays(daysTo(x.day))})`));
-  if (t) m.append(icoTxt("hv-when", "cal", `In je Planner op ${dayLong(t.day)}${t.startTime ? " · " + t.startTime : ""}`));
+  if (t) m.append(icoTxt("hv-when", "cal", t.day ? `In je Planner op ${planLong(t)}` : "In je Brain dump"));
 }
 const docSec = (label, ...kids) => { const s = el("div", "sh-sec"); s.append(el("span", null, label), ...kids); return s; };
 const docTxt = (val, ph, aria, max = 200) => { const i = el("input", "txt"); i.value = val || ""; i.placeholder = ph; i.maxLength = max; i.autocomplete = "off"; i.setAttribute("aria-label", aria); i.enterKeyHint = "done";
@@ -5885,7 +5891,7 @@ function openDocPlan(d) {
   const t = docTask(d), x = docDeadline(d);
   hvPlanFor = null; docPlanFor = d.id;
   $("hvPlanName").textContent = docTaskName(d) + (x ? ` (${x.what.toLocaleLowerCase("nl")} ${docFmt(x.day)})` : "");
-  let day = t ? t.day : x ? docAddD(x.day, -14) : today(); if (day < today()) day = today();
+  let day = t?.day || (x ? docAddD(x.day, -14) : today()); if (day < today()) day = today();
   $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
   $("hvPlanDur").value = t ? String(t.minutes || "") : "30";
   $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";

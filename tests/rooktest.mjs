@@ -478,6 +478,12 @@ try {
     await tap(page, touch, '#hvPlanGo'); await page.waitForTimeout(500);
     const d2 = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie koelkast'), tk = (await db(page, 'lists_tasks')).find((x) => x.id === d2?.task_id);
     check(`${L}: Plan in maakt een taak zonder uur`, !!tk && !!tk.day && !tk.start_time && /Uit Papieren/.test(tk.notes || ''), JSON.stringify(tk && { d: tk.day, s: tk.start_time }));
+    // lists-v138: die taak naar de Brain dump, dan heeft ze geen dag. Tot v137 tekende, bewaarde en verbond Ordo daarna niets meer.
+    await page.evaluate((id) => openSheet(tasks.find((t) => t.id === id)), tk?.id); await page.waitForTimeout(450);
+    await page.locator('#sheetBody .toggle', { hasText: 'Brain dump' }).click(); await page.waitForTimeout(600);
+    await page.evaluate(() => { if (sheet) closeSheet(true); addTask(today(), 'RT erna'); }); await page.waitForTimeout(700);
+    const tks = await db(page, 'lists_tasks');
+    check(`${L}: taak uit Papieren in de Brain dump: Ordo toont dat en blijft bewaren`, tks.find((x) => x.id === tk?.id)?.later === true && tks.some((x) => x.name === 'RT erna') && /Brain dump/.test(await page.locator('#ulDocSoon').textContent()));
     await page.evaluate(() => { $('inDoc').value = 'koel'; $('inDoc').dispatchEvent(new Event('input')); }); await page.waitForTimeout(200);
     check(`${L}: zoeken vindt het document`, (await page.locator('#docGroups li').count()) === 1);
     await page.evaluate(() => { $('inDoc').value = ''; $('inDoc').dispatchEvent(new Event('input')); });
