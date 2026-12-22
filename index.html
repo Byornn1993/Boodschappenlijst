@@ -6310,21 +6310,24 @@ $("shareForm").onsubmit = async e => {
 $("btnAccept").onclick = async () => {
   const inv = share && share.received[0];
   if (!inv) return;
-  await flush(); // eerst wat nog wacht opslaan, in je eigen lijst
-  if (await shareCall("lists_accept_invite", { p_id: inv.id }, "Je deelt nu Boodschappen en Vast.")) col.load();
+  await keepShops(() => shareCall("lists_accept_invite", { p_id: inv.id }, "Je deelt nu Boodschappen en Vast."));
 };
 $("btnDecline").onclick = () => { const inv = share && share.received[0]; if (inv) shareCall("lists_decline_invite", { p_id: inv.id }, "Uitnodiging geweigerd."); };
 $("btnLeave").onclick = async () => {
   if (!leaveArmed) { leaveArmed = true; renderShare(); return; }
   leaveArmed = false;
-  await flush();
-  // De kopie die de database voor je maakt, heeft geen winkels (die kolom kwam er later bij, migratie 012): hier onthouden en terugzetten (lists-v139).
+  await keepShops(() => shareCall("lists_leave", {}, "Je deelt niet meer. Je houdt een eigen kopie van Boodschappen en Vast."));
+};
+// Bij het beginnen en stoppen met delen voegt de database twee lijsten samen of maakt ze een kopie, zonder naar de winkels te kijken (die kolom kwam er
+// later bij, migratie 012). Daarom hier onthouden, en terugzetten waar er geen winkel meer staat (stoppen: lists-v139, beginnen: lists-v140).
+async function keepShops(go) {
+  await flush(); // eerst wat nog wacht opslaan, in de lijst van nu
   const uid = userId, shops = new Map(items.filter(i => i.shop).map(i => [i.name.toLowerCase(), i.shop]));
-  if (!await shareCall("lists_leave", {}, "Je deelt niet meer. Je houdt een eigen kopie van Boodschappen en Vast.")) return;
-  while (uid === userId && !await col.load()) await new Promise(r => setTimeout(r, 3000)); // tot de kopie binnen is
+  if (!await go()) return;
+  while (uid === userId && !await col.load()) await new Promise(r => setTimeout(r, 3000)); // tot de nieuwe lijst binnen is
   if (uid !== userId) return;
   for (const i of items) { const shop = !i.shop && shops.get(i.name.toLowerCase()); if (shop) col.doc(i.id).update({ shop }); }
-};
+}
 
 // Wie is op dit toestel ingelogd? Supabase vernieuwt de login elk uur en kan dat niet zonder internet. Dan telt wat hier bewaard staat:
 // je lijsten verschijnen meteen en wijzigingen wachten (lists-v139). Tot v138 zag je eerst niets en daarna het inlogscherm.
