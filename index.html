@@ -1099,8 +1099,10 @@ form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[ari
 .hv-day small { font-size: 10px; color: var(--champ); text-transform: lowercase; }
 .hv-day.free { border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); }
 .hv-day.sel { background: var(--accent); color: var(--accent-fg); } .hv-day.sel small { color: var(--accent-fg); }
+/* dag over de volle breedte, daaronder uur en duur naast elkaar (lists-v140: de datum viel half weg en Duur was 150 px hoog) */
 .hv-plan-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.hv-plan-row select { font: var(--fs-input) var(--font-body); height: 44px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg); }
+.hv-plan-row .fld:first-child { flex: 1 1 100%; }
+.hv-plan-row select { flex: none; font: var(--fs-input) var(--font-body); height: 44px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--input); color: var(--fg); }
 /* ══ Unslop-ronde (7/12, voorstel): rustiger, zonder de huisstijl te verlaten ════════════════════════════
    1. labels in gewone zinsletters i.p.v. HOOFDLETTERS met brede spatiëring
    2. winkel-label in Boodschappen: stil, geen kader; "Overal" bijna onzichtbaar
