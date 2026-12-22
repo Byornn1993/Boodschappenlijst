@@ -6,6 +6,7 @@ Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan
 
 **lists-v138 (22/12, Bjorn na de grondige controle van Ordo: "commit"):** de dringendste fouten opgelost.
 1. **Vinkjes worden meteen bewaard en springen niet meer terug** (Planner, Boodschappen, Huisvader). `animHold = true` stond sinds v78 per ongeluk achter `//`: een tweede vinkje of een sync binnen de seconde hertekende de lijst en zette het eerste vinkje weer uit. En er werd pas na de animatie (1,15 s) bewaard: wie de app meteen sloot, was het vinkje kwijt. Nu één motor (`tickFlair`, `tickTask`): eerst bewaren, alleen het hertekenen wacht. Vink je snel na elkaar af, dan blijft de lijst staan tot 1,15 s na de laatste tik en schuift alles in één keer. Terugtikken binnen die tijd zet alles terug zoals het was, ook bij een herhalende taak. Een andere wijziging (toevoegen, wissen, slepen) hertekent meteen. Laatste subtaak: de taak is bewaard zodra het blad sluit (vroeger ± 3 s later).
+2. **December blijft bereikbaar na nieuwjaar.** De planner begon op 1 januari van het lopende jaar (`RANGE_START`): vanaf 1/1/2027 kon je op de laptop niet meer naar de dagen ervoor, en stopte het maandpaneel bij januari. Nu een vast begin: 1 januari 2026.
 
 Geen databasewijziging. CACHE lists-v138. Niet op een echte iPhone getest.
 

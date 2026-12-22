@@ -3417,9 +3417,11 @@ const snap = m => Math.round(m / SNAP) * SNAP;
 const clampStart = m => Math.min(1440 - SNAP, Math.max(0, m));
 const weekStart = k => addDays(k, -((dparse(k).getDay() + 6) % 7));
 
-// Laptop: de dagen lopen door, van 1 januari van dit jaar tot en met 31 december 2028. Alleen wat in beeld is (plus een paar
+// Laptop: de dagen lopen door, van RANGE_START tot en met RANGE_END. Alleen wat in beeld is (plus een paar
 // dagen ernaast) wordt getekend; links en rechts houden lege blokken de juiste breedte vast, zodat de schuifbalk klopt.
-const RANGE_START = `${new Date().getFullYear()}-01-01`, RANGE_END = "2028-12-31";
+// lists-v138: vast begin, het jaar waarin Ordo startte. Tot v137 was dat "1 januari van dit jaar": vanaf nieuwjaar kon je dan niet meer
+// terug naar december (planner op de laptop, maandpaneel op beide, en tikken op een oude taak bij Achterstallig).
+const RANGE_START = "2026-01-01", RANGE_END = "2028-12-31";
 const dayIdx = k => Math.round((dparse(k) - dparse(RANGE_START)) / 864e5);
 const DAY_N = dayIdx(RANGE_END) + 1;
 const clampIdx = i => Math.min(DAY_N - 1, Math.max(0, i));

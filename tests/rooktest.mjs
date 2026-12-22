@@ -31,7 +31,7 @@ const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? '  ok  ' : ' FOUT '} ${name}${extra ? ' — ' + extra : ''}`); };
 const browser = await chromium.launch();
 
-async function open(label, viewport, touch, theme) {
+async function open(label, viewport, touch, theme, clock) { // clock: bv. '2027-01-02T10:00:00' om op een andere dag te testen
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: theme === 'light' ? 'light' : 'dark' });
   // Opstartscherm: vandaag al gezien, dus de app opent meteen (sneller testen), thema vooraf gekozen.
   await ctx.addInitScript((t) => {
@@ -41,6 +41,7 @@ async function open(label, viewport, touch, theme) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  if (clock) await page.clock.install({ time: new Date(clock) });
   await page.goto(URL);
   await page.fill('#inEmail', 'rooktest@voorbeeld.be');
   await page.fill('#inPassword', 'goed');
@@ -508,6 +509,22 @@ try {
     await tick(page, touch, 'RT vink drie'); await page.waitForTimeout(120); await page.reload(); await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 8000 }); await page.waitForTimeout(900);
     check(`${L}: app gesloten vlak na een vinkje: het blijft bewaard`, (await row('RT vink drie'))[0]?.done === true && (await shown('RT vink drie'))?.klaar);
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v138: na nieuwjaar blijft december bereikbaar (klok op 2 januari 2027).
+  for (const [L, vp, touch] of [['Nieuwjaar gsm', { width: 390, height: 844 }, true], ['Nieuwjaar laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark', '2027-01-02T10:00:00');
+    await page.evaluate(() => taskCol.add({ name: 'RT van vorig jaar', later: false, day: '2026-12-29', subtasks: [], done: false, doneAt: null, sortOrder: 1, created: Date.now() }, crypto.randomUUID())); await page.waitForTimeout(500);
+    await tap(page, touch, '#plLate'); await page.waitForTimeout(400);
+    await page.locator('.late-go', { hasText: 'RT van vorig jaar' }).click(); await page.waitForTimeout(1600);
+    const seen = await page.evaluate(() => [...document.querySelectorAll('.pl-days .card, .card')].some((x) => { const r = x.getBoundingClientRect(); return r.width && r.left >= 0 && r.right <= innerWidth && x.textContent.includes('RT van vorig jaar'); }));
+    check(`${L}: Achterstallig springt naar 29 december van vorig jaar`, seen, await page.locator('#plRange').textContent());
+    await page.evaluate(() => goDay(today())); await page.waitForTimeout(900);
+    await page.locator('#plRange:visible, .mp-title:visible').first().click();
+    let mnd = '';
+    for (let i = 0; i < 3 && !/december 2026/i.test(mnd); i++) { if (i) await page.locator('#monthPanel [aria-label="Vorige maand"]').click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(450); mnd = await page.locator('#monthPanel .mp-head').textContent(); }
+    check(`${L}: maandpaneel gaat terug naar december 2026`, /december 2026/i.test(mnd), mnd);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
 } catch (e) {
