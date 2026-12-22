@@ -5504,16 +5504,32 @@ async function gFetch(force) {
   if (!feeds.some(f => f.enabled)) { gEvents = []; gErrors = []; gIndex(); renderTasks(); return; }
   if (!force && Date.now() - gAt < 5 * 60e3) return;
   if (!navigator.onLine) return;
-  const win = gWant(); gBusy = true; if (!$("gcalDlg").hidden) drawGcal();
+  const uid = userId, win = gWant(); gBusy = true; if (!$("gcalDlg").hidden) drawGcal();
   try {
-    const { data, error } = await sb.functions.invoke("lists-gcal", { body: win });
-    if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
-    gEvents = data.events; gErrors = Array.isArray(data.errors) ? data.errors : []; gWin = win; gAt = Date.now();
+    const got = new Map(), bad = new Map(), k1 = ev => gKey(ev) + ev.start; // afspraken en mislukte agenda's, elk één keer
+    for (let a = win.from; a <= win.to; a = addDays(a, 391)) { // de functie geeft hoogstens 400 dagen per vraag: ver vooruit bladeren = in stukken
+      const b = addDays(a, 390), { data, error } = await sb.functions.invoke("lists-gcal", { body: { from: a, to: b < win.to ? b : win.to } });
+      if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
+      if (uid !== userId) return;
+      data.events.forEach(ev => got.set(k1(ev), ev)); (data.errors || []).forEach(x => bad.set(x.feed, x));
+    }
+    // Lukte één agenda niet, dan blijven haar laatst bekende afspraken staan (lists-v139). Tot v138 verdwenen ze zonder dat Ordo iets zei.
+    for (const ev of gEvents) if (bad.has(ev.feed)) got.set(k1(ev), got.get(k1(ev)) || ev);
+    gEvents = [...got.values()]; gErrors = [...bad.values()]; gWin = win; gAt = Date.now();
     keep.set("lists-gcal-" + userId, { events: gEvents, errors: gErrors, win, at: gAt });
     gIndex(); render(); // niet rechtstreeks renderTasks(): dat zou een vink-animatie of het slepen onderbreken
   } catch (e) {
     gErrors = [{ name: "Google Agenda", message: "Ophalen lukte niet. Ordo toont de laatst bekende afspraken." }];
-  } finally { gBusy = false; if (!$("gcalDlg").hidden) drawGcal(); }
+  } finally { gBusy = false; if (!$("gcalDlg").hidden) drawGcal(); gTell(); }
+}
+// Mislukt het vernieuwen, dan één keer melden (en opnieuw als er iets verandert of na heropenen). Een melding met "Ongedaan maken" gaat voor.
+let gSaid = "";
+function gTell() {
+  const names = gErrors.filter(x => x.feed).map(x => x.name), key = gErrors.map(x => x.name).join();
+  if (key === gSaid || !reachable || !navigator.onLine) return;
+  if (key && !$("toast").hidden) { setTimeout(gTell, 2000); return; }
+  gSaid = key; if (!key) return;
+  say(`${!names.length ? "Google Agenda is" : names.length === 1 ? `Google-agenda ${names[0]} is` : `Google-agenda's ${names.join(" en ")} zijn`} niet vernieuwd. Ordo toont de laatst bekende afspraken.`);
 }
 function gSeed() {
   const c = userId && keep.get("lists-gcal-" + userId);
@@ -5601,7 +5617,7 @@ function drawGcal() {
     dot.title = dot.ariaLabel = `Kleur van ${f.name} wisselen`;
     dot.onclick = () => feedCol.doc(f.id).update({ color: G_COLORS[(G_COLORS.indexOf(f.color) + 1) % G_COLORS.length] });
     const nm = el("div", "g-name"); nm.append(el("b", null, f.name));
-    const err = gErrors.find(x => x.feed === f.id); if (err) nm.append(el("small", "g-err", err.message));
+    const err = gErrors.find(x => x.feed === f.id); if (err) nm.append(el("small", "g-err", err.message + ". Je ziet de laatst bekende afspraken."));
     else if (f.enabled) nm.append(el("small", null, `${gEvents.filter(e => e.feed === f.id && !gHidden(f, e)).length} afspraken`));
     else nm.append(el("small", null, "Verborgen"));
     const sw = el("button", "g-switch" + (f.enabled ? " on" : "")); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", f.enabled);
