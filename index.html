@@ -4132,6 +4132,12 @@ function anRange(p, shift = 0) {
   if (p === "year") { const y = t.getFullYear() + shift; return [`${y}-01-01`, `${y}-12-31`]; }
   const y = t.getFullYear() - 1 + shift; return [`${y}-01-01`, `${y}-12-31`]; // vorig jaar
 }
+// Vorige periode om mee te vergelijken. Loopt de gekozen periode nog, dan even ver als vandaag: op 5 januari dus 1 t/m 5 december (lists-v140).
+// Tot v139 was dat de hele vorige periode, en stond er in het begin van een maand of jaar bijna altijd een daling.
+function anPrev(p) {
+  const [a, b] = anRange(p, -1), [c, d] = anRange(p), t = today(); if (d <= t) return [a, b];
+  return [a, p === "week" ? addDays(a, Math.round((dparse(t) - dparse(c)) / 864e5)) : p === "month" ? a.slice(0, 8) + t.slice(8) : a.slice(0, 5) + t.slice(5)];
+}
 const doneIn = ([a, b]) => allTasks.filter(t => t.done && doneDay(t) && doneDay(t) >= a && doneDay(t) <= b);
 function openAnalytics() { $("analytics").hidden = false; document.body.classList.add("sheet-open"); drawAnalytics(); $("anClose").focus(); }
 function closeAnalytics() { $("analytics").hidden = true; document.body.classList.remove("sheet-open"); }
@@ -4139,7 +4145,7 @@ $("anClose").onclick = closeAnalytics;
 
 function drawAnalytics() {
   const P = { week: "Deze week", month: "Deze maand", year: "Dit jaar", last: "Vorig jaar" };
-  const range = anRange(anPeriod), prev = anRange(anPeriod, -1), list = doneIn(range), before = doneIn(prev).length;
+  const range = anRange(anPeriod), list = doneIn(range), before = doneIn(anPrev(anPeriod)).length;
   const box = $("anBody");
   const chips = el("div", "an-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Periode");
   for (const [k, txt] of Object.entries(P)) { const b = el("button", "toggle" + (k === anPeriod ? " on" : ""), txt); b.type = "button"; b.setAttribute("aria-pressed", k === anPeriod); b.onclick = () => { anPeriod = k; drawAnalytics(); }; chips.append(b); }
@@ -4151,10 +4157,10 @@ function drawAnalytics() {
   const wd = Array(7).fill(0); list.forEach(t => wd[(dparse(doneDay(t)).getDay() + 6) % 7]++);
   const best = Math.max(...wd), bestDay = best ? WEEKDAYS[(wd.indexOf(best) + 1) % 7] : null;
   const diff = before ? Math.round((list.length - before) / before * 100) : null;
-  const prevName = { week: "vorige week", month: "vorige maand", year: "vorig jaar", last: "het jaar ervoor" }[anPeriod];
+  const prevName = (range[1] > today() ? "zelfde dagen " : "") + { week: "vorige week", month: "vorige maand", year: "vorig jaar", last: "het jaar ervoor" }[anPeriod];
   const card = (label, value, extra, cls) => { const c = el("div", "an-kpi"); c.append(el("span", "an-l", label), el("b", null, value)); if (extra) c.append(el("span", "an-x " + (cls || ""), extra)); return c; };
   const kpis = el("div", "an-kpis");
-  kpis.append(card("Taken gedaan", String(list.length), diff === null ? (before === 0 && list.length ? `${prevName}: 0` : `geen gegevens van ${prevName}`) : `${diff >= 0 ? "↑" : "↓"} ${Math.abs(diff)}% t.o.v. ${prevName} (${before})`, diff === null ? "" : diff >= 0 ? "up" : "down"),
+  kpis.append(card("Taken gedaan", String(list.length), diff === null ? `${prevName}: 0` : `${diff >= 0 ? "↑" : "↓"} ${Math.abs(diff)}% t.o.v. ${prevName} (${before})`, diff === null ? "" : diff >= 0 ? "up" : "down"),
     card("Gemiddeld per week", perWeek.toFixed(1).replace(".", ","), anPeriod === "week" ? "deze week tot nu" : "over de gekozen periode"),
     card("Meest actieve dag", bestDay ? cap(bestDay) : "–", bestDay ? `${best} taken` : "nog niets afgevinkt"));
 
@@ -4170,13 +4176,12 @@ function drawAnalytics() {
   chart.append(bc);
   if (!list.length) chart.append(el("p", "an-empty", "Nog geen afgevinkte taken in deze periode."));
 
-  // Per label
+  // Per label (alleen als er taken met een label zijn: het veld zelf staat sinds v123 niet meer in het taakblad)
   const byLabel = {}; list.forEach(t => { const k = t.label || "Zonder label"; byLabel[k] = (byLabel[k] || 0) + 1; });
   const rows = Object.entries(byLabel).sort((a, b) => b[1] - a[1]);
   const lab = el("section", "an-card"), lh = el("div", "an-head"); lh.append(el("h3", null, "Per label"));
   const tg = el("button", "toggle", anLabelMode === "pct" ? "% van taken" : "aantal taken"); tg.type = "button"; tg.title = "Wissel tussen procent en aantal";
   tg.onclick = () => { anLabelMode = anLabelMode === "pct" ? "n" : "pct"; drawAnalytics(); }; lh.append(tg); lab.append(lh);
-  if (!rows.length) lab.append(el("p", "an-empty", "Nog geen taken met een label in deze periode. Geef taken een label (Huis, Admin, Samen…) via het taakblad."));
   for (const [k, n] of rows) {
     const r = el("div", "an-lrow"), bar = el("div", "an-ltrack"), f = el("i");
     f.style.width = (n / rows[0][1] * 100) + "%"; f.style.background = k === "Zonder label" ? "var(--muted)" : labelColor(k); bar.append(f);
@@ -4194,7 +4199,7 @@ function drawAnalytics() {
     ul.append(li);
   });
   det.append(ul);
-  box.replaceChildren(chips, sub, kpis, chart, lab, det);
+  box.replaceChildren(chips, sub, kpis, chart, ...(list.some(t => t.label) ? [lab] : []), det);
 }
 
 // Laptop: de pijltjes schuiven een week op, Vandaag schuift terug naar vandaag. Telefoon: een dag verder of terug.
