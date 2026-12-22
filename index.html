@@ -3387,8 +3387,9 @@ function addNext(t, skip) {
 // keer komt klaar op haar gewone dag en deze herhaalt niet meer. Elke dag en werkdagen hangen niet vast aan een dag: verzetten mag zonder vraag.
 const FIXED_DAY = ["week", "tenday", "biweek", "month"];
 const repText = t => `${t.name} herhaalt: ${REPEATS[t.repeat].toLowerCase()}.`;
+const repAsks = (t, day) => FIXED_DAY.includes(t.repeat) && !t.later && day !== "dump" && day !== where(t);
 function repMove(t, day, go, cancel) {
-  if (!FIXED_DAY.includes(t.repeat) || t.later || day === "dump" || day === where(t)) { go(); return; }
+  if (!repAsks(t, day)) { go(); return; }
   askRecur("Herhalende taak verzetten", `${repText(t)} Wat wil je verzetten?`, [
     ["one", "Alleen deze keer", `De volgende keer blijft op ${dayLong(regularNext(t, day))}.`],
     ["next", "Deze en volgende keren", `De volgende keer komt dan op ${dayLong(nextDay(day, t.repeat))}.`],
@@ -4563,7 +4564,7 @@ function sheetSync() {
 const sheetSoon = () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSave, 400); };
 let sheetPending = null; // subtaak die nog in het veld staat
 function closeSheet(save) {
-  if (!sheet) return;
+  if (!sheet || (save && sheet.typedDay?.())) return;
   if (save) { try { sheetPending?.(); } catch (e) {} sheetSave(); } else clearTimeout(sheetTimer);
   const s = sheet; sheet = null; hideSheet();
   if (!s.changed) return;
@@ -4651,15 +4652,30 @@ function sheetTop(s) {
 }
 
 function sheetWhen(s) {
-  const t0 = today();
-  const date = el("input"); date.type = "date"; date.value = s.place === "dump" ? "" : s.place; date.setAttribute("aria-label", "Andere dag");
-  const go = k => { // herhalende taak: eerst vragen of de volgende keren mee verschuiven (niet als je de herhaling hier net instelde)
-    sheetSave(); const t = tasks.find(x => x.id === s.id), set = () => { s.place = k; drawSheet(); };
+  const date = el("input"); date.type = "date"; date.max = "2099-12-31"; date.setAttribute("aria-label", "Andere dag");
+  const show = () => { date.value = s.place === "dump" ? "" : s.place; }; show();
+  const go = (k, draw = drawSheet) => { // herhalende taak: eerst vragen of de volgende keren mee verschuiven (niet als je de herhaling hier net instelde)
+    sheetSave(); const t = tasks.find(x => x.id === s.id), set = () => { s.place = k; draw(); };
     if (t && !s.newRep) repMove(t, k, set, () => drawSheet()); else set();
   };
-  date.onchange = () => { if (date.value) go(date.value); };
-  return shSec("Wanneer", shRow(shTog("Vandaag", s.place === t0, () => go(today())), shTog("Morgen", s.place === addDays(t0, 1), () => go(addDays(today(), 1))),
-    shTog("Brain dump", s.place === "dump", () => go("dump")), date));
+  const picks = [["Vandaag", () => today()], ["Morgen", () => addDays(today(), 1)], ["Brain dump", () => "dump"]].map(([n, k]) => [shTog(n, s.place === k(), () => go(k())), k]);
+  // Kiezen in het kalendertje telt meteen. Typen (laptop) telt pas als je klaar bent: Enter, naar een ander veld, of het blad sluiten (lists-v139).
+  // Tot v138 sprong de taak na "05" al naar 5 december en was het veld weg.
+  let keyAt = 0, typed = false, asking = false;
+  date.onkeydown = e => { keyAt = Date.now(); if (e.key === "Enter") { e.preventDefault(); s.typedDay(); } };
+  date.onchange = () => { typed = Date.now() - keyAt < 100; if (!typed && date.value) go(date.value); };
+  date.onblur = () => { if (document.activeElement !== date) s.typedDay(); }; // niet als je alleen even naar een ander venster gaat
+  s.typedDay = () => { // geeft true als Ordo eerst iets moet vragen: dan blijft het blad open
+    if (asking) return true;
+    if (!typed || sheet !== s) return false;
+    typed = false;
+    const k = date.value.replace(/^00(?=\d\d-)/, "20"), t = tasks.find(x => x.id === s.id); // "5/1/27" mag ook
+    if (!/^20\d\d-/.test(k) || k === s.place) { show(); return false; }
+    if (t && !s.newRep && repAsks(t, k)) { asking = true; setTimeout(() => { asking = false; go(k); }); return true; }
+    go(k, () => { show(); for (const [b, key] of picks) { const on = s.place === key(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } sheetSave(); });
+    return false;
+  };
+  return shSec("Wanneer", shRow(...picks.map(p => p[0]), date));
 }
 
 // Begint om (tijdveld + "Geen uur", Bjorn 10/12) + Duur. Een tik past alleen de knoppen aan (geen nieuw blad), dus niets verspringt; bewaren gebeurt meteen.
