@@ -5077,10 +5077,8 @@ function openHvSheet(id) {
 }
 function closeHvSheet() {
   clearTimeout(hvTimer); hvTimer = null;
-  const name = $("hv-sname"), notes = $("hv-snotes"), h = houses.find(x => x.id === hvOpen);
-  if (h && name && name.value.trim() && name.value.trim() !== h.name) hvSheetPatch({ name: name.value.trim() });
-  if (h && notes && (notes.value.trim() || null) !== (h.notes || null)) hvSheetPatch({ notes: notes.value.trim() || null });
-  const add = $("hv-saddsub"); if (h && add && add.value.trim()) { const subs = hvCopy(hvSubs(h)); subs.push({ id: crypto.randomUUID(), name: add.value.trim(), done: false }); hvSaveSubs(h, subs); }
+  if (hvOpen) ["hv-sname", "hv-snotes"].forEach(id => $(id)?._save?.());
+  const add = $("hv-saddsub"), h = houses.find(x => x.id === hvOpen); if (h && add && add.value.trim()) { const subs = hvCopy(hvSubs(h)); subs.push({ id: crypto.randomUUID(), name: add.value.trim(), done: false }); hvSaveSubs(h, subs); }
   hvOpen = null;
   const b = $("hvSheet"); document.body.classList.remove("sheet-open");
   if (b.hidden || b.classList.contains("closing")) return;
@@ -5091,9 +5089,21 @@ function closeHvSheet() {
 // Na een sync: alleen de stukken bijwerken die je niet aan het typen bent (anders springt de cursor)
 function hvSheetRefresh() {
   const h = houses.find(x => x.id === hvOpen); if (!h) return;
-  const act = document.activeElement;
-  if (act && $("hvSheetBody").contains(act) && act.matches("input, textarea")) { hvMeta(h); return; }
-  drawHvSheet();
+  if (hvBusy()) { hvMeta(h); return; }
+  const y = $("hvSheetBody").scrollTop; drawHvSheet(); $("hvSheetBody").scrollTop = y;
+}
+// Naam en beschrijving bewaren alleen wat je er zelf in veranderde, zoals in Papieren (lists-v141). Tot v140 kon sluiten terugzetten wat je op je
+// andere toestel had aangepast.
+function hvField(inp, key) {
+  let was = inp.value;
+  inp._save = () => {
+    clearTimeout(hvTimer); hvTimer = null;
+    const h = houses.find(x => x.id === hvOpen); if (!h || inp.value === was) return;
+    if (key === "name" && !inp.value.trim()) inp.value = h.name;
+    was = inp.value; const v = was.trim() || null;
+    if (v !== (h[key] || null)) hvSheetPatch({ [key]: v });
+  };
+  inp.onblur = inp._save;
 }
 function hvMeta(h) {
   const m = $("hv-smeta"); if (!m) return; m.replaceChildren();
@@ -5104,12 +5114,13 @@ function hvMeta(h) {
 }
 function drawHvSheet() {
   const h = houses.find(x => x.id === hvOpen), body = $("hvSheetBody"); if (!h) return;
+  const now = () => houses.find(x => x.id === h.id) || h; // zoals de klus nu bewaard is
   body.replaceChildren();
   const grab = el("div", "hv-grab"); grab.onclick = closeHvSheet; body.append(grab);
   // naam (rechtstreeks aanpassen)
   const top = el("div", "sh-top"), name = el("textarea"); name.id = "hv-sname"; name.rows = 1; name.value = h.name; name.maxLength = 200; name.setAttribute("aria-label", "Naam van de klus"); name.enterKeyHint = "done"; top.append(name);
   name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); name.blur(); } };
-  name.onblur = () => { const v = name.value.trim(); if (!v) { name.value = h.name; return; } if (v !== h.name) hvSheetPatch({ name: v }); };
+  hvField(name, "name");
   body.append(top);
   const meta = el("div", "hv-smeta"); meta.id = "hv-smeta"; body.append(meta); hvMeta(h);
   // soort + jaarlijks
@@ -5122,39 +5133,38 @@ function drawHvSheet() {
   // beschrijving
   const notes = el("textarea"); notes.id = "hv-snotes"; notes.value = h.notes || ""; notes.maxLength = 4000; notes.rows = 2;
   notes.placeholder = "Beschrijving, maten, waar te kopen…"; notes.setAttribute("aria-label", "Beschrijving");
-  notes.oninput = () => { clearTimeout(hvTimer); hvTimer = setTimeout(() => hvSheetPatch({ notes: notes.value.trim() || null }), 700); };
-  notes.onblur = () => { clearTimeout(hvTimer); if ((notes.value.trim() || null) !== (h.notes || null)) hvSheetPatch({ notes: notes.value.trim() || null }); };
+  hvField(notes, "notes"); notes.oninput = () => { clearTimeout(hvTimer); hvTimer = setTimeout(notes._save, 700); };
   const secN = el("div", "sh-sec"); secN.append(el("span", null, "Beschrijving"), notes); body.append(secN);
-  // subtaken
-  const subs = hvCopy(hvSubs(h)), ul = el("ul", "sh-subs hv-subs");
-  const save = () => { hvSaveSubs(h, subs); };
+  // subtaken: elke wijziging komt op de lijst zoals ze nu bewaard is, niet op een kopie van toen het blad openging
+  const ul = el("ul", "sh-subs hv-subs"), save = change => { const list = hvCopy(hvSubs(now())); change(list); hvSaveSubs(now(), list); };
+  const at = (list, x) => { const i = list.findIndex(y => y.id === x.id); return i < 0 ? list.findIndex(y => y.name === x.name) : i; };
   const subLi = x => {
     const li = el("li", x.done ? "done" : ""), cb = checkbox("hv-s" + x.id, x.done, "Subtaak klaar", v => {
-      x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); save();
-      if (v && !h.done && subs.length && subs.every(y => y.done)) setTimeout(() => {
+      li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); save(l => { const i = at(l, x); if (i >= 0) l[i].done = v; });
+      if (v && !now().done && hvSubs(now()).every(y => y.done)) setTimeout(() => {
         const cur = houses.find(y => y.id === h.id); if (!cur || cur.done || !hvSubs(cur).every(y => y.done)) return; // intussen toch weer opengezet
         hvSetDone(cur, true); say(`${cur.name}: alles gedaan ✓`); if (hvOpen === cur.id) closeHvSheet();
       }, 700);
     });
     const nm = el("input", "txt"); nm.value = x.name; nm.maxLength = 200; nm.setAttribute("aria-label", "Subtaak"); nm.enterKeyHint = "done";
     nm.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); nm.blur(); } };
-    nm.onblur = () => { const v = nm.value.trim(); if (v && v !== x.name) { x.name = v; save(); } else nm.value = x.name; };
-    li.append(cb, nm, btn("", "✕", "Subtaak weghalen", () => { const i = subs.indexOf(x); if (i >= 0) subs.splice(i, 1); li.remove(); save(); hvMeta(h); }));
+    nm.onblur = () => { const v = nm.value.trim(); if (v && v !== x.name) { save(l => { const i = at(l, x); if (i >= 0) l[i].name = v; }); x.name = v; } else nm.value = x.name; };
+    li.append(cb, nm, btn("", "✕", "Subtaak weghalen", () => { li.remove(); save(l => { const i = at(l, x); if (i >= 0) l.splice(i, 1); }); hvMeta(now()); }));
     return li;
   };
-  subs.forEach(x => ul.append(subLi(x)));
+  hvCopy(hvSubs(h)).forEach(x => ul.append(subLi(x)));
   const form = el("form", "sh-addsub"), add = el("input", "txt"), plus = el("button", null, "+");
   add.id = "hv-saddsub"; add.placeholder = "Subtaak toevoegen"; add.maxLength = 200; add.autocomplete = "off"; add.enterKeyHint = "enter"; add.setAttribute("aria-label", "Nieuwe subtaak");
   plus.type = "submit"; plus.setAttribute("aria-label", "Subtaak toevoegen"); plus.onpointerdown = plus.onmousedown = e => e.preventDefault();
-  form.onsubmit = e => { e.preventDefault(); const v = add.value.trim(); if (!v) return; if (subs.length >= 50) { say("Maximaal 50 subtaken."); return; }
-    const x = { id: crypto.randomUUID(), name: v, done: false }; subs.push(x); add.value = ""; ul.append(subLi(x)); save(); add.focus(); };
+  form.onsubmit = e => { e.preventDefault(); const v = add.value.trim(); if (!v) return; if (hvSubs(now()).length >= 50) { say("Maximaal 50 subtaken."); return; }
+    const x = { id: crypto.randomUUID(), name: v, done: false }; add.value = ""; ul.append(subLi(x)); save(l => l.push(x)); add.focus(); };
   form.append(add, plus);
   const secS = el("div", "sh-sec"); secS.append(el("span", null, "Subtaken"), ul, form); body.append(secS);
   // knoppen
   const acts = el("div", "hv-acts"), t = hvTask(h);
   if (!h.done) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = h.id; closeHvSheet(); openHvPlan(houses.find(x => x.id === id)); }; acts.append(p); }
   const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeHvSheet;
-  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeHvSheet(); hvDelete(h); };
+  const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeHvSheet(); hvDelete(now()); };
   acts.append(ok, del); body.append(acts);
 }
 $("hvSheet").onclick = e => { if (e.target === $("hvSheet")) closeHvSheet(); };
@@ -6156,14 +6166,14 @@ function closeDocSheet() {
   docOpen = null; $("hvSheetBody").setAttribute("aria-label", "Klus");
   closeHvSheet(); // zelfde blad, zelfde animatie
 }
-// Bezig in het blad: je zit in een veld, of je gaat net van een veld naar een ander veld of een knop. Het veld dat je verlaat, bewaart zichzelf.
+// Bezig in het blad (klus of document): je zit in een veld, of je gaat net van een veld naar een ander veld of een knop. Het veld dat je verlaat, bewaart zichzelf.
 // Hertekenen zou dan het volgende veld of de knop onder je vinger weghalen (tot v140 was dat zo: na Tab was je getypte tekst weg).
 // Wat daardoor bleef liggen, wordt bijgewerkt zodra je uit de velden bent.
 let hvTo = null, hvLate = false;
 const hvBusy = () => { const a = hvTo || document.activeElement; return hvLate = !!a && $("hvSheetBody").contains(a) && (a === hvTo || a.matches("input, textarea, select")); };
 $("hvSheetBody").addEventListener("blur", e => {
   hvTo = e.relatedTarget;
-  setTimeout(() => { hvTo = null; if (hvLate && !$("hvSheetBody").contains(document.activeElement)) docSheetRefresh(); });
+  setTimeout(() => { hvTo = null; if (hvLate && !$("hvSheetBody").contains(document.activeElement)) (docOpen ? docSheetRefresh : hvSheetRefresh)(); });
 }, true);
 function docSheetRefresh() {
   const d = docs.find(x => x.id === docOpen); if (!d) return;
