@@ -20,7 +20,7 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 | **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, label, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
-| **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel. | Nee, privé |
+| **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel; na de eerste keer bekijken ook op het toestel zelf. | Nee, privé |
 | **Huisvader** (sinds 7/12) | Klussen in en rond het huis: soort (onderhoud/herstelling/nieuw), ↻ jaarlijks (komt een jaar na afvinken terug), 📅 Plan in → taak in de Planner (link `house`, `task_id` op de klus); taak afvinken = klus klaar. Challenges en Later kopen zijn op 7/12 gewist (back-up in `import/`). | Nee, privé |
 
 Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Planner en Huisvader zijn van haar alleen.
@@ -29,9 +29,11 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v136 (21/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v138 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v138** (22/12): vijf fouten uit de grondige controle: vinkjes meteen bewaard en niet meer terugspringen, december bereikbaar na nieuwjaar, meer dan 1000 taken, taak uit Papieren in de Brain dump, lichtere foto's die één keer per toestel opgehaald worden.
+- **lists-v137** (21/12): afgevinkte taken kun je in de agenda nog verschuiven.
 - **lists-v136** (21/12): autoscroll bij slepen op de gsm nog eens gehalveerd (hoogstens 2 uur per seconde).
 - **lists-v135** (21/12): agenda scrolt op de gsm veel trager als je een blok naar de rand sleept (snelheid per seconde, loopt rustig op).
 - **lists-v134** (21/12): Papieren: foto eerst als heel blad, tikken = inzoomen en scrollen.
@@ -161,7 +163,7 @@ B lists/
 
 ## 6. Data
 
-**Waar:** in het Supabase-project **Be Strong** (`mngqptjikxeihmmnibio`), schema `public`, alle tabellen met prefix `lists_`. Er staat geen data in bestanden of Excel. Op het toestel bewaart de app alleen een kopie (localStorage) voor offline gebruik.
+**Waar:** in het Supabase-project **Be Strong** (`mngqptjikxeihmmnibio`), schema `public`, alle tabellen met prefix `lists_`. Er staat geen data in bestanden of Excel. Op het toestel bewaart de app alleen een kopie (localStorage, en de foto's van Papieren in Cache Storage) voor offline gebruik.
 
 | Tabel | Inhoud | Belangrijke kolommen |
 |---|---|---|
@@ -188,7 +190,7 @@ Er zijn **geen** omgevingsvariabelen en geen `.env`. In `index.html` staan:
 
 **Nooit** in de code of in een chat: de secret/service role key, het databasewachtwoord of wachtwoorden van Bjorn of Stéphanie. Ook geen e-mailadressen in de code, want de repo is publiek.
 
-Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (wachtrij), `lists-cache-<gebruiker>` (offline kopie), `lists-tab`, `lists-theme`, `lists-aisle`, `lists-pl-mode` (Kalender/Taken), `lists-ch-pane`, `lists-swipe-tip`. (`lists-task-pane` wordt niet meer gebruikt.)
+Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (wachtrij), `lists-cache-<gebruiker>` (offline kopie), `lists-tab`, `lists-theme`, `lists-aisle`, `lists-pl-mode` (Kalender/Taken), `lists-ch-pane`, `lists-swipe-tip`. (`lists-task-pane` wordt niet meer gebruikt.) Foto's van Papieren: Cache Storage `ordo-papieren-1` (leeg na uitloggen).
 
 ---
 
@@ -220,6 +222,8 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **iPhone, menubalk zweeft bij korte pagina's:** op het beginscherm zet iOS een vaste balk niet tegen de onderrand als de pagina korter is dan het scherm. Oplossing: `.wrap { min-height: 100lvh }` op aanraakschermen. Niet weghalen.
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.
 - **GitHub Pages bewaart pagina's ±10 minuten:** daarom haalt de service worker de pagina altijd met `cache: "no-cache"` op en herlaadt hij één keer bij een nieuwe versie. Verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
+- **Supabase geeft hoogstens 1000 rijen per vraag, zonder dat te melden (22/12):** tabellen altijd ophalen met `fetchAll()`, nooit met een losse `select("*")`.
+- **Bewaarplekken (Cache Storage) zijn gedeeld met de andere apps op hetzelfde webadres:** `sw.js` van Ordo wist alleen de eigen, die van Aurum wist ze bij elke nieuwe versie allemaal. Ordo haalt de foto's van Papieren dan gewoon opnieuw op.
 - **Volgorde migratie en push:** nieuwe kolommen of tabellen eerst in de database, dan pas de app pushen.
 - **`lists_my_household()` moet `volatile` blijven:** anders weigert de database het allereerste item van een nieuwe gebruiker.
 - **Nieuwe accounts:** registreren staat uit. Een account maakt Bjorn zelf in Supabase (Authentication → Users → Add user, met "Auto Confirm"). Claude maakt geen accounts aan en kiest geen wachtwoorden.

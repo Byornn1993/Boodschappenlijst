@@ -2,7 +2,7 @@
 window.__stubStorage = (T, wait, offline) => {
   const files = (() => { try { return JSON.parse(sessionStorage.getItem('stub-files')) || {}; } catch (e) { return {}; } })();
   const keep = () => { try { sessionStorage.setItem('stub-files', JSON.stringify(files)); } catch (e) {} };
-  T.files = files; T.uploads = [];
+  T.files = files; T.uploads = []; T.downloads = [];
   return {
     from: (bucket) => ({
       async upload(path, blob, o = {}) {
@@ -14,6 +14,11 @@ window.__stubStorage = (T, wait, offline) => {
       async createSignedUrls(paths) {
         await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
         return { data: paths.map((p) => ({ path: p, signedUrl: files[p] || null, error: files[p] ? null : 'Object not found' })), error: null };
+      },
+      async download(path) {
+        await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
+        if (!files[path]) return { data: null, error: { message: 'Object not found' } };
+        T.downloads.push(path); return { data: await (await fetch(files[path])).blob(), error: null };
       },
       async remove(paths) { await wait(); paths.forEach((p) => delete files[p]); keep(); return { data: paths.map((name) => ({ name })), error: null }; },
     }),

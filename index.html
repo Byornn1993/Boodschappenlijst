@@ -2261,7 +2261,7 @@ function setView(v) {
 // View Transitions-API (Safari 18+, Chrome); zonder die API of met 'beperk beweging' wisselt de pagina zoals vroeger.
 const VIEW_ORDER = Object.keys(VIEWS);
 function slideView(k) {
-  const go = () => { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); };
+  const go = () => { setView(k); $("scroller").scrollTo(0, 0); if (k === "task") renderTasks(); if (k === "docs") renderDocs(); }; // Papieren haalt zijn foto's pas nu op
   const reduce = MQ.reduce.matches;
   if (reduce || !document.startViewTransition) { go(); return; }
   document.documentElement.dataset.slide = VIEW_ORDER.indexOf(k) < VIEW_ORDER.indexOf(view) ? "prev" : "next";
@@ -5270,7 +5270,7 @@ async function fetchAll(table) {
 
 // Eén tabel: wat de database laatst gaf (base) met de wachtende wijzigingen erbovenop.
 function collection(table, apply) {
-  let base = [], timer = null, loadId = 0, ready = false;
+  let base = [], timer = null, loadId = 0, ready = false, fresh = false; // ready: er is iets om te tonen (ook van dit toestel), fresh: echt uit de database
   const trash = new Map(); // verwijderde regels, voor "Ongedaan maken"
   const rows = () => queue.filter(op => op.table === table).reduce(applyOp, base);
   const show = () => { safely(() => apply(rows().filter(r => typeof r.name === "string"))); render(); };
@@ -5281,7 +5281,7 @@ function collection(table, apply) {
     if (id !== loadId) return;
     if (res.error) { reachable = false; showStatus(); return; }
     reachable = true; showStatus();
-    base = res.data.map(fromRow); ready = true; saveCache(); show();
+    base = res.data.map(fromRow); ready = fresh = true; saveCache(); show();
   };
   const refresh = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
   const write = op => {
@@ -5292,9 +5292,10 @@ function collection(table, apply) {
   return {
     table, refresh, load, show,
     get ready() { return ready; },
+    get fresh() { return fresh; },
     get base() { return base; },
     seed(cached) { if (Array.isArray(cached)) { base = cached; ready = true; } },
-    clear() { loadId++; clearTimeout(timer); base = []; ready = false; show(); },
+    clear() { loadId++; clearTimeout(timer); base = []; ready = fresh = false; show(); },
     // Opgeslagen: zelf bijwerken en een ophaalactie die nog onderweg was negeren, die kan van vóór de wijziging zijn.
     confirm(op) { base = applyOp(base, op); loadId++; refresh(); },
     drop() { loadId++; show(); refresh(); },
@@ -5538,8 +5539,8 @@ function drawGcal() {
 // Per document: soort, bij wie, nummer, begin- en einddatum, opzegtermijn, stilzwijgend verlengd, bedrag (per maand/kwartaal/jaar) en bijlagen.
 // Ordo rekent de eerstvolgende deadline uit (garantie loopt af, opzeggen vóór, vervaldag, indienen vóór) en zet wat binnen 60 dagen valt bij Let op,
 // met Plan in naar de Planner. (21/12 Bjorn: geen vaste lasten en geen Aurum-koppeling, dat ziet hij al in Aurum.)
-// Bijlagen: een foto wordt op het toestel verkleind (max. 1600 px, JPEG) vóór hij bewaard wordt. Het bestand gaat naar Supabase Storage
-// (privé-bucket lists-docs, map <user_id>/<document>/, migratie 016); in de tabel staat alleen het pad. Tonen gebeurt met tijdelijke links (1 uur).
+// Bijlagen: een foto wordt op het toestel verkleind (max. 1600 px en 250 kB, JPEG) vóór hij bewaard wordt. Het bestand gaat naar Supabase Storage
+// (privé-bucket lists-docs, map <user_id>/<document>/, migratie 016); in de tabel staat alleen het pad. Tonen: zie docSrc.
 // Wissen (document of bijlage) haalt het bestand pas weg als "Ongedaan maken" voorbij is.
 const DOC_KINDS = { garantie: "Garanties", contract: "Contracten", verzekering: "Verzekeringen", belasting: "Belastingen" };
 const DOC_ONE = { garantie: "Garantie", contract: "Contract", verzekering: "Verzekering", belasting: "Belasting" };
@@ -5557,22 +5558,63 @@ const DOC_ICO = {
 };
 const docSvg = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${DOC_ICO[k]}</svg>`;
 const DOC_BUCKET = "lists-docs";
-// Tijdelijke links naar de bestanden: per pad { url, exp }. Een foto die je net toevoegde, staat er meteen (lokaal).
-const docUrls = new Map(), docUrlWant = new Set(); let docUrlT = 0;
-function docSrc(f) {
+// Bestanden tonen (lists-v138, zuinig met data): elke foto wordt één keer per toestel opgehaald en blijft dan op dat toestel staan
+// (bewaarplek DOC_STORE, leeg na uitloggen), dus ook zonder internet te bekijken. Ophalen begint pas als Papieren openstaat.
+// Tot v137 kreeg elke foto bij elke start een nieuwe tijdelijke link: de browser herkende ze niet en haalde ze telkens opnieuw op.
+// Een pdf krijgt nog wel een tijdelijke link (1 uur), op het moment dat je hem opent.
+const DOC_STORE = "ordo-papieren-1"; // niet met "lists-" beginnen: zulke bewaarplekken wist de service worker bij een nieuwe versie
+const docStore = async () => caches.open(DOC_STORE), docKey = path => "https://papieren.ordo/" + path;
+const docKeep = (path, blob) => docStore().then(c => c.put(docKey(path), new Response(blob))).catch(() => {}); // lukt het niet, dan haalt Ordo hem later opnieuw op
+const docUrls = new Map(), docUrlWant = new Set(), docUrlBusy = new Set(); let docUrlT = 0, docTidied = false; // docUrls: pad → { url, exp }
+// Adres om een bestand te tonen, of null als het nog moet komen (get = false: niet ophalen, alleen tonen wat er al is).
+function docSrc(f, get = true) {
   if (f.data) return f.data; // oud voorbeeldformaat
   if (!f.path) return null;
   const u = docUrls.get(f.path);
   if (u && u.exp > Date.now()) return u.url; // ook null: kort geleden mislukt, niet meteen opnieuw vragen
-  docUrlWant.add(f.path); clearTimeout(docUrlT); docUrlT = setTimeout(docUrlFetch, 30);
+  if (get && !docUrlBusy.has(f.path)) { docUrlWant.add(f.path); clearTimeout(docUrlT); docUrlT = setTimeout(docUrlFetch, 30); }
   return null;
 }
+const docDraw = () => { if (dragging) renderLater = true; else safely(renderDocs); };
 async function docUrlFetch() {
   const paths = [...docUrlWant]; docUrlWant.clear(); if (!paths.length || !userId) return;
+  const isPdf = p => p.endsWith(".pdf"), pdfs = paths.filter(isPdf);
+  paths.forEach(p => docUrlBusy.add(p));
+  try { await Promise.all([docPhotos(paths.filter(p => !isPdf(p))), pdfs.length && docLinks(pdfs)]); }
+  finally { paths.forEach(p => docUrlBusy.delete(p)); }
+}
+async function docLinks(paths) {
   let res; try { res = await sb.storage.from(DOC_BUCKET).createSignedUrls(paths, 3600); } catch (e) { res = { error: e }; }
   if (res.error || !res.data) { paths.forEach(p => docUrls.set(p, { url: null, exp: Date.now() + 60e3 })); return; }
   for (const r of res.data) docUrls.set(r.path, { url: r.signedUrl || null, exp: Date.now() + (r.signedUrl ? 50 * 60e3 : 5 * 60e3) });
-  renderDocs();
+  docDraw();
+}
+// Foto's: eerst alles wat al op dit toestel staat, daarna één voor één ophalen wat ontbreekt.
+async function docPhotos(paths) {
+  const uid = userId, store = await docStore().catch(() => null);
+  const show = (p, blob) => docUrls.set(p, { url: URL.createObjectURL(blob), exp: Infinity });
+  const here = await Promise.all(paths.map(async p => { try { return await (await store.match(docKey(p))).blob(); } catch (e) { return null; } }));
+  paths.forEach((p, i) => here[i] && show(p, here[i]));
+  if (here.some(Boolean)) docDraw();
+  for (const p of paths.filter((_, i) => !here[i])) {
+    let res; try { res = await sb.storage.from(DOC_BUCKET).download(p); } catch (e) { res = { error: e }; }
+    if (uid !== userId) return; // intussen uitgelogd
+    if (res.error || !res.data) { docUrls.set(p, { url: null, exp: Date.now() + 60e3 }); continue; }
+    show(p, res.data); docKeep(p, res.data); docDraw();
+  }
+}
+// Van dit toestel halen: gewiste bijlagen, of alles bij uitloggen
+function docForget(paths) {
+  paths.forEach(p => docUrls.delete(p));
+  docStore().then(c => Promise.all(paths.map(p => c.delete(docKey(p))))).catch(() => {});
+}
+function docForgetAll() { docUrls.clear(); docTidied = false; if (window.caches) caches.delete(DOC_STORE).catch(() => {}); }
+// Eén keer per start, als Papieren opengaat: foto's van documenten die op een ander toestel gewist zijn. Pas als de lijst echt uit de database komt
+// (fresh): bij het opstarten is ze heel even leeg, en dan zou alles gewist worden.
+async function docTidy() {
+  if (docTidied || !docCol.fresh) return; docTidied = true;
+  const live = new Set(docs.flatMap(d => d.files.map(f => docKey(f.path))));
+  try { const c = await docStore(); for (const r of await c.keys()) if (!live.has(r.url)) await c.delete(r); } catch (e) {}
 }
 // Bestanden in Storage wissen zodra "Ongedaan maken" voorbij is en niemand ze nog gebruikt
 function docPurgeLater(paths) {
@@ -5580,7 +5622,7 @@ function docPurgeLater(paths) {
   setTimeout(() => {
     const live = new Set(docs.flatMap(d => d.files.map(f => f.path)));
     const gone = paths.filter(p => !live.has(p));
-    if (gone.length && userId) sb.storage.from(DOC_BUCKET).remove(gone).catch(() => {});
+    if (gone.length && userId) { sb.storage.from(DOC_BUCKET).remove(gone).catch(() => {}); docForget(gone); }
   }, 8000);
 }
 let docSoonOff = false; // ✕ bij Let op: weg tot je Papieren opnieuw opent (Bjorn 21/12)
@@ -5640,8 +5682,8 @@ function docSub(d) {
   return bits.join(" · ");
 }
 function docThumb(d) {
-  const t = el("span", "doc-thumb"), img = d.files.find(f => /^image\//.test(f.type)), src = img && docSrc(img);
-  if (src) { const i = el("img"); i.src = src; i.alt = ""; i.loading = "lazy"; t.append(i); } else t.innerHTML = docSvg(d.kind);
+  const t = el("span", "doc-thumb"), img = d.files.find(f => /^image\//.test(f.type)), src = img && docSrc(img, view === "docs");
+  if (src) { const i = el("img"); i.src = src; i.alt = ""; t.append(i); } else t.innerHTML = docSvg(d.kind);
   return t;
 }
 function docOpenBtn(d, sub) {
@@ -5693,6 +5735,7 @@ function renderDocs() {
     : "Garanties, contracten, verzekeringen en belastingpapieren, met een foto of scan erbij. Ordo zegt het op tijd als iets afloopt of als je moet opzeggen.";
   $("docFilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === docFilter));
   if (docOpen) { if (!docs.some(d => d.id === docOpen)) closeDocSheet(); else docSheetRefresh(); }
+  if (view === "docs") docTidy();
 }
 $("docSoonX").onclick = () => { docSoonOff = true; renderDocs(); };
 $("tabDocs").addEventListener("click", () => { if (view !== "docs" && docSoonOff) { docSoonOff = false; renderDocs(); } }, true);
@@ -5820,7 +5863,10 @@ function drawDocSheet() {
 $("hvSheet").onclick = e => { if (e.target === $("hvSheet")) (docOpen ? closeDocSheet : closeHvSheet)(); };
 dismissable({ close: closeDocSheet, open: () => !!docOpen && $("docView").hidden, esc: true });
 
-// Foto verkleinen op het toestel: langste zijde max. 1600 px, JPEG 72 %. Een pdf blijft zoals hij is (max. 3 MB).
+// Foto verkleinen op het toestel tot hoogstens 250 kB (lists-v138). Scherpte gaat voor: eerst 1600 px met steeds wat meer compressie, pas daarna
+// kleiner. Tot v137 was het altijd 1600 px met JPEG 72 %; de iPhone maakt daar 700 tot 800 kB van. Met deze stappen blijven kleine lettertjes
+// (7 punt op een A4) leesbaar, nagekeken met testfoto's. Een pdf blijft zoals hij is (max. 3 MB).
+const DOC_MAX = 250e3, DOC_STEPS = [[1600, .72], [1600, .6], [1600, .5], [1600, .4], [1600, .3], [1400, .3], [1200, .3]];
 const docReadURL = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
 async function docShrink(file) {
   if (!/^image\/(jpeg|png|webp|heic|heif|gif)/i.test(file.type)) {
@@ -5831,11 +5877,18 @@ async function docShrink(file) {
   let bmp = null;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
-  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, s = Math.min(1, 1600 / Math.max(w0, h0));
-  const c = document.createElement("canvas"); c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
-  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-  const data = c.toDataURL("image/jpeg", .72);
-  return { type: "image/jpeg", data, size: Math.round((data.length - 23) * .75), orig: file.size, w: c.width, h: c.height };
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, c = document.createElement("canvas"), g = c.getContext("2d");
+  let data = "", size = 0, was = 0;
+  for (const [px, q] of DOC_STEPS) {
+    const s = Math.min(1, px / Math.max(w0, h0));
+    if (s !== was) { // alleen opnieuw tekenen als de afmeting verandert
+      was = s; c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
+      g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    }
+    data = c.toDataURL("image/jpeg", q); size = Math.round((data.length - 23) * .75);
+    if (size <= DOC_MAX) break;
+  }
+  return { type: "image/jpeg", data, size, orig: file.size, w: c.width, h: c.height };
 }
 async function docAddFiles(id, list, btnEl) {
   btnEl.classList.add("busy");
@@ -5847,6 +5900,7 @@ async function docAddFiles(id, list, btnEl) {
       const up = await sb.storage.from(DOC_BUCKET).upload(path, blob, { contentType: x.type, upsert: false });
       if (up.error) throw new Error(navigator.onLine ? "upload" : "offline");
       docUrls.set(path, { url: x.data, exp: Infinity }); // meteen tonen zonder opnieuw te downloaden
+      if (ext === "jpg") docKeep(path, blob);
       const { data: _d, ...meta } = x;
       added.push({ id: fid, name: (f.name || "bijlage").slice(0, 120), at: Date.now(), path, ...meta });
     } catch (e) {
@@ -6083,7 +6137,7 @@ $("loginForm").onsubmit = async e => {
   $("btnLogin").disabled = false;
 };
 // Alleen op dit toestel en in deze app uitloggen, Be Strong blijft ingelogd.
-$("btnLogout").onclick = async () => { const { error } = await sb.auth.signOut({ scope: "local" }); if (error) say(errText(error)); };
+$("btnLogout").onclick = async () => { const { error } = await sb.auth.signOut({ scope: "local" }); if (error) say(errText(error)); else docForgetAll(); };
 
 if (sb) sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => onSession(session)); });
 else { document.body.classList.remove("boot"); document.body.classList.add("out"); $("btnLogin").disabled = true;

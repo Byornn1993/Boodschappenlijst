@@ -2,7 +2,8 @@
 // Opent Ordo met de nagebootste database (tests/stub.js) op gsm staand, gsm liggend en laptop (donker + licht)
 // en doet de dagelijkse handelingen: inloggen, alle tabbladen, taak toevoegen in de agenda en in Taken,
 // afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, Huisvader (klus toevoegen, jaarlijks, Plan in → taak in de Planner, taak afvinken → klus klaar),
-// Papieren (document toevoegen, foto naar de opslag, Let op, Plan in zonder uur, wissen haalt de foto weg).
+// Papieren (document toevoegen, foto naar de opslag, hoogstens 250 kB en één keer per toestel ophalen, Let op, Plan in zonder uur, Brain dump, wissen haalt de foto weg),
+// vinkjes (meteen bewaard, springen niet terug), meer dan 1000 taken, en december na nieuwjaar (klok vooruit).
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -466,6 +467,12 @@ try {
     check(`${L}: foto naar de opslag, in de tabel alleen het pad`, !!d1 && d1.files?.length === 1 && d1.files[0].path?.startsWith('u1/' + d1.id + '/') && !('data' in d1.files[0]) && up.length === 1 && up[0].bucket === 'lists-docs' && up[0].type === 'image/jpeg');
     check(`${L}: bijlage zichtbaar in het blad`, (await page.locator('#hvSheetBody .doc-file img').count()) === 1);
     await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-papieren-blad.png`) });
+    const big = await page.evaluate(async () => { // korrelige foto van 7,7 megapixel, zoals een gsm ze maakt
+      const c = document.createElement('canvas'); c.width = 2400; c.height = 3200; const g = c.getContext('2d'), im = g.createImageData(2400, 3200), d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const v = 120 + 90 * Math.sin(i / 9e3) + Math.random() * 70 - 35; d[i] = v; d[i + 1] = v * .95; d[i + 2] = v * .9; d[i + 3] = 255; } g.putImageData(im, 0, 0);
+      const f = new File([await new Promise((r) => c.toBlob(r, 'image/jpeg', .9))], 'foto.jpg', { type: 'image/jpeg' }), x = await docShrink(f); return { voor: f.size, na: x.size, maat: x.w + '×' + x.h };
+    });
+    check(`${L}: grote foto wordt verkleind tot hoogstens 250 kB`, big.voor > 1e6 && big.na <= 250e3, JSON.stringify(big));
     await page.locator('#hvSheetBody .hv-acts .btn', { hasText: 'Sluiten' }).click(); await page.waitForTimeout(500);
     check(`${L}: Let op toont de garantie die binnen 20 dagen afloopt`, await page.locator('#docSoonBox').isVisible() && (await page.locator('#ulDocSoon li', { hasText: 'Garantie koelkast' }).count()) === 1);
     await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-papieren.png`) });
@@ -484,6 +491,15 @@ try {
     await page.evaluate(() => { if (sheet) closeSheet(true); addTask(today(), 'RT erna'); }); await page.waitForTimeout(700);
     const tks = await db(page, 'lists_tasks');
     check(`${L}: taak uit Papieren in de Brain dump: Ordo toont dat en blijft bewaren`, tks.find((x) => x.id === tk?.id)?.later === true && tks.some((x) => x.name === 'RT erna') && /Brain dump/.test(await page.locator('#ulDocSoon').textContent()));
+    // lists-v138: foto's pas ophalen als Papieren opengaat, en maar één keer per toestel. Telkens: opgehaald op de Planner, opgehaald in Papieren, foto's in beeld.
+    const haal = async (leeg) => {
+      if (leeg) await page.evaluate(() => caches.delete('ordo-papieren-1')); // zoals op een ander toestel
+      await tap(page, touch, '#tabTask'); await page.waitForTimeout(400); await page.reload(); await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 8000 }); await page.waitForTimeout(700);
+      const n = () => page.evaluate(() => window.__t.downloads.length), p = await n();
+      await tap(page, touch, '#tabDocs'); await page.waitForTimeout(800); return [p, await n(), await page.locator('#docGroups .doc-thumb img').count()].join(' ');
+    };
+    const zelf = await haal(false), ander = await haal(true), nog = await haal(false);
+    check(`${L}: foto's pas ophalen in Papieren, en maar één keer per toestel`, zelf === '0 0 1' && ander === '0 1 1' && nog === '0 0 1', `${zelf} | ander toestel ${ander} | daarna ${nog}`);
     await page.evaluate(() => { $('inDoc').value = 'koel'; $('inDoc').dispatchEvent(new Event('input')); }); await page.waitForTimeout(200);
     check(`${L}: zoeken vindt het document`, (await page.locator('#docGroups li').count()) === 1);
     await page.evaluate(() => { $('inDoc').value = ''; $('inDoc').dispatchEvent(new Event('input')); });
@@ -492,6 +508,8 @@ try {
     const gone = !(await db(page, 'lists_docs')).some((x) => x.name === 'Garantie koelkast'), left = await page.evaluate(() => Object.keys(window.__t.files).length);
     check(`${L}: wissen haalt document en foto weg (na Ongedaan maken)`, gone && left === 0, `bestanden over: ${left}`);
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await page.evaluate(async () => { await docKeep('u1/proef.jpg', new Blob(['x'])); $('btnLogout').click(); }); await page.waitForTimeout(500);
+    check(`${L}: na uitloggen staan er geen foto's meer op het toestel`, (await page.evaluate(async () => (await (await caches.open('ordo-papieren-1')).keys()).length)) === 0);
     await ctx.close();
   }
   // lists-v138 (22/12): vinkjes worden meteen bewaard en springen niet terug, ook niet bij een tweede vinkje of een sync binnen de seconde.
