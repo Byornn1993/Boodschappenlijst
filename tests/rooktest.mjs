@@ -3,7 +3,9 @@
 // en doet de dagelijkse handelingen: inloggen, alle tabbladen, taak toevoegen in de agenda en in Taken,
 // afvinken en terug openzetten, boodschap toevoegen en afvinken, vast item, Huisvader (klus toevoegen, jaarlijks, Plan in → taak in de Planner, taak afvinken → klus klaar),
 // Papieren (document toevoegen, foto naar de opslag, hoogstens 250 kB en één keer per toestel ophalen, Let op, Plan in zonder uur, Brain dump, wissen haalt de foto weg),
-// vinkjes (meteen bewaard, springen niet terug), meer dan 1000 taken, en december na nieuwjaar (klok vooruit).
+// vinkjes (meteen bewaard, springen niet terug), meer dan 1000 taken, en december na nieuwjaar (klok vooruit),
+// openen zonder internet, een hangende verbinding, een taakblad dat op twee toestellen openstaat, middernacht, een herhaling verzetten,
+// uur en datum typen, Google Agenda die half antwoordt, de smalle gsm-balk, stoppen met delen en een pdf openen.
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -554,6 +556,123 @@ try {
     for (let i = 0; i < 3 && !/december 2026/i.test(mnd); i++) { if (i) await page.locator('#monthPanel [aria-label="Vorige maand"]').click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(450); mnd = await page.locator('#monthPanel .mp-head').textContent(); }
     check(`${L}: maandpaneel gaat terug naar december 2026`, /december 2026/i.test(mnd), mnd);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139 (22/12): zonder internet openen toont je lijsten (tot v138 het inlogscherm), en wat je dan toevoegt wordt later bewaard.
+  {
+    const L = 'Zonder internet gsm', { ctx, page, errors } = await open(L, { width: 390, height: 844 }, true, 'dark');
+    await page.evaluate(() => addTask(today(), 'RT bewaard')); await page.waitForTimeout(500);
+    await page.evaluate(() => { localStorage.setItem('lists-auth', JSON.stringify({ user: { id: 'u1' } })); sessionStorage.setItem('stub-noauth', '1'); sessionStorage.setItem('stub-offline', '1'); });
+    await page.reload(); await page.waitForTimeout(1500);
+    const st = () => page.evaluate(() => ({ login: !!$('viewLogin').offsetWidth, taak: [...document.querySelectorAll('.card')].some((x) => x.offsetWidth && x.textContent.includes('RT bewaard')), sync: $('syncText').textContent }));
+    const s0 = await st(); check(`${L}: openen toont je taken in plaats van het inlogscherm`, !s0.login && s0.taak && /Offline/.test(s0.sync), JSON.stringify(s0));
+    await page.fill('form.pl-add input', 'RT zonder bereik').catch(() => {}); await page.press('form.pl-add input', 'Enter').catch(() => {}); await page.waitForTimeout(400);
+    await page.evaluate(() => { sessionStorage.removeItem('stub-offline'); window.dispatchEvent(new Event('online')); }); await page.waitForTimeout(900);
+    const s1 = await st(); check(`${L}: wat je toevoegde is bewaard zodra er weer bereik is`, (await db(page, 'lists_tasks')).some((t) => t.name === 'RT zonder bereik') && !s1.login, s1.sync);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139: een vraag die blijft hangen stopt na 20 s, en de volgende poging komt vanzelf.
+  {
+    const L = 'Hangende verbinding', { ctx, page, errors } = await open(L, { width: 1440, height: 900 }, false, 'dark', '2026-12-22T10:00:00');
+    await page.route('**/rest/v1/hangt', () => {}); // nooit antwoorden
+    await page.evaluate(() => { window.__h = 'wacht'; if (typeof sbFetch === 'function') sbFetch(location.origin + '/rest/v1/hangt').catch((e) => { window.__h = e.name; }); });
+    await page.clock.runFor(19000); const h0 = await page.evaluate(() => window.__h); await page.clock.runFor(2000); await page.waitForTimeout(200); const h1 = await page.evaluate(() => window.__h);
+    check(`${L}: na 20 seconden afgebroken`, h0 === 'wacht' && h1 === 'AbortError' && await page.evaluate(() => window.__t.cfg.global?.fetch === sbFetch), `${h0} → ${h1}`);
+    await page.evaluate(() => { window.__t.offline = true; tables.forEach((t) => t.refresh()); }); await page.clock.runFor(1000); await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__t.offline = false; window.__t.db.lists_tasks.push({ ...window.__t.db.lists_tasks[0], id: crypto.randomUUID(), name: 'RT later binnen', day: today(), later: false, done: false, archived: false, subtasks: [] }); });
+    await page.clock.runFor(16000); await page.waitForTimeout(300); await page.clock.runFor(500);
+    check(`${L}: ophalen dat mislukte wordt vanzelf opnieuw geprobeerd`, await page.evaluate(() => tasks.some((t) => t.name === 'RT later binnen')));
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139: een open taakblad overschrijft niet wat intussen op het andere toestel veranderde.
+  // Een herhaling verzetten: alleen deze keer. Datum typen op de laptop. Uur en bedrag in de naam.
+  for (const [L, vp, touch] of [['Taakblad v139 gsm', { width: 390, height: 844 }, true], ['Taakblad v139 laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    const add = `[data-add="${await page.evaluate(() => today())}"]`;
+    for (const n of ['Tandarts 14u', '8u30 bellen 15m', 'RT zolder 2u', '12.50 euro terugbetalen']) { await page.fill(add, n); await page.press(add, 'Enter'); await page.waitForTimeout(250); }
+    const q = (await db(page, 'lists_tasks')).map((t) => [t.name, t.start_time || '-', t.minutes || '-'].join(' ')).sort().join(' | ');
+    check(`${L}: uur, duur en bedrag in wat je typt`, q === '12.50 euro terugbetalen - - | RT zolder - 120 | Tandarts 14:00 - | bellen 08:30 15', q);
+    const row = async (n) => (await db(page, 'lists_tasks')).filter((t) => t.name.startsWith(n));
+    await page.evaluate(() => openSheet(tasks.find((t) => t.name === 'Tandarts'))); await page.waitForTimeout(450);
+    await page.evaluate(() => { const r = window.__t.db.lists_tasks.find((t) => t.name === 'Tandarts'); r.notes = 'van het andere toestel'; r.done = true; (window.__t.handlers.lists_tasks || []).forEach((f) => f()); }); await page.waitForTimeout(600);
+    await page.fill('#sh-name', 'Tandarts Genk'); await tap(page, touch, '#sheet .sh-ok'); await page.waitForTimeout(700);
+    const t1 = (await row('Tandarts'))[0];
+    check(`${L}: open blad laat staan wat het andere toestel veranderde`, t1.name === 'Tandarts Genk' && t1.notes === 'van het andere toestel' && t1.done === true, JSON.stringify([t1.name, t1.notes, t1.done]));
+    await page.evaluate(() => taskCol.add({ name: 'RT vuilnis', later: false, day: today(), repeat: 'week', subtasks: [], done: false, doneAt: null, sortOrder: 50, created: Date.now() })); await page.waitForTimeout(400);
+    await page.evaluate(() => openSheet(tasks.find((t) => t.name === 'RT vuilnis'))); await page.waitForTimeout(450);
+    await page.locator('#sheetBody .toggle', { hasText: 'Morgen' }).click(); await page.waitForTimeout(400);
+    const vraag = await page.locator('#gRecur', { hasText: 'Alleen deze keer' }).isVisible().catch(() => false);
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-herhaling-verzetten.png`) });
+    if (vraag) await page.locator('#gRecur .btn', { hasText: 'Doorgaan' }).click(); await page.waitForTimeout(500);
+    const v = (await row('RT vuilnis')).map((t) => `${t.day} ${t.repeat || 'los'}`).sort().join(' | '), want = await page.evaluate(() => `${addDays(today(), 1)} los | ${addDays(today(), 7)} week`);
+    check(`${L}: herhaling verzetten vraagt "alleen deze keer", de volgende blijft op haar dag`, vraag && v === want, v);
+    if (!touch) { // datum typen: pas klaar bij Enter (volgorde van dag en maand hangt af van de taal van de browser)
+      const dagen = async () => (await row('RT vuilnis')).map((t) => t.day).join(' '), voor = await dagen();
+      await page.locator('#sheetBody input[type=date]').focus(); for (const c of '0105202') { await page.keyboard.press(c); await page.waitForTimeout(60); }
+      const half = await dagen(); await page.waitForTimeout(100);
+      await page.keyboard.press('7'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+      const vol = await dagen(); check(`${L}: datum typen verzet de taak pas als de hele datum er staat`, half === voor && /2027-0(1-05|5-01)/.test(vol), `${voor} → ${half} → ${vol}`);
+    }
+    await page.evaluate(() => { if (sheet) closeSheet(true); }); await page.waitForTimeout(400);
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139: om middernacht gaat de Planner mee naar de nieuwe dag. Maandtaak op de 31e: na februari terug op de 31e.
+  for (const [L, vp, touch] of [['Middernacht gsm', { width: 390, height: 844 }, true], ['Middernacht laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark', '2027-02-27T23:58:00');
+    await page.evaluate(() => { const b = { name: 'RT huur', later: false, repeat: null, subtasks: [], created: Date.now(), sortOrder: 1 };
+      taskCol.add({ ...b, day: '2027-01-31', done: true, doneAt: Date.now() }); taskCol.add({ ...b, day: '2027-02-28', done: false, doneAt: null, repeat: 'month' }); }); await page.waitForTimeout(400);
+    await page.clock.runFor(180000); await page.waitForTimeout(300);
+    const nu = await page.evaluate(() => [today(), narrow.matches ? plDay : addDays(plStart, 1)]);
+    const add = page.locator('[data-add="2027-02-28"]'); await add.fill('RT na middernacht', { timeout: 2000 }).catch(() => {}); await add.press('Enter', { timeout: 2000 }).catch(() => {}); await page.clock.runFor(500); await page.waitForTimeout(200);
+    check(`${L}: de Planner staat op de nieuwe dag`, nu[0] === '2027-02-28' && nu[1] === nu[0] && (await db(page, 'lists_tasks')).some((t) => t.name === 'RT na middernacht' && t.day === nu[0]), nu.join(' '));
+    await page.evaluate(() => setDone(tasks.find((t) => t.name === 'RT huur' && !t.done), true)); await page.clock.runFor(500); await page.waitForTimeout(200);
+    const h = (await db(page, 'lists_tasks')).filter((t) => t.name === 'RT huur' && t.repeat).map((t) => t.day).join(' ');
+    check(`${L}: maandtaak op de 31e komt na 28 februari terug op 31 maart`, h === '2027-03-31', h);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139: Google Agenda. Eén agenda die niet antwoordt laat haar afspraken staan en geeft een melding; meer dan een half jaar vooruit kijken werkt.
+  {
+    const L = 'Google half gsm', { ctx, page, errors } = await open(L, { width: 390, height: 844 }, true, 'dark');
+    await page.evaluate(() => ['Privé', 'Werk'].forEach((name, i) => feedCol.add({ name, url: 'https://calendar.google.com/calendar/ical/' + i + '/basic.ics', color: '#5B8DEF', enabled: true, sortOrder: i, created: Date.now() + i }))); await page.waitForTimeout(1200);
+    const zie = () => page.evaluate(() => [...document.querySelectorAll('.g-row')].filter((x) => x.offsetWidth).map((x) => x.textContent).join(' | '));
+    const g0 = await zie(); await page.evaluate(() => { say(''); window.__t.gcalDown = 'Werk'; return gFetch(true); }); await page.waitForTimeout(300);
+    const g1 = await zie(), m = await page.locator('#toast').textContent();
+    check(`${L}: afspraken blijven staan als één agenda niet antwoordt, met een melding`, /Etentje/.test(g0) && g1 === g0 && /Werk is niet vernieuwd/.test(m), `${g1} — ${m}`);
+    await page.evaluate(() => { window.__t.gcalDown = null; goDay(addDays(today(), 200)); }); await page.waitForTimeout(1300);
+    check(`${L}: 200 dagen vooruit staan er ook afspraken`, /Ver vooruit/.test(await zie()), await zie());
+    // Achterstallig en Opruimen samen in de balk: het pijltje naar morgen moet vrij blijven (tot v138 lag Achterstallig erover)
+    await page.evaluate(() => { goDay(today()); const b = { later: false, subtasks: [], created: Date.now(), day: addDays(today(), -1) }; for (let i = 0; i < 12; i++) { taskCol.add({ ...b, name: 'RT laat ' + i, done: false, doneAt: null, sortOrder: i }); taskCol.add({ ...b, name: 'RT klaar ' + i, done: true, doneAt: Date.now(), sortOrder: 50 + i }); } }); await page.waitForTimeout(900);
+    const pijl = [];
+    for (const w of [375, 390, 430]) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(250);
+      pijl.push(w + ' ' + await page.evaluate(() => { const r = $('plNext').getBoundingClientRect(); return $('plLate').offsetWidth && $('plClear').offsetWidth && [.1, .5, .9].every((f) => $('plNext').contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))) && document.documentElement.scrollWidth <= innerWidth ? 'vrij' : 'BEDEKT'; })); }
+    await page.screenshot({ path: join(OUT, 'gsm-balk-vol.png') });
+    await tap(page, true, '#plNext'); await page.waitForTimeout(400);
+    check(`${L}: pijltje naar morgen ligt vrij op 375, 390 en 430 px`, !/BEDEKT/.test(pijl.join()) && await page.evaluate(() => plDay === addDays(today(), 1)), pijl.join(', '));
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v139: stoppen met delen houdt de winkels; een pdf opent met één tik, ook als je hem net toevoegde.
+  for (const [L, vp, touch] of [['Delen en pdf gsm', { width: 390, height: 844 }, true], ['Delen en pdf laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.evaluate(async () => { window.__t.share = { members: [{ email: 'a@voorbeeld.be', me: true }, { email: 'b@voorbeeld.be', me: false }], sent: [], received: [] };
+      [['RT melk', 'Lidl'], ['RT kaas', 'Action'], ['RT zout', null]].forEach(([name, shop], i) => col.add({ name, shop, onList: true, standard: false, done: false, listOrder: i, created: Date.now() + i })); await loadShare(); $('tabList').click(); $('btnShare').click(); }); await page.waitForTimeout(700);
+    const oud = (await db(page, 'lists_items')).map((i) => i.id);
+    await page.locator('#btnLeave').click(); await page.waitForTimeout(200); await page.locator('#btnLeave').click(); await page.waitForTimeout(1500);
+    const it = await db(page, 'lists_items'), w = it.map((i) => `${i.name} ${i.shop || '-'}`).sort().join(' | ');
+    check(`${L}: na stoppen met delen heeft je kopie nog alle winkels`, w === 'RT kaas Action | RT melk Lidl | RT zout -' && !it.some((i) => oud.includes(i.id)), w);
+    await page.evaluate(() => { $('tabDocs').click(); docCol.add({ name: 'RT contract', kind: 'contract', files: [], created: Date.now() }); }); await page.waitForTimeout(500);
+    const open1 = async () => { await page.evaluate(() => { if (docOpen) closeDocSheet(); openDocSheet(docs.find((d) => d.name === 'RT contract').id); }); await page.waitForTimeout(450);
+      await page.locator('#hvSheetBody .doc-file').first().click(); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => $('docView').hidden ? 'dicht' : $('docViewImg').querySelector('a')?.href.slice(0, 27) || $('docViewImg').textContent); await page.evaluate(() => closeDocView()); return r; };
+    await page.evaluate(() => openDocSheet(docs.find((d) => d.name === 'RT contract').id)); await page.waitForTimeout(400);
+    await page.setInputFiles('#hvSheetBody .doc-addfile input', { name: 'polis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 rooktest') }); await page.waitForTimeout(800);
+    const net = await open1(); await page.reload(); await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 8000 }); await page.waitForTimeout(600); await page.evaluate(() => $('tabDocs').click()); const later = await open1();
+    check(`${L}: pdf opent met één tik, net toegevoegd en later`, net === 'https://opslag.voorbeeld/u1' && later === net, `${net} | ${later}`);
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
 } catch (e) {

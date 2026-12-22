@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v138 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v139 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v139** (22/12): de overige elf fouten uit de grondige controle: openen zonder internet, open taakblad op twee toestellen, middernacht, "Alleen deze keer" bij een herhalende taak, Google-agenda die niet antwoordt, smalle gsm-balk, uur en datum typen, hangende verbinding, winkels na stoppen met delen, pdf openen.
 - **lists-v138** (22/12): vijf fouten uit de grondige controle: vinkjes meteen bewaard en niet meer terugspringen, december bereikbaar na nieuwjaar, meer dan 1000 taken, taak uit Papieren in de Brain dump, lichtere foto's die één keer per toestel opgehaald worden.
 - **lists-v137** (21/12): afgevinkte taken kun je in de agenda nog verschuiven.
 - **lists-v136** (21/12): autoscroll bij slepen op de gsm nog eens gehalveerd (hoogstens 2 uur per seconde).
@@ -71,8 +72,8 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).
 - Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live sinds 27 november. Details: [LOGBOEK.md](LOGBOEK.md), onderaan.
-- Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. Live sinds 12 november.
-- Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker).
+- Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie (de app zet de winkels terug, want `lists_leave` kopieert ze niet). Live sinds 12 november.
+- Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker) en toont dan de laatst bekende lijsten, ook als de login intussen verlopen is.
 - Realtime: wijzigingen op het ene toestel verschijnen meteen op het andere (en bij Stéphanie).
 - Licht en donker thema, huisstijl goud/antraciet. Gsm: menubalk onderaan (staand) of icoonstrook links (liggend). Laptop: zijbalk links (zie hieronder).
 - **Design-standaard (28/11, avond, `lists-v26`):** Ordo volgt nu `../DESIGN-STANDAARD.md` (Aurum als norm). Alleen CSS + een ondertitel, geen nieuwe functies, geen databasewijziging. Details: [LOGBOEK.md](LOGBOEK.md), onderaan.
@@ -200,7 +201,8 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **Supabase van Be Strong delen (prefix `lists_`):** het gratis plan staat maar twee projecten toe (Be Strong en Bjorn Finance). Afspraken staan in `SUPABASE_SHARED.md`.
 - **Eén login voor Be Strong en B lists:** uitloggen gebeurt alleen lokaal (`scope: "local"`), zodat de andere app ingelogd blijft.
 - **Offline-wachtrij in plaats van rechtstreeks opslaan:** in de winkel is het bereik slecht. Toevoegen gebeurt als `upsert`, zodat een dubbel verstuurde wijziging geen fout geeft.
-- **"Ongedaan maken" in plaats van bevestigingsvensters:** sneller en minder storend.
+- **"Ongedaan maken" in plaats van bevestigingsvensters:** sneller en minder storend. Uitzondering: een herhalende taak verzetten of verwijderen vraagt "Alleen deze keer" of "Deze en volgende keren", zoals bij Google-afspraken (22/12).
+- **Uur of duur typen in "+ Taak toevoegen" (22/12):** 1u t/m 6u (en 24u) is een duur, 7u t/m 23u een uur van de dag, met "om" ervoor altijd een uur. Bij twijfel (bedragen, datums, "tot 18u") blijft het tekst. Zie `parseQuick()`.
 - **Van de lijst halen = item bewaren (verborgen):** zo ontstaan de suggesties. Pas het ✕ bij een suggestie verwijdert echt.
 - **Delen via huishoudens en databasefuncties:** de database beslist wie wat ziet. Uitnodigen gaat op e-mailadres zonder code (Bjorns wens). Alleen wie met dat adres inlogt, kan accepteren.
 - **Vandaag/Later en Persoonlijk/Sales:** op de telefoon één lijst tegelijk met een schakelaar (Bjorn koos dat boven twee smalle kolommen), op de laptop naast elkaar. Geen automatisch verschuiven om middernacht en geen labeltjes zoals "van gisteren" (Bjorns wens). Gekoppelde taken staan altijd bij Vandaag (afgedwongen in de database).
@@ -223,6 +225,8 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **iPhone, `background-attachment: fixed` werkt niet:** daarom staat de gloed op `body::before`. `body` moet doorzichtig blijven.
 - **GitHub Pages bewaart pagina's ±10 minuten:** daarom haalt de service worker de pagina altijd met `cache: "no-cache"` op en herlaadt hij één keer bij een nieuwe versie. Verhoog `CACHE` in `sw.js` als de lijst met bestanden verandert.
 - **Supabase geeft hoogstens 1000 rijen per vraag, zonder dat te melden (22/12):** tabellen altijd ophalen met `fetchAll()`, nooit met een losse `select("*")`.
+- **Een vraag zonder antwoord blijft op een gsm soms eeuwig hangen (22/12):** alles naar Supabase loopt daarom via `sbFetch` (stopt na 20 s) en wordt opnieuw geprobeerd met `tryLater`. Supabase wacht zelf een minuut na een mislukte vernieuwing van de login; `tryLater` en `resume()` slaan die pauze over (`lastRefreshFailure`).
+- **"Geen sessie" is niet hetzelfde als uitgelogd (22/12):** zonder internet meldt Supabase ook geen sessie. Kijk naar `savedUser()`: staat de login nog op het toestel, dan is de gebruiker ingelogd.
 - **Bewaarplekken (Cache Storage) zijn gedeeld met de andere apps op hetzelfde webadres:** `sw.js` van Ordo wist alleen de eigen, die van Aurum wist ze bij elke nieuwe versie allemaal. Ordo haalt de foto's van Papieren dan gewoon opnieuw op.
 - **Volgorde migratie en push:** nieuwe kolommen of tabellen eerst in de database, dan pas de app pushen.
 - **`lists_my_household()` moet `volatile` blijven:** anders weigert de database het allereerste item van een nieuwe gebruiker.

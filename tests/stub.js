@@ -13,7 +13,7 @@ window.__stubStorage = (T, wait, offline) => {
       },
       async createSignedUrls(paths) {
         await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
-        return { data: paths.map((p) => ({ path: p, signedUrl: files[p] || null, error: files[p] ? null : 'Object not found' })), error: null };
+        return { data: paths.map((p) => ({ path: p, signedUrl: files[p] ? 'https://opslag.voorbeeld/' + p + '?token=1' : null, error: files[p] ? null : 'Object not found' })), error: null };
       },
       async download(path) {
         await wait(); if (offline()) return { data: null, error: { message: 'Failed to fetch' } };
@@ -79,21 +79,31 @@ window.__stubStorage = (T, wait, offline) => {
   window.supabase = {
     createClient(url, key, cfg) {
       T.cfg = { url, key, ...cfg };
-      let cb = null, session = sessionStorage.getItem('stub-session') ? { user: { id: 'u1' } } : null;
+      // stub-noauth: de login is verlopen en kan zonder internet niet vernieuwd worden, dan meldt de bibliotheek "geen sessie"
+      let cb = null, session = sessionStorage.getItem('stub-session') && !sessionStorage.getItem('stub-noauth') ? { user: { id: 'u1' } } : null;
       const fire = (ev) => cb && cb(ev, session);
       return {
         from: (t) => new Q(t),
+        // Delen (migratie 005), alleen als de test T.share zet. lists_leave kopieert de items zoals de echte functie: nieuwe id's, zonder winkel.
+        async rpc(name) {
+          await wait(); if (!T.share) return { data: null, error: { message: 'niet in deze test' } };
+          if (name === 'lists_leave') { T.share = { ...T.share, members: T.share.members.filter((m) => m.me) }; db.lists_items = db.lists_items.map((r) => ({ ...r, id: crypto.randomUUID(), shop: null })); }
+          return { data: name === 'lists_share_status' ? T.share : null, error: null };
+        },
         storage: window.__stubStorage(T, wait, () => T.offline || sessionStorage.getItem('stub-offline')),
-        // Nep-edge function lists-gcal: per ingeschakelde agenda een paar afspraken rond vandaag (T.gcalFail = fout)
+        // Nep-edge function lists-gcal: per ingeschakelde agenda een paar afspraken rond vandaag (T.gcalFail = fout, T.gcalDown = naam van een agenda die niet antwoordt).
+        // Net als de echte functie: hoogstens 400 dagen per vraag.
         functions: {
           async invoke(name, { body }) {
             await wait(); T.invokes = (T.invokes || 0) + 1;
-            if (name !== 'lists-gcal' || T.gcalFail) return { data: null, error: { message: 'kapot' } };
+            if (name !== 'lists-gcal' || T.gcalFail || Date.parse(body.to) - Date.parse(body.from) > 400 * 864e5) return { data: null, error: { message: 'kapot' } };
             const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x; };
             const at = (n, h, m) => { const x = d(n); x.setHours(h, m, 0, 0); return x.toISOString(); };
             const ymd = (n) => { const x = d(n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-            const events = [];
+            const events = [], down = db.lists_calendar_feeds.find((f) => f.name === T.gcalDown);
             db.lists_calendar_feeds.filter((f) => f.enabled !== false).forEach((f, i) => {
+              if (f === down) return;
+              if (body.from <= ymd(200) && body.to >= ymd(200)) events.push({ feed: f.id, uid: 'ver', title: 'Ver vooruit', location: null, allDay: true, start: ymd(200), end: ymd(201) });
               if (i === 0) events.push(
                 { feed: f.id, uid: 'gym@google.com@2026-12-01T11:00:00', title: 'GYM: UPPER', location: null, allDay: false, start: at(1, 11, 0), end: at(1, 12, 30) },
                 { feed: f.id, uid: 'gym@google.com@2026-12-08T11:00:00', title: 'GYM: UPPER', location: null, allDay: false, start: at(8, 11, 0), end: at(8, 12, 30) },
@@ -104,7 +114,7 @@ window.__stubStorage = (T, wait, offline) => {
                 { feed: f.id, uid: 'd', title: 'Etentje met Stephanie', location: 'Hasselt', allDay: false, start: at(0, 9, 30), end: at(0, 11, 0) },
                 { feed: f.id, uid: 'e', title: 'Verjaardag mama', location: null, allDay: true, start: ymd(1), end: ymd(2) });
             });
-            return { data: { events, errors: [] }, error: null };
+            return { data: { events, errors: down ? [{ feed: down.id, name: down.name, message: 'Google antwoordt niet' }] : [] }, error: null };
           },
         },
         auth: {
