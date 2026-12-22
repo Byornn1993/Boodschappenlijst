@@ -4189,6 +4189,21 @@ $("plToday").onclick = () => {
   const left = (plMode === "cal" ? weekIdx(dayIdx(t0)) : clampIdx(dayIdx(homeDay()))) * step;
   if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
 };
+// ── Nieuwe dag: om middernacht, of als je 's ochtends terugkomt en Ordo nog openstond (lists-v139).
+// Stond je op vandaag, dan gaat de Planner mee naar de nieuwe dag. Keek je naar een andere dag, dan blijf je daar.
+// Tot v138 bleef gisteren staan alsof het vandaag was, en kwam een nieuwe taak daar terecht.
+let dayNow = today();
+function newDay() {
+  const t0 = today(), was = dayNow, a = document.activeElement;
+  if (t0 === was || dragging || animHold || a?.classList.contains("tl-input")) return; // bezig: volgende minuut opnieuw
+  dayNow = t0;
+  if (plDay === was) { plDay = t0; if (narrow.matches && a?.dataset.add === was) a.dataset.add = t0; } // half getypte taak gaat mee
+  if (plSel === was) plSel = t0;
+  if (plStart === (plMode === "cal" ? mondayOf(was) : addDays(was, -1))) plStart = modeHome(plMode);
+  tlScroll = null; if (!narrow.matches) $("plBoard").replaceChildren(); // laptop: opnieuw opbouwen vanaf de juiste kolom
+  render();
+}
+setInterval(newDay, 60000); addEventListener("focus", newDay);
 // ── ─────────────────────────────
 // Gsm: in de Planner wordt de titel de maand ("december ▾"; jaartal erbij als het niet dit jaar is). Laptop: het datumbereik.
 // Tik → glazen paneel met de maand (puntjes: goud = Ordo-taak, agendakleur = Google-afspraak), pijltjes en vegen voor
@@ -4561,7 +4576,7 @@ function sheetWhen(s) {
   const t0 = today();
   const date = el("input"); date.type = "date"; date.value = s.place === "dump" ? "" : s.place; date.setAttribute("aria-label", "Andere dag");
   date.onchange = () => { if (date.value) { s.place = date.value; drawSheet(); } };
-  return shSec("Wanneer", shRow(shTog("Vandaag", s.place === t0, () => s.place = t0), shTog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(t0, 1)),
+  return shSec("Wanneer", shRow(shTog("Vandaag", s.place === t0, () => s.place = today()), shTog("Morgen", s.place === addDays(t0, 1), () => s.place = addDays(today(), 1)),
     shTog("Brain dump", s.place === "dump", () => s.place = "dump"), date));
 }
 
@@ -6041,6 +6056,7 @@ function connect() {
 // Een iPhone sluit de verbinding als de app op de achtergrond staat: bij terugkomen opnieuw verbinden en alles ophalen.
 function resume() {
   if (!userId) return;
+  newDay();
   sb.auth.lastRefreshFailure = null; // weer bereik of terug in de app: de login meteen vernieuwen (zie tryLater)
   if (!live || Date.now() - hiddenAt > 30000 && hiddenAt) connect(); else loadAll();
   hiddenAt = 0; flush(); loadShare();
