@@ -945,6 +945,30 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 .an-list li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-list li .ar { font-size: var(--fs-xs); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
 
+/* Zoeken in je taken (lists-v141): knop in de kop van de Planner, zelfde venster als Analytics maar smaller; alleen de lijst scrolt */
+body:not(.plan) #btnSearch { display: none; }
+/* De kleinste schermen hebben geen plaats voor een knop erbij: rechtop valt het jaartal in de titel weg (staat in de maandkiezer), liggend de zoekknop */
+@media (max-width: 350px) { body.plan .mp-title small { display: none; } body.plan header .meta { gap: 4px; } }
+@media (max-width: 640px) and (max-height: 500px) and (orientation: landscape) { #btnSearch { display: none; } }
+@media (pointer: coarse) { .menubtn { position: relative; } .menubtn::after { content: ""; position: absolute; inset: -3px; } } /* 44 px tikvlak */
+.zk-panel { overflow: hidden; }
+@media (min-width: 721px) { .zk-panel { width: min(640px, 100%); align-self: flex-start; } }
+#zkInp { flex: none; box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: var(--r-md); background: var(--gl-field); border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg); font: var(--fs-input) var(--font-body); }
+#zkInp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+#zkInp::placeholder { color: var(--muted); opacity: .75; }
+#zkBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
+#zkBody > * { flex: none; }
+#zkBody .an-card h3 { margin-bottom: 4px; }
+.zk-row { display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: 100%; min-height: 48px; justify-content: center; margin: 0; padding: 8px 0; border: 0; border-top: 1px solid var(--line-2);
+  background: none; color: var(--fg); font: 500 var(--fs-body)/1.35 var(--font-body); text-align: left; overflow-wrap: anywhere; }
+h3 + .zk-row { border-top: 0; }
+button.zk-row { cursor: pointer; }
+button.zk-row:hover, button.zk-row:focus-visible { background: var(--accent-soft); outline: none; box-shadow: -8px 0 0 var(--accent-soft), 8px 0 0 var(--accent-soft); }
+.zk-row small { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.zk-more { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; white-space: pre-line; }
+div.zk-row .zk-more { display: block; } /* opgeruimd: niet te openen, dus de hele notitie */
+
 /* Taken op breed scherm: zijwaarts scrollen met vinger (ook op een taak) en slepen met de muis op een lege plek */
 .pl-days li.swipeable { touch-action: pan-x pan-y; }
 .pl-days { cursor: grab; scroll-behavior: auto; }
@@ -1961,6 +1985,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     <div class="meta">
       <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Verbinden…</span></span>
       <button class="theme" id="btnTheme" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span id="themeLbl">Thema: donker</span></button>
+      <button class="menubtn" id="btnSearch" type="button" aria-haspopup="dialog" aria-label="Zoeken in je taken" title="Zoeken in je taken"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg></button>
       <button class="menubtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
       <button class="menubtn themebtn" id="btnThemeTgl" type="button" aria-label="Licht thema" title="Licht thema"><svg class="i" id="thIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
     </div>
@@ -2184,6 +2209,13 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
   <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="anTitle">
     <div class="an-top"><h2 id="anTitle">Analytics</h2><button class="icon" id="anClose" type="button" aria-label="Sluiten">✕</button></div>
     <div id="anBody"></div>
+  </div>
+</div>
+<div class="sheet-back an-back" id="searchDlg" hidden>
+  <div class="an-panel zk-panel" role="dialog" aria-modal="true" aria-labelledby="zkTitle">
+    <div class="an-top"><h2 id="zkTitle">Zoeken</h2><button class="icon" id="zkClose" type="button" aria-label="Sluiten">✕</button></div>
+    <input id="zkInp" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="120" placeholder="Bijvoorbeeld: filters vervangen" aria-label="Zoeken in je taken">
+    <div id="zkBody"></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="msg"></span><button id="btnUndo" type="button" hidden>Ongedaan maken</button></div>
@@ -2596,6 +2628,7 @@ function render() {
   document.body.classList.toggle("not-loaded", !loaded && !!userId); // inlogscherm nooit verbergen
   if (loaded && !was && userId && !document.getElementById("splash")) { document.body.classList.add("just-loaded"); setTimeout(() => document.body.classList.remove("just-loaded"), 700); }
   for (const draw of [renderTasks, renderShopping, renderHouse, renderDocs]) safely(draw);
+  if (!$("searchDlg").hidden) safely(drawSearch); // zoekvenster open: ook daar het nieuwste
   if (focused) document.querySelector(`[data-grip="${focused}"]`)?.focus();
 }
 
@@ -4235,6 +4268,71 @@ function drawAnalytics() {
   det.append(ul);
   box.replaceChildren(chips, sub, kpis, chart, ...(list.some(t => t.label) ? [lab] : []), det);
 }
+
+// ── Zoeken (lists-v141, Bjorn 22/12): in al je taken, ook wat al klaar of opgeruimd is, en in de klussen van Huisvader.
+// Zoekt in naam, subtaken en notities. Hoofdletters, accenten, meervoud (raam = ramen) en één verkeerde letter in een lang woord maken niet uit.
+// Een vraag mag ook: vraagwoorden tellen niet mee, gebeld = bellen en opgehangen = ophangen, en vraag je naar vroeger ("wanneer heb ik…",
+// "laatst"), dan staat Klaar bovenaan. Past niets bij alle woorden, dan komt wat het best past.
+const ZK_MAX = 60, ZK_PAST = /^(heb|hebt|hebben|heeft|had|ben|werd|laatst|laatste|geleden|geweest|gedaan|gegaan|gehad)$/;
+const ZK_STOP = new Set(("wanneer waar wat hoe hoelang vaak wie welke heb hebt hebben heeft had ik je jij we wij de het een laatst laatste volgende keer lang geleden nog al eens ben is was waren "
+  + "werd komt moet moest mijn ons onze dat die dit deze er en of op in te van voor met naar aan om bij ook weer gedaan geweest gegaan gehad").split(" "));
+const zkSplit = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || [];
+const zkFlat = w => w.replace(/([a-z])\1+/g, "$1"), zkText = s => " " + zkSplit(s).map(zkFlat).join(" ");
+const zkStem = w => zkFlat(w.length > 4 ? w.replace(/(en|e|s|n)$/, "") : w);
+// voltooid deelwoord in een vraag: gegeven → gev, opgehangen → ophang (naast het gewone woord)
+const zkDone = w => { const m = /^(op|af|uit|in|aan|weg|mee|terug|door|over|om|klaar|schoon|buiten|binnen)?ge(.{3,}?)(en|t|d)?$/.exec(w); return m ? [zkFlat((m[1] || "") + m[2])] : []; };
+// begint woord w met k, op hoogstens één letter na (verkeerd, te veel of te weinig)? De eerste letter moet kloppen.
+const zkNear = (k, w) => { let i = 0; while (i < k.length && k[i] === w[i]) i++; return i > 0 && (w.startsWith(k.slice(i + 1), i + 1) || w.startsWith(k.slice(i + 1), i) || w.startsWith(k.slice(i), i + 1)); };
+const zkHas = (text, key) => key.some(k => text.includes(k.length > 2 ? k : " " + k) || (k.length > 5 && text.split(" ").some(w => zkNear(k, w)))); // heel kort: alleen aan het begin van een woord
+const agoText = n => n < 14 ? inDays(-n) : n < 60 ? `${Math.round(n / 7)} weken geleden` : n < 700 ? `${Math.round(n / 30.4)} maanden geleden` : `${Math.round(n / 365)} jaar geleden`;
+// { keys, all: passen alle woorden?, past: vraag naar vroeger?, open, done }, of null als er nog niets te zoeken valt (leeg, of alleen vraagwoorden)
+function zkFind(q) {
+  const words = zkSplit(q), past = words.some(w => ZK_PAST.test(w)), real = words.filter(w => w.length > 1 && !ZK_STOP.has(w));
+  const keys = [...new Set(real.length ? real : words)].map(w => [zkStem(w), ...(past ? zkDone(w) : [])]), found = [];
+  const look = (o, x) => { const text = zkText([o.name, ...(o.subtasks || []).map(s => s.name), o.notes || ""].join(" ")), n = keys.filter(k => zkHas(text, k)).length; if (n) found.push({ ...x, o, n }); };
+  for (const t of allTasks) look(t, { day: t.done ? doneDay(t) || where(t) : where(t) });
+  for (const h of houses) if (!found.some(x => x.o.id === h.taskId)) look(h, { house: true, day: h.done && h.doneAt ? dkey(new Date(h.doneAt)) : "" }); // staat de taak van de klus er al, dan niet nog eens
+  const best = found.reduce((m, x) => Math.max(m, x.n), 0), list = found.filter(x => x.n === best);
+  if (!keys.length || (!real.length && best < keys.length)) return null;
+  return { keys, past, all: best === keys.length, open: list.filter(x => !x.o.done).sort((a, b) => (a.day || "z").localeCompare(b.day || "z") || (a.o.startTime || "").localeCompare(b.o.startTime || "")),
+    done: list.filter(x => x.o.done).sort((a, b) => b.day.localeCompare(a.day) || (b.o.doneAt || 0) - (a.o.doneAt || 0)) };
+}
+function zkRow(x, keys) {
+  const o = x.o, opens = x.house || !o.archived, b = el(opens ? "button" : "div", "zk-row"), day = x.day && x.day !== "dump" ? x.day : "";
+  const when = !day ? (x.house ? "" : "Brain dump") : o.done ? `${cap(dayLong(day))} · ${agoText(daysAgo(day))}` : (Math.abs(daysAgo(day)) < 2 ? dayName(day) : cap(dayLong(day))) + (o.startTime ? " · " + o.startTime : "");
+  const sub = (o.subtasks || []).find(s => keys.some(k => zkHas(zkText(s.name), k)));
+  b.append(el("span", null, o.name), el("small", null, [when, x.house ? "Huisvader" : "", o.archived ? "opgeruimd" : ""].filter(Boolean).join(" · ")));
+  if (sub) b.append(el("small", "zk-more", "Subtaak: " + sub.name));
+  if (o.notes) b.append(el("small", "zk-more", o.notes));
+  if (opens) { b.type = "button"; b.onclick = () => {
+    closeSearch();
+    if (x.house) { setView("house"); $("scroller").scrollTo(0, 0); openHvSheet(o.id); return; }
+    const k = where(o); if (k !== "dump") goDay(k); openSheet(o);
+  }; }
+  return b;
+}
+function drawSearch() {
+  const r = zkFind($("zkInp").value), out = [];
+  if (!r) out.push(el("p", "an-empty", "Zoekt in al je taken en klussen, ook in wat al klaar of opgeruimd is. Een vraag mag ook: wanneer heb ik de filters laatst vervangen?"));
+  else if (!r.open.length && !r.done.length) out.push(el("p", "an-empty", "Niets gevonden. Probeer één woord, of een stuk ervan."));
+  else {
+    if (!r.all) out.push(el("p", "an-empty", "Niets met al deze woorden samen. Dit past het best:"));
+    const parts = [["Te doen", r.open], ["Klaar", r.done]]; if (r.past) parts.reverse();
+    for (const [title, list] of parts) if (list.length) {
+      const c = el("section", "an-card"); c.append(el("h3", null, `${title} · ${list.length}`), ...list.slice(0, ZK_MAX).map(x => zkRow(x, r.keys)));
+      if (list.length > ZK_MAX) c.append(el("p", "an-empty", `En nog ${list.length - ZK_MAX}. Typ er een woord bij.`));
+      out.push(c);
+    }
+  }
+  $("zkBody").replaceChildren(...out);
+}
+function openSearch() { closeMenu(); $("searchDlg").hidden = false; document.body.classList.add("sheet-open"); drawSearch(); $("zkBody").scrollTop = 0; $("zkInp").focus(); $("zkInp").select(); }
+function closeSearch() { $("searchDlg").hidden = true; document.body.classList.remove("sheet-open"); }
+$("btnSearch").onclick = openSearch; $("zkClose").onclick = closeSearch;
+$("zkInp").oninput = () => { drawSearch(); $("zkBody").scrollTop = 0; };
+$("zkBody").addEventListener("touchmove", () => { if (document.activeElement === $("zkInp")) $("zkInp").blur(); }, { passive: true }); // gsm: toetsenbord weg zodra je door de lijst veegt
+$("searchDlg").onclick = e => { if (e.target === $("searchDlg")) closeSearch(); };
+dismissable({ close: closeSearch, open: () => !$("searchDlg").hidden, esc: true });
 
 // Laptop: de pijltjes schuiven een week op, Vandaag schuift terug naar vandaag. Telefoon: een dag verder of terug.
 // 3/12 (Bjorn): weken schuiven van maandag t/m zondag. weekIdx = index van de maandag van de week waarin index i valt (+ n weken).
