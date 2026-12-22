@@ -52,6 +52,7 @@
   --fg:#FBF6EE; --muted:#CBB994; --champ:#DCC9A6;
   --accent:#B08D57; --accent-fg:#101418; --accent-soft:rgba(176,141,87,.18);
   --pos:#8DBF98; --neg:#E0907E; --warn:#D9AE63;
+  --shift:#1C3F78; --shift-line:#6E9BD8; --shift-fg:#EAF1FC; /* je diensten: één vaste donkerblauwe kleur (Bjorn 22/12, lists-v141) */
   --shadow:0 1px 2px rgba(0,0,0,.22);
   --font-display:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -72,6 +73,7 @@
   --fg:#101418; --muted:#6E6253; --champ:#7A5C2E;
   --accent:#7E6036; --accent-fg:#FBF6EE; --accent-soft:#F1E7D4;
   --pos:#4E7F5A; --neg:#A9503E; --warn:#8A6118;
+  --shift:#23487F; --shift-line:#122C55; --shift-fg:#F4F8FF;
   --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light }
 
 /* Hoogtelijnen (Bjorns bureaubladachtergrond, 10/12) achter alles. Staand scherm = de kaart een kwartslag gedraaid, zodat de lijnen scherp blijven. */
@@ -536,17 +538,14 @@ li.card.pl-lifted { opacity: .3; }
 /* Geen cijfertjes op de menubalk (Bjorns wens, 27/11) */
 .tabs .count { display: none !important; }
 
-/* Werkrooster: OD/MD/ND als band op de tijdlijn en labeltje in de koppen */
-.tl-shift { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; box-sizing: border-box; border-left: 3px solid var(--sc);
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sc) 16%, transparent) 0 7px, color-mix(in srgb, var(--sc) 7%, transparent) 7px 14px); }
-.tl-shift span { position: absolute; right: 4px; top: 3px; font: 600 var(--fs-2xs) var(--font-body); color: color-mix(in srgb, var(--sc) 75%, var(--fg));
+/* Werkrooster: OD/MD/ND als band op de tijdlijn en labeltje in de koppen, alle drie in dezelfde donkerblauwe kleur. De uurlijnen blijven zichtbaar. */
+.tl-shift { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; box-sizing: border-box; border-left: 3px solid var(--shift-line);
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.1) 0 1px, transparent 1px var(--hpx, 52px)), var(--shift); }
+.tl-shift span { position: absolute; right: 4px; top: 3px; font: 600 var(--fs-2xs) var(--font-body); color: var(--shift-fg);
   letter-spacing: .02em; white-space: nowrap; overflow: hidden; max-width: calc(100% - 8px); text-overflow: ellipsis; }
-.tl-shift.od, .shift-tag.od, .pl-shift.od, .wk-shift.od { --sc: #D9AE63; }
-.tl-shift.md, .shift-tag.md, .pl-shift.md, .wk-shift.md { --sc: #7FA7C9; }
-.tl-shift.nd, .shift-tag.nd, .pl-shift.nd, .wk-shift.nd { --sc: #9C8FD6; }
 .shift-tag, .pl-shift { display: inline-flex; align-items: center; font: 700 var(--fs-2xs)/1.6 var(--font-body); letter-spacing: .03em; padding: 0 6px; border-radius: var(--r-xs);
-  color: color-mix(in srgb, var(--sc) 80%, var(--fg)); background: color-mix(in srgb, var(--sc) 20%, transparent); white-space: nowrap; }
-.shift-tag.free, .pl-shift.free { --sc: var(--muted); color: var(--muted); background: transparent; border: 1px solid var(--line); }
+  color: var(--shift-fg); background: var(--shift); white-space: nowrap; }
+.shift-tag.free, .pl-shift.free { color: var(--muted); background: transparent; border: 1px solid var(--line); }
 .tl.week .tl-day .shift-tag { margin-left: 2px; }
 /* Afvalkalender: label op de ophaaldag (huisvuil + PMD, karton) */
 .afval-tag { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-2xs)/1.6 var(--font-body); color: var(--fg); padding: 0 7px 0 5px;
@@ -557,7 +556,11 @@ li.card.pl-lifted { opacity: .3; }
 .pl-head .row { flex-wrap: wrap; }
 .pl-head .row .pl-shift { margin-right: auto; align-self: center; }
 .wk-shift { position: absolute; top: -6px; right: 1px; font: 700 var(--fs-micro)/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: var(--r-xs);
-  color: #101418; background: var(--sc); }
+  color: var(--shift-fg); background: var(--shift); }
+/* Een taak of Google-afspraak die zelf Ochtenddienst, Middagdienst of Nachtdienst heet: zelfde donkerblauw */
+.tl-block.werk { background: var(--shift); border-left-color: var(--shift-line); color: var(--shift-fg); }
+.tl-block.werk small { color: color-mix(in srgb, var(--shift-fg) 80%, transparent); }
+.g-chip.werk, .g-row.werk { background: var(--shift); border-color: var(--shift-line); color: var(--shift-fg); --gc: var(--shift-line); }
 
 .tl-block.short { padding-block: 0; }
 
@@ -1203,7 +1206,7 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 /* Verplaats naar… (rechtermuisklik op de laptop, lang indrukken op de gsm) */
 .card, .tl-block { -webkit-touch-callout: none; }
 @media (pointer: coarse) { .card, .tl-block { -webkit-user-select: none; user-select: none; } }
-.ctxmenu { min-width: 240px; max-width: calc(100vw - 16px); background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+.ctxmenu { min-width: 240px; max-width: calc(100vw - 34px); background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
   border-color: color-mix(in srgb, var(--glass-gold, var(--accent)) 40%, transparent); animation: ctxIn var(--t-fast) ease-out; transform-origin: var(--ox, 0) var(--oy, 0); }
 .ctxmenu .ctx-ttl { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
 .ctxmenu .ctx-sub { font: 600 var(--fs-2xs) var(--font-body); text-transform: uppercase; color: var(--accent); }
@@ -1223,12 +1226,9 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
   body.plan .pl-board > .tl { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
   body.plan .pl-board .tl-scroll { padding-bottom: var(--tabs-h); }
 }
-/* ══ Google Agenda als eigen laag ══ */
-.tl-block.g-block { background: color-mix(in srgb, var(--gc) 20%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
-  border-left: 3px solid var(--gc); box-shadow: none; z-index: 1;
-  background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--gc) 9%, transparent) 7px 8px); }
-.tl-block.g-block:hover, .tl-block.g-block:focus-visible { outline: 1px solid var(--gc); }
-.tl-block.g-block { cursor: grab; }
+/* ══ Google Agenda: in de Ordo-kleur, net als je eigen taken (Bjorn 22/12, lists-v141). Tot v140 had elke agenda haar eigen kleur, met streepjes. ══ */
+.tl-block.g-block { --lc: var(--accent); }
+.g-chip, .g-row, .g-cal, .sh-gnote { --gc: var(--accent); }
 .g-chip, .g-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; cursor: pointer;
   font: 600 var(--fs-xs) var(--font-body); color: var(--fg); border-radius: 999px; padding: 2px 8px 2px 6px;
   background: color-mix(in srgb, var(--gc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 40%, transparent); }
@@ -1258,8 +1258,6 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-feeds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .g-feeds li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-lg); background: var(--gl-tile); border: 1px solid var(--gl-soft); }
 .g-feeds li.off { opacity: .6; }
-.g-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fg) 20%, transparent); background: var(--gc); cursor: pointer;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 60%, transparent); }
 .g-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .g-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-name small { color: var(--muted); font-size: var(--fs-sm); }
@@ -1397,6 +1395,20 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 /* gsm liggend: keuzes twee aan twee, anders valt het menu van een Google-afspraak (400 px hoog) deels buiten beeld (lists-v140) */
 @media (max-height: 500px) and (orientation: landscape) { .ctxmenu:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; } .ctxmenu > :not(button) { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { .appmenu { animation: none; } }
+/* ── Kleur van een taak (lists-v141): bolletjes in het taakblad en het menu, het blok in de agenda, het vakje in de takenlijst ── */
+.kl-row { display: flex; flex-wrap: wrap; margin: -4px -9px; }
+.kl-dot { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+.kl-dot::before { content: ""; width: 24px; height: 24px; border-radius: 50%; background: var(--lc); transition: transform var(--t-fast), box-shadow var(--t-fast); }
+.kl-dot:hover::before { transform: scale(1.12); }
+.kl-dot.on::before { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--fg); }
+.kl-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.ctxmenu .kl-row { flex-wrap: nowrap; margin: 0 2px 2px; }
+.ctxmenu .kl-dot { width: 38px; min-height: 42px; padding: 0; display: grid; border-radius: var(--r-md); }
+.ctxmenu .kl-dot:hover, .ctxmenu .kl-dot:focus-visible { background: none; box-shadow: none; }
+.tl-block.kl { background: color-mix(in srgb, var(--lc) 42%, var(--surface-2)); }
+.tl-block.kl small { color: color-mix(in srgb, var(--fg) 90%, transparent); }
+.tl-chip.kl::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--lc); }
+.card.kl > .check:not(:checked) { border-color: var(--lc); background: color-mix(in srgb, var(--lc) 22%, transparent); }
 /* ── Achterstallig: glazen paneel met alles wat op een voorbije dag niet afgevinkt is ── */
 #plLateN { color: var(--neg); font-weight: 700; }
 #plLate svg.i { color: var(--neg); }
@@ -2164,7 +2176,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 <div class="sheet-back an-back g-back" id="gcalDlg" hidden>
   <div class="an-panel g-panel" role="dialog" aria-modal="true" aria-labelledby="gcalTitle">
     <div class="an-top"><h2 id="gcalTitle">Google Agenda</h2><button class="icon" id="gcalClose" type="button" aria-label="Sluiten">✕</button></div>
-    <p class="g-intro">Je afspraken uit Google verschijnen in de Planner, in de kleur van hun agenda. Ordo leest alleen: wijzigen doe je in Google.</p>
+    <p class="g-intro">Je afspraken uit Google verschijnen in de Planner, in dezelfde kleur als je taken. Ordo leest alleen: wijzigen doe je in Google.</p>
     <div id="gcalBody"></div>
   </div>
 </div>
@@ -3084,7 +3096,7 @@ function repBlock(it) {
   const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block rep");
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
-  b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
+  b.style.setProperty("--lc", taskColor(t));
   b.append(el("b", null, "↻ " + t.name));
   const rt = { subtasks: (t.subtasks || []).map(x => ({ ...x, done: false })) }; // nieuwe herhaling begint met alles open
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(rt, b, m); }
@@ -3100,16 +3112,33 @@ function repList(k) {
   if (!list.length) return null;
   const box = el("div", "g-list r-list"); box.setAttribute("aria-label", "Herhalende taken (voorbeeld)");
   for (const t of list) {
-    const r = el("button", "g-row r-row"); r.type = "button"; r.style.setProperty("--gc", t.label ? labelColor(t.label) : "var(--accent)");
+    const r = el("button", "g-row r-row"); r.type = "button"; r.style.setProperty("--gc", taskColor(t));
     r.append(el("i"), el("span", null, `↻ ${t.startTime ? t.startTime + " " : ""}${t.name}`));
     r.title = `Herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`; r.onclick = e => { e.stopPropagation(); openSheet(t); };
     box.append(r);
   }
   return box;
 }
-// Labels krijgen vanzelf een vaste kleur, afgeleid van de naam
+// ── Kleur van een taak (lists-v141, Bjorn 22/12): te kiezen in het taakblad en in het menu (rechtermuisknop, op de gsm lang indrukken).
+// De naam van de kleur staat in de kolom label, dus zonder databasewijziging. Geen kleur gekozen = de Ordo-kleur.
+// Een ouder label met een eigen naam (Huis, Admin…) houdt de vaste kleur die van die naam is afgeleid.
+const KLEUREN = { rood: "#E0675A", roze: "#E58BB4", paars: "#A98BE0", blauw: "#6FA6E8", turkoois: "#4FBDB4", groen: "#7DBF6E" };
 const LABEL_COLORS = ["#B08D57", "#7FA7C9", "#8DBF98", "#E0907E", "#B99BD6", "#D9AE63"];
-const labelColor = l => LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
+const labelColor = l => KLEUREN[l] || LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
+const isShift = name => /^\s*(ochtend|middag|nacht)dienst\b/i.test(name); // je diensten zijn altijd donkerblauw, tenzij je zelf een kleur kiest
+const taskColor = t => t.label ? labelColor(t.label) : isShift(t.name) ? "var(--shift-line)" : "var(--accent)";
+const colorCls = t => t.label ? " kl" : isShift(t.name) ? " werk" : "";
+// Rij met kleurbolletjes. now = wat er gekozen is ("" = de Ordo-kleur), pick(naam) bij een tik.
+function colorDots(now, pick) {
+  const row = el("div", "kl-row"), names = ["", ...Object.keys(KLEUREN)]; if (now && !names.includes(now)) names.push(now); // een ouder label
+  row.setAttribute("role", "group"); row.setAttribute("aria-label", "Kleur");
+  const show = () => [...row.children].forEach((b, i) => { b.classList.toggle("on", names[i] === now); b.setAttribute("aria-pressed", names[i] === now); });
+  for (const n of names) {
+    const b = el("button", "kl-dot"); b.type = "button"; b.style.setProperty("--lc", n ? labelColor(n) : "var(--accent)");
+    b.title = n ? cap(n) : "Ordo-kleur"; b.setAttribute("aria-label", "Kleur: " + (n || "Ordo-kleur")); b.onclick = e => { e.stopPropagation(); now = n; show(); pick(n); }; row.append(b);
+  }
+  show(); return row;
+}
 
 // een open taak blijft op de dag waarop ze gepland is, ook als die dag voorbij is (niet meer doorschuiven naar vandaag).
 const where = t => t.later ? "dump" : t.done ? (t.day || dkey(new Date(t.doneAt || t.created || Date.now())))
@@ -3257,7 +3286,7 @@ function card(t, group) {
   nm.append(el("span", "nm", t.name)); body.append(nm, chips);
   if (t.startTime) chips.append(chip("time", "clock", t.minutes ? `${t.startTime}–${endTime(t.startTime, t.minutes)}` : t.startTime));
   else if (t.minutes) chips.append(chip("", "clock", dur(t.minutes)));
-  if (t.label) { const l = chip("lbl", null, t.label); l.style.setProperty("--lc", labelColor(t.label)); chips.append(l); }
+  if (t.label) { li.classList.add("kl"); li.style.setProperty("--lc", labelColor(t.label)); if (!KLEUREN[t.label]) chips.append(chip("lbl", null, t.label)); }
   const subs = t.subtasks || [];
   if (subs.length) chips.append(chip("", "sub", `${subs.filter(s => s.done).length}/${subs.length}`));
   if (t.notes) chips.append(chip("", "note", "Notitie"));
@@ -3694,9 +3723,10 @@ function allDay(key) {
   box.append(el("span", null, "Zonder uur"));
   const gall = gDay(key).all; box.append(...gall.map(ev => gChip(ev, "tl-chip g-chip")));
   const rall = repOn(key).filter(t => !t.startTime);
-  for (const t of rall) { const b = el("button", "tl-chip rep", "↻ " + t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
+  const taskChip = (t, cls, text) => { const b = el("button", "tl-chip" + cls + (t.label ? " kl" : ""), text); b.type = "button"; b.style.setProperty("--lc", taskColor(t)); b.onclick = () => openSheet(t); box.append(b); };
+  for (const t of rall) taskChip(t, " rep", "↻ " + t.name);
   if (!open.length && !gall.length && !rall.length) box.append(el("em", null, "niets"));
-  for (const t of open) { const b = el("button", "tl-chip", t.name); b.type = "button"; b.onclick = () => openSheet(t); box.append(b); }
+  for (const t of open) taskChip(t, "", t.name);
   return box;
 }
 
@@ -3887,10 +3917,10 @@ function toggleTask(t, v) {
   tickTask(t, v, li);
 }
 function block(it) {
-  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : ""));
+  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : "") + colorCls(t));
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
-  b.style.setProperty("--lc", t.label ? labelColor(t.label) : "var(--accent)");
+  b.style.setProperty("--lc", taskColor(t));
   const nm = el("b"); nm.append(el("span", "nm", t.name)); b.append(nm); // .nm voor de geanimeerde streep (zoals in de takenkolom)
   // Tijd alleen tonen als het blok hoog genoeg is voor titel + tijd (hangt af van de uurhoogte van het scherm)
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(t, b, m); }
@@ -4126,7 +4156,7 @@ dismissable({ close: closeGcal, open: () => !$("gcalDlg").hidden, esc: true });
 $("mnShare").onclick = () => { closeMenu(); $("btnShare").click(); };
 $("mnLogout").onclick = () => { closeMenu(); $("btnLogout").click(); };
 
-// Analytics: afgevinkte taken (ook opgeruimde/gearchiveerde) per periode, met grafiek en verdeling per label.
+// Analytics: afgevinkte taken (ook opgeruimde/gearchiveerde) per periode, met grafiek en verdeling per kleur.
 let anPeriod = "week", anLabelMode = "pct";
 const doneDay = t => t.doneAt ? dkey(new Date(t.doneAt)) : t.day || null;
 function anRange(p, shift = 0) {
@@ -4180,16 +4210,16 @@ function drawAnalytics() {
   chart.append(bc);
   if (!list.length) chart.append(el("p", "an-empty", "Nog geen afgevinkte taken in deze periode."));
 
-  // Per label (alleen als er taken met een label zijn: het veld zelf staat sinds v123 niet meer in het taakblad)
-  const byLabel = {}; list.forEach(t => { const k = t.label || "Zonder label"; byLabel[k] = (byLabel[k] || 0) + 1; });
+  // Per kleur (alleen als er taken met een kleur of een ouder label zijn)
+  const byLabel = {}; list.forEach(t => { const k = t.label || ""; byLabel[k] = (byLabel[k] || 0) + 1; });
   const rows = Object.entries(byLabel).sort((a, b) => b[1] - a[1]);
-  const lab = el("section", "an-card"), lh = el("div", "an-head"); lh.append(el("h3", null, "Per label"));
+  const lab = el("section", "an-card"), lh = el("div", "an-head"); lh.append(el("h3", null, "Per kleur"));
   const tg = el("button", "toggle", anLabelMode === "pct" ? "% van taken" : "aantal taken"); tg.type = "button"; tg.title = "Wissel tussen procent en aantal";
   tg.onclick = () => { anLabelMode = anLabelMode === "pct" ? "n" : "pct"; drawAnalytics(); }; lh.append(tg); lab.append(lh);
   for (const [k, n] of rows) {
     const r = el("div", "an-lrow"), bar = el("div", "an-ltrack"), f = el("i");
-    f.style.width = (n / rows[0][1] * 100) + "%"; f.style.background = k === "Zonder label" ? "var(--muted)" : labelColor(k); bar.append(f);
-    r.append(el("span", "an-lname", k), bar, el("b", null, anLabelMode === "pct" ? Math.round(n / list.length * 100) + "%" : String(n)));
+    f.style.width = (n / rows[0][1] * 100) + "%"; f.style.background = k ? labelColor(k) : "var(--muted)"; bar.append(f);
+    r.append(el("span", "an-lname", k ? cap(k) : "Zonder kleur"), bar, el("b", null, anLabelMode === "pct" ? Math.round(n / list.length * 100) + "%" : String(n)));
     lab.append(r);
   }
 
@@ -4198,7 +4228,7 @@ function drawAnalytics() {
   const ul = el("ul");
   [...list].sort((a, b) => (doneDay(b) || "").localeCompare(doneDay(a) || "")).slice(0, 300).forEach(t => {
     const li = el("li"); li.append(el("span", "d", fmtDay(doneDay(t))), el("span", "nm", t.name));
-    if (t.label) { const c = chip("lbl", null, t.label); c.style.setProperty("--lc", labelColor(t.label)); li.append(c); }
+    if (t.label) { const c = chip("lbl", null, cap(t.label)); c.style.setProperty("--lc", labelColor(t.label)); li.append(c); }
     if (t.archived) li.append(el("span", "ar", "opgeruimd"));
     ul.append(li);
   });
@@ -4336,11 +4366,11 @@ function openMonthPanel(anchor) {
   addEventListener("pointerdown", mpOutside, true); addEventListener("keydown", mpKey, true); addEventListener("resize", closeMonthPanel);
   mpSwipe(p);
 }
-// Puntjes voor één dag: Ordo-taken (labelkleur of goud) en Google-afspraken (kleur van de agenda); max 3, dan "+"
+// Puntjes voor één dag: taken en Google-afspraken, elk in hun kleur; max 3, dan "+"
 function mpDots(k) {
   const cols = [];
-  for (const t of tasks) if (where(t) === k && !t.later) cols.push(t.label ? labelColor(t.label) : "var(--accent)");
-  const g = gDay(k); for (const ev of [...g.all, ...g.timed.map(x => x.ev)]) cols.push(gFeed(ev.feed)?.color || G_COLORS[0]);
+  for (const t of tasks) if (where(t) === k && !t.later) cols.push(taskColor(t));
+  const g = gDay(k); for (const ev of [...g.all, ...g.timed.map(x => x.ev)]) cols.push(taskColor({ name: ev.title }));
   const box = el("span", "mp-dots"); [...new Set(cols)].slice(0, 3).forEach(c => { const i = el("i"); i.style.setProperty("--c", c); box.append(i); });
   if (cols.length > 3) box.append(el("em", null, "+"));
   return box;
@@ -4649,8 +4679,8 @@ function drawSheet(focusId) {
   const top = sheetTop(s), when = sheetWhen(s), [timeSec, durSec] = sheetTime(s);
   const [rep, lnk] = sheetRepeatLink(s), [subs, addForm] = sheetSubtasks(s), notes = sheetNotes(s), foot = sheetFoot(s);
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
-  if (s.gev && !s.id) gNote[0].style.setProperty("--gc", gFeed(s.gev.feed)?.color || G_COLORS[0]);
-  box.replaceChildren(top, ...gNote, when, timeSec, durSec, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+  const color = shSec("Kleur", colorDots(s.label, n => { s.label = n; sheetSave(); }));
+  box.replaceChildren(top, ...gNote, when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
     shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     shSec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -5216,7 +5246,8 @@ function openCtx(t, x, y, host) {
   };
   const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tabIcon = id => $(id)?.querySelector("svg")?.outerHTML || svg(ICONS["→"]);
-  m.replaceChildren(el("div", "ctx-ttl", t.name), el("div", "ctx-sub", "Verplaats naar"),
+  m.replaceChildren(el("div", "ctx-ttl", t.name), colorDots(t.label || "", n => { closeCtx(); taskCol.doc(t.id).update({ label: n || null }); }),
+    el("div", "ctx-sub", "Verplaats naar"),
     ...MOVE_TO.map(o => item(tabIcon(o.tab), o.label, () => moveToList(t, o.k))),
     document.createElement("hr"),
     item(svg(ICONS["✎"]), "Openen", () => openSheet(t)),
@@ -5288,7 +5319,7 @@ function openGCtx(ev, x, y, host) {
   };
   const toList = k => { const undo = copyToList(name, k); const to = MOVE_TO.find(o => o.k === k).label;
     say(`${name} staat nu ook bij ${to}. De afspraak blijft in Google.`, () => { undo(); say("Weggehaald."); }); };
-  const cal = el("div", "ctx-sub g-cal", f?.name || "Google Agenda"); cal.style.setProperty("--gc", f?.color || G_COLORS[0]);
+  const cal = el("div", "ctx-sub g-cal", f?.name || "Google Agenda");
   m.replaceChildren(el("div", "ctx-ttl", ev.title), cal, el("div", "ctx-sub", "Kopieer naar"),
     item(tabIcon("tabTask"), "Planner (taak op die dag)", toPlanner),
     ...MOVE_TO.map(o => item(tabIcon(o.tab), o.label, () => toList(o.k))),
@@ -5519,6 +5550,7 @@ const taskCol = collection("lists_tasks", r => {
 // De geheime iCal-adressen staan per gebruiker in lists_calendar_feeds (RLS). De edge function lists-gcal haalt ze op bij Google,
 // klapt herhalingen uit en geeft de afspraken van een periode terug. Ordo bewaart niets in Google en kopieert niets naar taken:
 // wijzig of wis je iets in Google, dan volgt Ordo bij de volgende verversing (bij openen, terugkomen na 5 min, elke 10 min).
+// Kleur per agenda: sinds lists-v141 alleen nog voor het wandscherm (wand/index.html). In Ordo hebben alle afspraken de Ordo-kleur.
 const G_COLORS = ["#5B8DEF", "#E07A9B", "#4FB38F", "#9B7BE0", "#E0A050", "#4FB3C8"];
 let feeds = [], gEvents = [], gIdx = new Map(), gWin = null, gAt = 0, gErrors = [], gBusy = false, gSig = "";
 const feedCol = collection("lists_calendar_feeds", r => {
@@ -5618,10 +5650,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) gFet
 
 // Blok op de tijdlijn (niet versleepbaar), chip in een dagkop, regel in een dagkolom
 function gBlock(it) {
-  const ev = it.ev, f = gFeed(ev.feed), w = 100 / it.c.lanes.length, b = el("div", "tl-block g-block");
+  const ev = it.ev, f = gFeed(ev.feed), w = 100 / it.c.lanes.length, b = el("div", "tl-block g-block" + colorCls({ name: ev.title }));
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
-  b.style.setProperty("--gc", f?.color || G_COLORS[0]);
   b.append(el("b", null, ev.title));
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, gTime(ev))); else b.classList.add("short");
   b.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
@@ -5650,7 +5681,7 @@ function gBlockDrag(e, b, ev, touch) {
 }
 function gChip(ev, cls = "g-chip", tag = "button") {
   const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
-  c.style.setProperty("--gc", f?.color || G_COLORS[0]); c.dataset.g = gKey(ev);
+  if (isShift(ev.title)) c.classList.add("werk"); c.dataset.g = gKey(ev);
   c.append(el("i"), el("span", null, (ev.allDay ? "" : gTime(ev).slice(0, 5) + " ") + ev.title));
   c.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
   c.onclick = e => { e.stopPropagation(); openGSheet(ev); };
@@ -5669,7 +5700,7 @@ function gInfo(ev, x, y, host) {
   closeMenu(); closeCtx(); ctxTask = { id: "g:" + ev.uid };
   const m = $("ctxMenu"), f = gFeed(ev.feed), d = ev.allDay ? ev.start : dkey(new Date(ev.start));
   const row = (icon, text) => { const r = el("div", "g-info-row"); r.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`; r.append(el("span", null, text)); return r; };
-  const cal = el("div", "ctx-sub", f?.name || "Google Agenda"); cal.style.setProperty("--gc", f?.color || G_COLORS[0]); cal.classList.add("g-cal");
+  const cal = el("div", "ctx-sub g-cal", f?.name || "Google Agenda");
   const open = document.createElement("a"); open.className = "g-open"; open.target = "_blank"; open.rel = "noopener";
   open.href = `https://calendar.google.com/calendar/r/day/${d.replaceAll("-", "/")}`;
   open.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
@@ -5691,9 +5722,7 @@ function closeGcal() { $("gcalDlg").hidden = true; }
 function drawGcal() {
   const box = $("gcalBody"), list = el("ul", "g-feeds");
   for (const f of feeds) {
-    const li = el("li", f.enabled ? "" : "off"), dot = el("button", "g-dot"); dot.type = "button"; dot.style.setProperty("--gc", f.color);
-    dot.title = dot.ariaLabel = `Kleur van ${f.name} wisselen`;
-    dot.onclick = () => feedCol.doc(f.id).update({ color: G_COLORS[(G_COLORS.indexOf(f.color) + 1) % G_COLORS.length] });
+    const li = el("li", f.enabled ? "" : "off");
     const nm = el("div", "g-name"); nm.append(el("b", null, f.name));
     const err = gErrors.find(x => x.feed === f.id); if (err) nm.append(el("small", "g-err", err.message + ". Je ziet de laatst bekende afspraken."));
     else if (f.enabled) nm.append(el("small", null, `${gEvents.filter(e => e.feed === f.id && !gHidden(f, e)).length} afspraken`));
@@ -5706,7 +5735,7 @@ function drawGcal() {
         say(`Verborgen afspraken van ${f.name} staan terug.`, () => feedCol.doc(f.id).update({ hidden: prev })); };
       nm.append(back);
     }
-    li.append(dot, nm, sw, btn("", "🗑", `${f.name} loskoppelen`, () => removeWithUndo(feedCol, [f], null, `${f.name} losgekoppeld.`)));
+    li.append(nm, sw, btn("", "🗑", `${f.name} loskoppelen`, () => removeWithUndo(feedCol, [f], null, `${f.name} losgekoppeld.`)));
     list.append(li);
   }
   const st = el("div", "g-status");
