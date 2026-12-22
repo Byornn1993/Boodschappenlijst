@@ -1302,6 +1302,8 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-recur-foot .btn { min-height: 42px; padding: 0 18px; }
 .g-recur-foot .btn:not(.ghost) { background: var(--gl-gold); color: var(--accent-fg); border: 0; box-shadow: var(--gl-gold-shadow); }
 .g-recur-foot .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--gl-line); }
+.g-recur > p.bk-info { color: var(--fg); white-space: pre-line; font-variant-numeric: tabular-nums; }
+.g-recur-foot .btn:disabled { opacity: .5; cursor: default; }
 .tl-block.rep { opacity: .6; box-shadow: none; border: 1px dashed color-mix(in srgb, var(--lc) 70%, transparent); border-left: 3px dashed var(--lc);
   background: color-mix(in srgb, var(--lc) 14%, transparent); }
 .tl-block.rep:hover, .tl-block.rep:focus-visible { opacity: .9; }
@@ -2169,6 +2171,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
   <button type="button" role="menuitem" id="mnGcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Google Agenda</span></button>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
+  <button type="button" role="menuitem" id="mnBackup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 10 12 14.5l4.5-4.5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Reservekopie</span></button>
   <hr>
   <button type="button" role="menuitem" id="mnShare"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Delen</span></button>
   <button type="button" role="menuitem" id="mnLogout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Uitloggen</span></button>
@@ -2216,6 +2219,15 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     <div class="an-top"><h2 id="zkTitle">Zoeken</h2><button class="icon" id="zkClose" type="button" aria-label="Sluiten">✕</button></div>
     <input id="zkInp" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="120" placeholder="Bijvoorbeeld: filters vervangen" aria-label="Zoeken in je taken">
     <div id="zkBody"></div>
+  </div>
+</div>
+<div class="sheet-back g-recur-back" id="bkDlg" hidden>
+  <div class="g-recur" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+    <h2 id="bkTitle">Reservekopie</h2>
+    <p>Eén bestand met al je taken, boodschappen, klussen en papieren. Je opent het in elke browser, ook zonder internet.</p>
+    <p class="bk-info" id="bkInfo" role="status"></p>
+    <p>Bewaar het waar alleen jij bij kan: wie het bestand heeft, kan alles lezen. De geheime adressen van je Google-agenda's zitten er niet in.</p>
+    <div class="g-recur-foot"><button class="btn ghost" id="bkClose" type="button">Annuleren</button><button class="btn" id="bkSave" type="button" disabled>Bewaar het bestand</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="msg"></span><button id="btnUndo" type="button" hidden>Ongedaan maken</button></div>
@@ -5606,6 +5618,7 @@ function collection(table, apply) {
     get ready() { return ready; },
     get fresh() { return fresh; },
     get base() { return base; },
+    get rows() { return rows(); }, // met wat nog moet worden opgeslagen erbij
     seed(cached) { if (Array.isArray(cached)) { base = cached; ready = true; } },
     clear() { loadId++; clearTimeout(timer); base = []; ready = fresh = false; show(); },
     // Opgeslagen: zelf bijwerken en een ophaalactie die nog onderweg was negeren, die kan van vóór de wijziging zijn.
@@ -6321,6 +6334,82 @@ function docPlanOff() {
   $("hvPlanOff").onclick = () => docPlanFor ? docPlanOff() : off(); }
 
 const tables = [taskCol, col, houseCol, feedCol, docCol];
+
+// ── Reservekopie (lists-v141, Bjorn 22/12; ⋮ → Reservekopie): één bestand met al je taken, boodschappen, klussen en papieren, foto's en pdf's
+// inbegrepen. Het is een gewone webpagina, dus leesbaar in elke browser. Onderaan zit alles nog eens zoals het in de database staat (JSON, met
+// de id's), zodat Claude er iets uit kan terugzetten. De geheime iCal-adressen gaan niet mee: wie die heeft, kan je Google Agenda lezen.
+// Werkt ook zonder internet, met wat op dit toestel staat; bijlagen die er dan niet zijn, worden genoemd.
+let bkRun = 0, bkBlob = null;
+const bkEsc = v => el("i", null, v ?? "").innerHTML.replace(/"/g, "&quot;"); // tekst van jou blijft tekst, ook in het bestand
+const bkDate = k => k ? docFmt(k) : "";
+const bkTable = (head, rows) => rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "<p>Niets.</p>";
+const bkName = o => `<b>${bkEsc(o.name)}</b>${(o.subtasks || []).length ? `<ul>${o.subtasks.map(x => `<li>${x.done ? "☑" : "☐"} ${bkEsc(x.name)}</li>`).join("")}</ul>` : ""}${o.notes ? `<p>${bkEsc(o.notes)}</p>` : ""}`;
+const bkMany = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const bkCount = () => { const f = docs.reduce((n, d) => n + d.files.length, 0);
+  return [bkMany(allTasks.length, "taak", "taken"), bkMany(items.length, "boodschap", "boodschappen"), bkMany(houses.length, "klus", "klussen"), bkMany(docs.length, "document", "documenten") + (f ? ` met ${bkMany(f, "bijlage", "bijlagen")}` : "")].join(" · "); };
+// Bijlage: eerst wat al op dit toestel staat, anders ophalen
+async function bkFile(f) {
+  let b = null;
+  try { b = f.data ? await (await fetch(f.data)).blob() : await (await (await docStore()).match(docKey(f.path))).blob(); } catch (e) {}
+  if (!b) { try { b = (await sb.storage.from(DOC_BUCKET).download(f.path)).data; if (b && !f.path.endsWith(".pdf")) docKeep(f.path, b); } catch (e) {} }
+  if (!b) return null;
+  return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(new Blob([b], { type: f.type || b.type })); });
+}
+// Het bestand opbouwen, in stukken: zo hoeft het toestel niet alle foto's tegelijk als één tekst vast te houden
+function bkPage(files) {
+  const out = [], put = s => out.push(s), byDay = (a, b) => (a.day || "9").localeCompare(b.day || "9") || (a.startTime || "").localeCompare(b.startTime || "");
+  const more = (...a) => a.filter(Boolean).map(bkEsc).join(" · "), color = t => t.label && cap(t.label);
+  const open = allTasks.filter(t => !t.done).sort(byDay), done = allTasks.filter(t => t.done).sort((a, b) => (doneDay(b) || "").localeCompare(doneDay(a) || ""));
+  const byName = (a, b) => a.name.localeCompare(b.name, "nl"), stamp = new Date().toLocaleString("nl-BE", { dateStyle: "long", timeStyle: "short" });
+  put(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ordo, reservekopie van ${docFmt(today())}</title><style>
+:root { color-scheme: light dark; } body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { font-size: 26px; margin: 0 0 4px; } h2 { margin: 36px 0 8px; font-size: 20px; } h3 { margin: 22px 0 6px; font-size: 16px; } summary { cursor: pointer; margin-top: 12px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #8884; overflow-wrap: anywhere; } th { font-size: 13px; opacity: .7; } td b { font-weight: 600; }
+td p, .note { margin: 4px 0 0; white-space: pre-line; opacity: .8; } ul { margin: 4px 0; padding-left: 4px; list-style: none; } img { max-width: 100%; margin: 10px 0; display: block; } .doc { border-top: 1px solid #8884; padding-top: 4px; }
+</style></head><body><h1>Ordo, reservekopie</h1><p>Gemaakt op ${stamp}. ${bkCount()}.</p>`);
+  put(`<h2>Taken: te doen</h2>${bkTable(["Wanneer", "Taak", ""], open.map(t => [more(t.later ? "Brain dump" : bkDate(t.day), t.startTime, t.minutes && dur(t.minutes)), bkName(t), more(t.repeat && REPEATS[t.repeat], color(t))]))}`);
+  put(`<details><summary>Taken: klaar (${done.length})</summary>${bkTable(["Klaar op", "Taak", ""], done.map(t => [bkDate(doneDay(t)), bkName(t), more(color(t), t.archived && "opgeruimd")]))}</details>`);
+  const shop = list => bkTable(["Naam", "Winkel", ""], [...list].sort(byName).map(i => [bkEsc(i.name), bkEsc(i.shop), i.onList && i.done ? "in mandje" : ""]));
+  put(`<h2>Boodschappen</h2><h3>Op je lijst</h3>${shop(items.filter(i => i.onList))}<h3>Vast</h3>${shop(items.filter(i => i.standard))}<details><summary>Eerder gekocht (${items.filter(i => !i.onList && !i.standard).length})</summary>${shop(items.filter(i => !i.onList && !i.standard))}</details>`);
+  put(`<h2>Huisvader</h2>${bkTable(["Klus", "Soort", "Klaar op"], [...houses].sort((a, b) => a.done - b.done || byName(a, b)).map(h => [bkName(h), more(HV_KINDS[h.kind], h.yearly && "elk jaar"), h.done && h.doneAt ? docFmt(dkey(new Date(h.doneAt))) : ""]))}`);
+  put(`<h2>Papieren</h2>${docs.length ? "" : "<p>Niets.</p>"}`);
+  for (const d of [...docs].sort(byName)) {
+    const line = [DOC_ONE[d.kind], d.party, d.ref && "nr. " + d.ref, d.begins && `${d.kind === "garantie" ? "gekocht op" : d.kind === "belasting" ? "ontvangen op" : "begint op"} ${docFmt(d.begins)}`, d.ends && `${DOC_END[d.kind].toLowerCase()} ${docFmt(d.ends)}`,
+      d.notice && `opzegtermijn ${bkMany(d.notice, "maand", "maanden")}`, d.renew && "verlengt vanzelf", d.amount != null && euro(d.amount) + (docCanEnd(d) ? " " + DOC_PER[d.per] : "")];
+    put(`<div class="doc"><h3>${bkEsc(d.name)}</h3><p>${more(...line)}</p>${d.notes ? `<p class="note">${bkEsc(d.notes)}</p>` : ""}`);
+    for (const f of d.files) { const src = files.get(f.id), n = bkEsc(f.name || "bijlage");
+      put(!src ? `<p>${n}: niet in deze kopie.</p>` : /^image\//.test(f.type) ? `<img id="f-${bkEsc(f.id)}" alt="${n}" src="` : `<p><a id="f-${bkEsc(f.id)}" download="${n}" href="`); if (src) { put(src); put(/^image\//.test(f.type) ? '">' : `">${n} (pdf)</a></p>`); } }
+    put("</div>");
+  }
+  if (feeds.length) put(`<h2>Google Agenda</h2><p>Gekoppeld: ${feeds.map(f => bkEsc(f.name)).join(", ")}. De geheime adressen zitten niet in deze kopie.</p>`);
+  const raw = Object.fromEntries(tables.map(t => [t.table, t.rows.map(({ url, ...r }) => toRow(r))])); // url = het geheime adres van een agenda
+  put(`<script type="application/json" id="ordo-gegevens">${JSON.stringify({ app: "Ordo", gemaakt: new Date().toISOString(), tabellen: raw }).replace(/</g, "\\u003c")}<\/script></body></html>`);
+  return new Blob(out, { type: "text/html" });
+}
+async function openBackup() {
+  const run = ++bkRun, all = docs.flatMap(d => d.files), files = new Map(), info = t => { $("bkInfo").textContent = bkCount() + "\n" + t; };
+  closeMenu(); bkBlob = null; $("bkSave").disabled = true; $("bkDlg").hidden = false; document.body.classList.add("sheet-open"); info("Even geduld…"); $("bkClose").focus();
+  for (const [i, f] of all.entries()) { info(`Bijlage ${i + 1} van ${all.length} erbij zetten…`); const src = await bkFile(f); if (run !== bkRun) return; if (src) files.set(f.id, src); }
+  try { bkBlob = bkPage(files); } catch (e) { console.error(e); info("Dat lukte niet. Sluit Ordo even en probeer opnieuw."); return; }
+  const miss = all.length - files.size;
+  info(`Klaar: ${kb(bkBlob.size)}.` + (miss ? ` ${bkMany(miss, "bijlage ontbreekt", "bijlagen ontbreken")}, probeer het opnieuw als je internet hebt.` : "") + (tables.every(t => t.fresh) ? "" : " Dit is de laatste stand op dit toestel."));
+  $("bkSave").disabled = false; $("bkSave").focus();
+}
+function closeBackup() { bkRun++; bkBlob = null; $("bkDlg").hidden = true; document.body.classList.remove("sheet-open"); }
+$("mnBackup").onclick = openBackup; $("bkClose").onclick = closeBackup;
+$("bkDlg").onclick = e => { if (e.target === $("bkDlg")) closeBackup(); };
+dismissable({ close: closeBackup, open: () => !$("bkDlg").hidden, esc: true });
+// Gsm: het deelvenster van de telefoon (Bewaar in Bestanden, Mail…). Laptop, of als delen niet kan: gewoon downloaden.
+$("bkSave").onclick = async () => {
+  const blob = bkBlob, name = `Ordo-reservekopie-${today()}.html`; if (!blob) return;
+  const file = new File([blob], name, { type: "text/html" });
+  if (MQ.touch.matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); closeBackup(); say("Reservekopie gemaakt."); return; }
+    catch (e) { if (e.name === "AbortError") return; } // deelvenster weer gesloten: het bestand blijft klaarstaan
+  }
+  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+  closeBackup(); say("Reservekopie bewaard bij je downloads.");
+};
 const loadAll = () => tables.forEach(t => t.load());
 
 // Status rechtsboven: groen als de database bereikbaar is, de live verbinding open staat en niets meer wacht.
