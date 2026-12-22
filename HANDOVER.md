@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v139 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v140 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v140** (22/12): negen kleinere dingen uit de grondige controle: klus en taak lopen gelijk, melding als iets al op je lijst staat, mandje blijft afgevinkt, Papieren waarschuwt ook na de opzegdatum, Analytics vergelijkt evenveel dagen, leesbare knoppen in het lichte thema, venster Plan in, menu's op een liggende gsm, winkels bij beginnen met delen.
 - **lists-v139** (22/12): de overige elf fouten uit de grondige controle: openen zonder internet, open taakblad op twee toestellen, middernacht, "Alleen deze keer" bij een herhalende taak, Google-agenda die niet antwoordt, smalle gsm-balk, uur en datum typen, hangende verbinding, winkels na stoppen met delen, pdf openen.
 - **lists-v138** (22/12): vijf fouten uit de grondige controle: vinkjes meteen bewaard en niet meer terugspringen, december bereikbaar na nieuwjaar, meer dan 1000 taken, taak uit Papieren in de Brain dump, lichtere foto's die één keer per toestel opgehaald worden.
 - **lists-v137** (21/12): afgevinkte taken kun je in de agenda nog verschuiven.
@@ -72,7 +73,7 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 - Inloggen met het Be Strong-account (dezelfde Supabase-login, nieuwe accounts maken kan alleen Bjorn in Supabase).
 - Alle vijf lijsten: toevoegen, aanpassen (✎), verwijderen met "Ongedaan maken", afvinken, verslepen in eigen volgorde, vegen op de telefoon (rechts = afvinken, links = weghalen).
 - Planner (vervangt Thuis Vandaag/Later): klaar op 27 november, database (migratie 008) uitgevoerd op 27 november. Live sinds 27 november. Details: [LOGBOEK.md](LOGBOEK.md), onderaan.
-- Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie (de app zet de winkels terug, want `lists_leave` kopieert ze niet). Live sinds 12 november.
+- Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. De databasefuncties kijken niet naar de winkels; de app onthoudt ze en zet ze terug, bij beginnen en bij stoppen (`keepShops`). Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker) en toont dan de laatst bekende lijsten, ook als de login intussen verlopen is.
 - Realtime: wijzigingen op het ene toestel verschijnen meteen op het andere (en bij Stéphanie).
 - Licht en donker thema, huisstijl goud/antraciet. Gsm: menubalk onderaan (staand) of icoonstrook links (liggend). Laptop: zijbalk links (zie hieronder).

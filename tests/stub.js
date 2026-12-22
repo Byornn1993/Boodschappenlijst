@@ -85,8 +85,15 @@ window.__stubStorage = (T, wait, offline) => {
       return {
         from: (t) => new Q(t),
         // Delen (migratie 005), alleen als de test T.share zet. lists_leave kopieert de items zoals de echte functie: nieuwe id's, zonder winkel.
+        // lists_accept_invite voegt samen met T.hers (de items van wie uitnodigt): zelfde naam = haar item, ook haar winkel.
         async rpc(name) {
           await wait(); if (!T.share) return { data: null, error: { message: 'niet in deze test' } };
+          if (name === 'lists_accept_invite') {
+            const mine = db.lists_items, same = (a) => (b) => a.name.toLowerCase() === b.name.toLowerCase();
+            const hers = T.hers.map((r) => { const s = mine.find(same(r)); return { ...defaults.lists_items, ...r, standard: !!(r.standard || s?.standard), on_list: !!(r.on_list || s?.on_list) }; });
+            db.lists_items = [...hers, ...mine.filter((m) => !hers.some(same(m)))];
+            T.share = { ...T.share, received: [], members: [...T.share.members, { email: T.share.received[0].from, me: false }] };
+          }
           if (name === 'lists_leave') { T.share = { ...T.share, members: T.share.members.filter((m) => m.me) }; db.lists_items = db.lists_items.map((r) => ({ ...r, id: crypto.randomUUID(), shop: null })); }
           return { data: name === 'lists_share_status' ? T.share : null, error: null };
         },

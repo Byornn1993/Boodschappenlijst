@@ -4,6 +4,19 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v140 (22/12, Bjorn over het verslag van de grondige controle: "voer kleinere dingen uit"):** de negen "kleinere dingen" uit het verslag.
+- **Huisvader.** "Ander moment" houdt een duur die niet bij de vaste keuzes staat (45 min, 1u30; vroeger was het vak leeg en ging de duur verloren, `hvPlanDurs`). Zet je een klus terug open, dan gaat haar taak in de Planner mee open. Wis je die taak, of haal je ze uit de Planner, dan krijgt de klus de subtaken terug, ook wat je er later bij zette (`hvUnplan`). Een ingeplande klus via het menu naar Huisvader verplaatsen maakt geen tweede klus meer. Hangt er een wekelijkse taak aan een klus, dan loopt die reeks gewoon door als je de klus afvinkt.
+- **Boodschappen.** Voeg je iets toe dat al op je lijst staat, dan zegt Ordo dat. "Vaste items op lijst" laat staan wat je de laatste 12 uur in je mandje legde (`inBasket`); een ouder vinkje komt terug op de lijst, zoals voorheen.
+- **Vast.** Een item dat al bestaat, komt bij de winkel te staan die je koos, met een melding en Ongedaan maken.
+- **Papieren.** Een contract dat niet vanzelf verlengt, waarschuwt na de opzegdatum ook voor de einddatum. Een belastingpapier over tijd blijft in "Let op" tot je de taak ervan afvinkt, hoogstens 60 dagen. Een taak die je afvinkte voor de vorige datum telt niet meer voor de volgende. "Ander moment" laat een uur dat je er zelf bij zette staan.
+- **Analytics** vergelijkt een lopende week, maand of jaar met evenveel dagen van de vorige (`anPrev`): op 5 januari dus 1 t/m 5 januari met 1 t/m 5 december. "Per label" staat er alleen nog als er taken met een label zijn.
+- **Licht thema:** letters op gekozen knoppen gebruiken nu overal `--accent-fg` (contrast 5,3 in plaats van 3,2).
+- **Plan in:** het vak Duur is weer 44 px hoog (was 150) en de datum staat volledig in beeld.
+- **Gsm liggend:** de menu's staan er in twee kolommen, zodat ook dat van een Google-afspraak in beeld past.
+- **Delen:** ook als je begint met delen blijven je winkels staan waar de ander er geen heeft (`keepShops`, zelfde manier als bij stoppen in v139). Had de ander een andere winkel, dan geldt die.
+
+Alles eerst nagebootst op v139, dan opgelost, op gsm- en laptopformaat. Rooktest uitgebreid met een controle per punt (die falen op v139): 256/256. Alle schermen van v139 en v140 naast elkaar vergeleken (gsm en laptop, licht en donker). Geen databasewijziging. CACHE lists-v140. Niet op een echte iPhone getest; Google Agenda, de opslag en delen zijn nagebootst.
+
 **lists-v139 (22/12, Bjorn over de rest van het verslag van de grondige controle: "begin er aan"):** de overige elf fouten opgelost (nummers uit het verslag).
 - **6. Openen zonder internet toont je lijsten.** Supabase vernieuwt de login elk uur. Zonder bereik lukt dat niet: Ordo bleef leeg en toonde na ± 26 s het inlogscherm. `onSession(null, true)` toont nu meteen wat op het toestel staat (`savedUser()` leest `lists-auth`), wijzigingen wachten. Echt uitgelogd of login ongeldig = die bewaarde login is weg = inlogscherm. Ordo haalt bij het openen alles ook nog maar één keer op in plaats van twee keer.
 - **7. Open taakblad overschrijft het andere toestel niet meer.** `sheetSave()` bewaart alleen wat je in dit blad aanpaste (vroeger alle velden). `sheetSync()` neemt over wat elders verandert, behalve waar je net aan typt.
