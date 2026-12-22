@@ -5830,7 +5830,7 @@ const docAddM = (k, m) => { const d = docD(k), day = d.getDate(); d.setDate(1); 
 const docAddD = (k, n) => { const d = docD(k); d.setDate(d.getDate() + n); return dkey(d); };
 const daysTo = k => Math.round((docD(k) - docD(today())) / 864e5);
 const docFmt = k => docD(k).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" });
-const inDays = n => n === 0 ? "vandaag" : n === 1 ? "morgen" : n < 0 ? `${-n} dagen geleden` : `over ${n} dagen`;
+const inDays = n => n === 0 ? "vandaag" : n === 1 ? "morgen" : n === -1 ? "gisteren" : n < 0 ? `${-n} dagen geleden` : `over ${n} dagen`;
 const euro = v => v.toLocaleString("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const kb = n => n >= 1e6 ? (n / 1e6).toLocaleString("nl-BE", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(n / 1e3)) + " kB";
 const docCanEnd = d => d.kind === "contract" || d.kind === "verzekering";
@@ -5842,22 +5842,29 @@ function docEnd(d) {
   if (d.renew) while (daysTo(e) < 0 && i++ < 60) e = docAddM(e, 12);
   return e;
 }
-// Eerstvolgende deadline: { day, what, short }. Opzegtermijn voorbij bij een stilzwijgend verlengd contract = volgend jaar opnieuw.
+// Eerstvolgende deadline: { day, what, short, prev }. Opzegtermijn voorbij bij een stilzwijgend verlengd contract = volgend jaar opnieuw.
+// Verlengt het niet vanzelf, dan telt na de opzegdatum de einddatum (lists-v140; tot v139 kwam er dan geen waarschuwing meer).
+// prev = de deadline ervoor, zie docTask.
 function docDeadline(d) {
-  let e = docEnd(d); if (!e) return null;
+  let e = docEnd(d), prev = null; if (!e) return null;
   if (docCanEnd(d) && d.notice > 0) {
     let o = docAddM(e, -d.notice);
     if (d.renew && daysTo(o) < 0) { e = docAddM(e, 12); o = docAddM(e, -d.notice); }
-    return { day: o, end: e, what: "Opzeggen vóór", short: "opzeggen vóór " + docFmt(o) };
-  }
+    if (d.renew || daysTo(o) >= 0) return { day: o, end: e, what: "Opzeggen vóór", short: "opzeggen vóór " + docFmt(o), prev: d.renew ? docAddM(o, -12) : null };
+    prev = o;
+  } else if (d.renew) prev = docAddM(e, -12);
   const past = daysTo(e) < 0;
   const what = { garantie: past ? "Garantie verlopen op" : "Garantie loopt af op", contract: past ? "Afgelopen op" : "Loopt af op", verzekering: "Vervaldag", belasting: "Indienen vóór" }[d.kind];
   const short = { garantie: (past ? "verlopen " : "tot ") + docFmt(e), contract: (past ? "afgelopen " : "tot ") + docFmt(e), verzekering: "vervalt " + docFmt(e), belasting: "vóór " + docFmt(e) }[d.kind];
-  return { day: e, end: e, what, short };
+  return { day: e, end: e, what, short, prev };
 }
-const docSoon = d => { const x = docDeadline(d), n = x && daysTo(x.day); return x && n >= 0 && n <= DOC_SOON ? x : null; };
+// Wat in "Let op" hoort: de komende 60 dagen, en een belastingpapier dat over tijd is tot je de taak ervan afvinkt (hoogstens 60 dagen, lists-v140).
+const docSoon = d => { const x = docDeadline(d), n = x && daysTo(x.day);
+  return x && Math.abs(n) <= DOC_SOON && (n >= 0 || (d.kind === "belasting" && !docTask(d)?.done)) ? x : null; };
 const docOld = d => !d.renew && d.kind !== "belasting" && d.ends && daysTo(d.ends) < 0;
-const docTask = d => d.taskId ? tasks.find(t => t.id === d.taskId) || null : null;
+// De taak in de Planner bij een papier. Afgevinkt voor de vorige deadline (opzeggen, of vorig jaar)? Dan telt ze niet meer voor de volgende.
+const docTask = d => { const t = d.taskId && tasks.find(x => x.id === d.taskId), prev = t?.done && docDeadline(d)?.prev;
+  return t && !(prev && dkey(new Date(t.doneAt || t.created)) <= prev) ? t : null; };
 const docPick = d => (!docFilter || d.kind === docFilter) &&
   (!docQuery || [d.name, d.party, d.ref, d.notes, DOC_ONE[d.kind]].some(x => x && x.toLocaleLowerCase("nl").includes(docQuery)));
 // Soort raden uit de naam bij toevoegen (anders de gekozen filter, anders Contract)
@@ -6045,7 +6052,7 @@ function drawDocSheet() {
   body.append(docSec("Notities", docBind(notes, "notes")));
   // knoppen
   const acts = el("div", "hv-acts"), x = docDeadline(d), t = docTask(d);
-  if (x && daysTo(x.day) >= 0) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = d.id; closeDocSheet(); openDocPlan(docs.find(y => y.id === id)); }; acts.append(p); }
+  if (x && (daysTo(x.day) >= 0 || docSoon(d))) { const p = el("button", "btn"); p.append(icoTxt(null, "cal", t ? "Ander moment" : "Plan in")); p.type = "button"; p.onclick = () => { const id = d.id; closeDocSheet(); openDocPlan(docs.find(y => y.id === id)); }; acts.append(p); }
   const ok = el("button", "btn ghost", "Sluiten"); ok.type = "button"; ok.onclick = closeDocSheet;
   const del = el("button", "btn ghost hv-del"); del.append(icoTxt(null, "🗑", "Wissen")); del.type = "button"; del.onclick = () => { closeDocSheet(); docDelete(d); };
   acts.append(ok, del); body.append(acts);
@@ -6149,7 +6156,6 @@ function openDocPlan(d) {
   $("hvPlanName").textContent = docTaskName(d) + (x ? ` (${x.what.toLocaleLowerCase("nl")} ${docFmt(x.day)})` : "");
   let day = t?.day || (x ? docAddD(x.day, -14) : today()); if (day < today()) day = today();
   $("hvPlanDay").value = day; $("hvPlanTime").value = t?.startTime || "";
-  $("hvPlanDur").value = t ? String(t.minutes || "") : "30";
   $("hvPlanOff").hidden = !t; $("hvPlanGo").textContent = t ? "Bewaren" : "Plan in";
   hvDays(day);
   $("hvPlanDlg").classList.add("doc-plan"); // Bjorn 21/12: alleen een dag, geen uur of duur
@@ -6158,13 +6164,12 @@ function openDocPlan(d) {
 function docPlanGo() {
   const d = docs.find(x => x.id === docPlanFor); if (!d) { closeHvPlan(); return; }
   const day = $("hvPlanDay").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { say("Kies een dag."); return; }
-  const startTime = null, minutes = null; // taak zonder uur, op die dag
-  const x = docDeadline(d), name = docTaskName(d), t = docTask(d);
-  if (t) taskCol.doc(t.id).update({ day, startTime, minutes, later: false, done: false, doneAt: null });
+  const x = docDeadline(d), name = docTaskName(d), t = docTask(d), startTime = t?.startTime || null; // nieuwe taak: zonder uur, op die dag
+  if (t) taskCol.doc(t.id).update({ day, later: false, done: false, doneAt: null }); // een uur en duur die je er zelf bij zette, blijven staan
   else {
     const id = crypto.randomUUID();
     const notes = [`Uit Papieren: ${d.name}`, x ? `${x.what} ${docFmt(x.day)}` : "", d.party ? "Bij " + d.party : "", d.ref ? "Nummer " + d.ref : ""].filter(Boolean).join(". ") + ".";
-    taskCol.add({ name, link: null, later: false, day, startTime, minutes, subtasks: [], notes, done: false, doneAt: null, sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
+    taskCol.add({ name, link: null, later: false, day, startTime, minutes: null, subtasks: [], notes, done: false, doneAt: null, sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
     docCol.doc(d.id).update({ taskId: id });
   }
   closeHvPlan();
