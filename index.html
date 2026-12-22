@@ -796,8 +796,6 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
   body.plan header .meta #syncText, body.plan header .meta #themeLbl { display: none; }
   body.plan header .meta .theme { min-height: 34px; min-width: 34px; padding: 0; justify-content: center; border-radius: var(--r-sm); }
   body.plan header .meta .foot .toggle { padding: 4px 10px; }
-  body.plan .pl-bar { gap: 8px; }
-
 }
 
 .tl > .tl-head { flex: none; }
@@ -824,15 +822,20 @@ body.plan .pl-side:has(> .pl-col) { overflow: hidden; display: flex; flex-direct
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) { .pl-range { display: none; } }
 
-/* Gsm rechtop, Planner: navigatie en weergave op één rij (Kalender/Taken en Opruimen als icoon) */
+/* Gsm rechtop, Planner: navigatie en weergave op één rij (Kalender/Taken, Achterstallig en Opruimen als icoon).
+   Staan beide knoppen er, dan geeft "Vandaag" wat breedte af. Past het dan nog niet (heel smal, of meer dan 100 taken), dan zakt
+   de groep rechts naar een tweede rij. Zo ligt er nooit een knop over het pijltje naar morgen (lists-v139). */
 @media (max-width: 720px) {
-  body.plan .pl-bar { flex-wrap: nowrap; }
-  body.plan .pl-tools { width: auto; margin-left: auto; flex-direction: row; justify-content: flex-end; gap: 6px; }
+  body.plan .pl-bar { flex-wrap: wrap; gap: 4px; }
+  body.plan .pl-nav { flex: 1 1 154px; max-width: 185px; gap: 0; justify-content: space-between; }
+  body.plan #plToday { flex: 0 1 85px; min-width: 66px; padding-inline: 0; }
+  body.plan .pl-tools { flex: none; width: auto; margin-left: auto; flex-direction: row; justify-content: flex-end; gap: 4px; }
   body.plan .pl-bar .pl-mode .lbl, body.plan #plClear .lbl , body.plan #plLate .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   body.plan .pl-mode button { min-width: 40px; padding: 0 10px; justify-content: center; }
-  body.plan #plClear ,  body.plan #plLate { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; }
+  body.plan #plClear ,  body.plan #plLate { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 44px; padding: 0 6px; }
   body.plan #plClear svg.i ,  body.plan #plLate svg.i { display: block; }
 }
+@media (max-width: 385px) { body.plan .pl-mode button { min-width: 36px; padding: 0 8px; } body.plan #plClear, body.plan #plLate { padding: 0 3px; } }
 /* Lijsten lopen onderaan zacht uit in plaats van hard afgeknipt tegen de menubalk */
 body.plan .pl-col > .pl-body, body.plan .tl-scroll { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
 body.plan .pl-col > .pl-body { padding-bottom: 26px; }
@@ -3577,9 +3580,9 @@ function renderTasks(force) {
   if (sheet && sheet.id && !tasks.some(t => t.id === sheet.id)) closeSheet();
   const doneN = tasks.filter(clearable).length;
   const lateN = lateTasks().length;
-  $("plLate").hidden = !lateN; $("plLateN").textContent = `· ${lateN}`; $("plLate").setAttribute("aria-label", `Achterstallig: ${lateN} taken niet afgevinkt`);
+  $("plLate").hidden = !lateN; $("plLateN").replaceChildren(el("span", "lbl", "· "), String(lateN)); $("plLate").setAttribute("aria-label", `Achterstallig: ${lateN} taken niet afgevinkt`);
   if (!$("lateMenu").hidden) { if (lateN) drawLate(); else closeLate(); }
-  $("plClear").hidden = !doneN; $("plClearN").textContent = `· ${doneN}`; $("plClear").setAttribute("aria-label", `Opruimen: ${doneN} afgevinkte taken wissen`);
+  $("plClear").hidden = !doneN; $("plClearN").replaceChildren(el("span", "lbl", "· "), String(doneN)); $("plClear").setAttribute("aria-label", `Opruimen: ${doneN} afgevinkte taken wissen`);
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
   const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
