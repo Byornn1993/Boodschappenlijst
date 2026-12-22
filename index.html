@@ -5249,6 +5249,19 @@ async function flush() {
   } finally { flushing = false; showStatus(); }
 }
 
+// Alle rijen van een tabel. Supabase geeft er hoogstens 1000 per vraag, zonder dat te melden: in stukken ophalen op volgorde van id,
+// tot het aantal klopt (lists-v138). Tot v137 kwam er één vraag, en verdwenen er vanaf rij 1001 willekeurige taken uit beeld.
+async function fetchAll(table) {
+  const all = [];
+  for (;;) {
+    let q = sb.from(table).select("*", { count: "exact" }).order("id"); if (all.length) q = q.gt("id", all[all.length - 1].id);
+    const { data, error, count } = await q;
+    if (error) return { error };
+    all.push(...data);
+    if (!data.length || (count != null && data.length >= count)) return { data: all }; // count = wat er vanaf hier nog was
+  }
+}
+
 // Eén tabel: wat de database laatst gaf (base) met de wachtende wijzigingen erbovenop.
 function collection(table, apply) {
   let base = [], timer = null, loadId = 0, ready = false;
@@ -5258,7 +5271,7 @@ function collection(table, apply) {
   const load = async () => {
     if (!userId) return;
     const id = ++loadId;
-    let res; try { res = await sb.from(table).select("*"); } catch (e) { res = { error: e }; }
+    let res; try { res = await fetchAll(table); } catch (e) { res = { error: e }; }
     if (id !== loadId) return;
     if (res.error) { reachable = false; showStatus(); return; }
     reachable = true; showStatus();

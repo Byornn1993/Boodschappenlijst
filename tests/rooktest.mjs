@@ -508,6 +508,11 @@ try {
     check(`${L}: herhalende taak aan en meteen weer uit: alles zoals ervoor, geen extra taak`, w.length === 1 && !w[0].done && w[0].repeat === 'week', JSON.stringify(w.map((t) => [t.day, t.done, t.repeat])));
     await tick(page, touch, 'RT vink drie'); await page.waitForTimeout(120); await page.reload(); await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 8000 }); await page.waitForTimeout(900);
     check(`${L}: app gesloten vlak na een vinkje: het blijft bewaard`, (await row('RT vink drie'))[0]?.done === true && (await shown('RT vink drie'))?.klaar);
+    // Meer dan 1000 taken: Supabase geeft er hoogstens 1000 per vraag. Oude, afgevinkte taken erbij en één open taak die als laatste komt.
+    await page.evaluate(() => { const rows = window.__t.db.lists_tasks, t0 = today(); for (let i = 0; i < 1200; i++) rows.push({ ...rows[0], id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'), name: 'Oud ' + i, day: '2026-01-05', done: true, archived: false, done_at: '2026-01-05T10:00:00Z' });
+      rows.push({ ...rows[0], id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', name: 'RT laatste rij', day: t0, done: false, done_at: null, repeat: null, archived: false }); sessionStorage.setItem('stub-db', JSON.stringify(window.__t.db)); });
+    const inDb = (await db(page, 'lists_tasks')).length; await page.reload(); await page.waitForFunction((n) => typeof loaded !== 'undefined' && loaded && tasks.length >= n, inDb, { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(600);
+    check(`${L}: alle ${inDb} taken in de app, ook voorbij de 1000`, (await page.evaluate(() => tasks.length)) === inDb && !!(await shown('RT laatste rij')), `in de app: ${await page.evaluate(() => tasks.length)}`);
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }

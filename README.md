@@ -18,7 +18,7 @@ Alles staat in `index.html`, in deze volgorde:
 3. **Algemeen:** `pref`/`keep` (instellingen en bewaarde gegevens op het toestel), `say` (melding onderaan, eventueel met "Ongedaan maken"), tabbladen, thema en schuivende pagina's.
 4. **Regels in een lijst:** knoppen, vinkjes met animatie, vegen (`swipe`), verslepen.
 5. **Per lijst:** een `render…`-functie die de lijst tekent. De Planner heeft daarnaast de tijdlijn, het taakblad (`drawSheet`), de maandkiezer en Analytics.
-6. **Opslaan:** `collection()` per tabel. Wat je ziet = laatst opgehaalde data (`base`) + wachtende wijzigingen (`queue`). De wachtrij staat in localStorage en gaat via `flush()` op volgorde naar Supabase. Zonder bereik blijft hij bewaard.
+6. **Opslaan:** `collection()` per tabel. Ophalen gaat met `fetchAll()`, in stukken van 1000 rijen (meer geeft Supabase niet per vraag). Wat je ziet = laatst opgehaalde data (`base`) + wachtende wijzigingen (`queue`). De wachtrij staat in localStorage en gaat via `flush()` op volgorde naar Supabase. Zonder bereik blijft hij bewaard.
 7. **Delen:** Boodschappen en Vast horen bij een huishouden (`lists_items.household_id`). Planner, Challenges en Later kopen blijven van één gebruiker. Wie mag wat, staat in migratie 005.
 8. **Verbinding:** Realtime-kanaal, opnieuw verbinden als de app terugkomt van de achtergrond, inloggen en uitloggen.
 

@@ -33,7 +33,7 @@ window.__stubStorage = (T, wait, offline) => {
     lists_tasks: { link: null, later: false, done: false, done_at: null, sort_order: null },
     lists_docs: { kind: 'contract', notice: 0, renew: false, per: 'maand', files: [], task_id: null, sort_order: null },
   };
-  const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30 });
+  const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30, maxRows: 1000 });
   const wait = () => new Promise((r) => setTimeout(r, T.delay));
   const uuid = () => crypto.randomUUID();
   let session = null;
@@ -53,7 +53,9 @@ window.__stubStorage = (T, wait, offline) => {
 
   class Q {
     constructor(t) { this.t = t; this.op = 'select'; this.id = null; }
-    select() { return this; }
+    select(_c, o) { this.count = o && o.count; return this; }
+    order(c) { this.by = c; return this; }
+    gt(c, v) { this.after = [c, v]; return this; }
     upsert(v) { this.op = 'upsert'; this.v = v; return this; }
     insert(v) { this.op = 'upsert'; this.v = v; return this; }
     update(v) { this.op = 'update'; this.v = v; return this; }
@@ -66,7 +68,12 @@ window.__stubStorage = (T, wait, offline) => {
       const db = load(), t = this.t;
       if (t === 'lists_items' && this.op !== 'select') ensure(db);
       const rows = visible(db, t);
-      if (this.op === 'select') return { data: JSON.parse(JSON.stringify(rows)), error: null, status: 200 };
+      if (this.op === 'select') { // zoals Supabase: hoogstens 1000 rijen per vraag (T.maxRows), zonder dat te melden; count = hoeveel er passen
+        let out = JSON.parse(JSON.stringify(rows));
+        if (this.by) out.sort((a, b) => (a[this.by] < b[this.by] ? -1 : 1));
+        if (this.after) out = out.filter((r) => r[this.after[0]] > this.after[1]);
+        return { data: out.slice(0, T.maxRows), count: this.count ? out.length : null, error: null, status: 200 };
+      }
       const dup = (name, id) => t === 'lists_items' && name != null && rows.some((r) => r.id !== id && r.name.toLowerCase() === String(name).toLowerCase());
       if (this.op === 'upsert') {
         if (dup(this.v.name, this.v.id)) return { error: { code: '23505', message: 'dubbel' }, status: 409 };

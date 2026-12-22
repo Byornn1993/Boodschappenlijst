@@ -30,11 +30,13 @@ window.__stubStorage = (T, wait, offline) => {
     lists_tasks: { link: null, later: false, archived: false, done: false, done_at: null, sort_order: null, day: null, start_time: null, minutes: null, notes: null, subtasks: [], label: null, repeat: null },
   };
   try { const saved = sessionStorage.getItem('stub-db'); if (saved) Object.assign(db, JSON.parse(saved)); } catch (e) {}
-  const T = (window.__t = { db, writes: [], signOut: [], handlers: {}, delay: 30, fail: false, cfg: null, channels: 0, removed: 0 });
+  const T = (window.__t = { db, writes: [], signOut: [], handlers: {}, delay: 30, maxRows: 1000, fail: false, cfg: null, channels: 0, removed: 0 });
   const wait = () => new Promise((r) => setTimeout(r, T.delay));
   class Q {
     constructor(t) { this.t = t; this.op = 'select'; this.id = null; }
-    select() { return this; }
+    select(_c, o) { this.count = o && o.count; return this; }
+    order(c) { this.by = c; return this; }
+    gt(c, v) { this.after = [c, v]; return this; }
     insert(v) { this.op = 'insert'; this.v = v; return this; }
     upsert(v) { this.op = 'upsert'; this.v = v; return this; }
     update(v) { this.op = 'update'; this.v = v; return this; }
@@ -45,7 +47,12 @@ window.__stubStorage = (T, wait, offline) => {
       if (T.offline || sessionStorage.getItem('stub-offline')) return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0 };
       if (T.fail) return { data: null, error: { message: 'kapot' }, status: 400 };
       const rows = (db[this.t] ||= []);
-      if (this.op === 'select') return { data: JSON.parse(JSON.stringify(rows)), error: null, status: 200 };
+      if (this.op === 'select') { // zoals Supabase: hoogstens 1000 rijen per vraag (T.maxRows), zonder dat te melden; count = hoeveel er passen
+        let out = JSON.parse(JSON.stringify(rows));
+        if (this.by) out.sort((a, b) => (a[this.by] < b[this.by] ? -1 : 1));
+        if (this.after) out = out.filter((r) => r[this.after[0]] > this.after[1]);
+        return { data: out.slice(0, T.maxRows), count: this.count ? out.length : null, error: null, status: 200 };
+      }
       T.writes.push({ t: this.t, op: this.op, v: this.v, id: this.id });
       const dup = (name, id) => this.t === 'lists_items' && rows.some((r) => r.id !== id && r.name.toLowerCase() === name.toLowerCase());
       if (this.op === 'insert') {
