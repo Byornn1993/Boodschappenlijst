@@ -5191,8 +5191,15 @@ $("btnClear").onclick = () => {
 // De publishable key mag in de frontend staan. NOOIT een secret of service role key gebruiken.
 const SUPABASE_URL = "https://mngqptjikxeihmmnibio.supabase.co";
 const SUPABASE_KEY = "sb_publishable_QgOb3zm1ysay0aBXgTfoQg_cOnqpTX7";
+// Een vraag die blijft hangen (weinig bereik) na 20 seconden zelf afbreken, dan volgt een nieuwe poging (lists-v139). Tot v138 bleef
+// "Opslaan…" staan en wachtte alles wat je daarna deed tot je herlaadde. Foto's, pdf's en Google Agenda mogen langer duren.
+const sbFetch = (url, init) => {
+  const stop = new AbortController(); setTimeout(() => stop.abort(), /\/(rest|auth)\/v1\//.test(url) ? 20e3 : 120e3);
+  return fetch(url, { ...init, signal: stop.signal });
+};
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "lists-auth" },
+  global: { fetch: sbFetch },
 }) : null;
 
 // De app werkt met onList/doneAt/... en tijden in milliseconden, de database met on_list/done_at/... en timestamps.
@@ -5238,6 +5245,8 @@ function sendOp(op) {
 }
 // Geen bereik, server even weg of sessie verlopen: later opnieuw. Andere fouten (bv. dubbele naam): wijziging vervalt.
 const retryable = res => !navigator.onLine || !res.status || [401, 408, 429].includes(res.status) || res.status >= 500;
+// Straks opnieuw proberen. Mislukte het vernieuwen van de login, dan wacht Supabase daar zelf een minuut mee: die pauze hier overslaan.
+const tryLater = fn => setTimeout(() => { sb.auth.lastRefreshFailure = null; fn(); }, 15000);
 
 async function flush() {
   if (flushing || !userId || !sb) return;
@@ -5249,7 +5258,7 @@ async function flush() {
       let res; try { res = await sendOp(op); } catch (e) { res = { status: 0, error: e }; }
       if (uid !== userId) break;
       if (!res.error) { reachable = true; queue.shift(); saveQueue(); t.confirm(op); continue; }
-      if (retryable(res)) { reachable = false; retryTimer = setTimeout(flush, 15000); break; }
+      if (retryable(res)) { reachable = false; retryTimer = tryLater(flush); break; }
       queue.shift(); saveQueue(); say(errText(res.error)); t.drop();
     }
   } finally { flushing = false; showStatus(); }
@@ -5275,11 +5284,11 @@ function collection(table, apply) {
   const rows = () => queue.filter(op => op.table === table).reduce(applyOp, base);
   const show = () => { safely(() => apply(rows().filter(r => typeof r.name === "string"))); render(); };
   const load = async () => {
-    if (!userId) return;
+    clearTimeout(timer); if (!userId) return;
     const id = ++loadId;
     let res; try { res = await fetchAll(table); } catch (e) { res = { error: e }; }
     if (id !== loadId) return;
-    if (res.error) { reachable = false; showStatus(); return; }
+    if (res.error) { reachable = false; showStatus(); timer = tryLater(load); return; } // net als bij opslaan
     reachable = true; showStatus();
     base = res.data.map(fromRow); ready = fresh = true; saveCache(); show();
   };
@@ -6016,6 +6025,7 @@ function connect() {
 // Een iPhone sluit de verbinding als de app op de achtergrond staat: bij terugkomen opnieuw verbinden en alles ophalen.
 function resume() {
   if (!userId) return;
+  sb.auth.lastRefreshFailure = null; // weer bereik of terug in de app: de login meteen vernieuwen (zie tryLater)
   if (!live || Date.now() - hiddenAt > 30000 && hiddenAt) connect(); else loadAll();
   hiddenAt = 0; flush(); loadShare();
 }
@@ -6103,22 +6113,31 @@ $("btnLeave").onclick = async () => {
   if (await shareCall("lists_leave", {}, "Je deelt niet meer. Je houdt een eigen kopie van Boodschappen en Vast.")) col.load();
 };
 
-function onSession(session) {
-  const id = session?.user?.id ?? null;
+// Wie is op dit toestel ingelogd? Supabase vernieuwt de login elk uur en kan dat niet zonder internet. Dan telt wat hier bewaard staat:
+// je lijsten verschijnen meteen en wijzigingen wachten (lists-v139). Tot v138 zag je eerst niets en daarna het inlogscherm.
+// Echt uitgelogd of login niet meer geldig: dan heeft Supabase die bewaarde login gewist.
+const savedUser = () => { try { return JSON.parse(localStorage.getItem("lists-auth")).user.id || null; } catch (e) { return null; } };
+function onSession(session, start = false) { // start: bij het openen, Supabase kijkt de login nog na
+  const id = session?.user?.id ?? savedUser();
   document.body.classList.remove("boot");
   document.body.classList.toggle("out", !id);
-  if (id === userId) { if (id) { loadAll(); flush(); loadShare(); } return; }
-  userId = id; clearTimeout(retryTimer);
-  share = null; leaveArmed = false; $("shareBox").hidden = true; $("btnShare").setAttribute("aria-expanded", false); renderShare();
-  // Eerst wat er op dit toestel staat tonen (laatste lijsten + wachtende wijzigingen), daarna verbinden.
-  queue = id ? keep.get("lists-queue-" + id) || [] : [];
-  tables.forEach(t => t.clear());
-  if (id) {
-    const cache = keep.get("lists-cache-" + id) || {};
-    gSeed(); // laatst bekende Google-afspraken meteen tonen
-    tables.forEach(t => t.seed(cache[t.table])); tables.forEach(t => t.show());
-    reachable = true; connect(); flush(); loadShare();
-  } else { disconnect(); gEvents = []; gErrors = []; gWin = null; gAt = 0; gSig = ""; gIndex(); }
+  if (id !== userId) {
+    userId = id; clearTimeout(retryTimer); disconnect();
+    share = null; leaveArmed = false; $("shareBox").hidden = true; $("btnShare").setAttribute("aria-expanded", false); renderShare();
+    // Eerst wat er op dit toestel staat tonen (laatste lijsten + wachtende wijzigingen), daarna verbinden.
+    queue = id ? keep.get("lists-queue-" + id) || [] : [];
+    tables.forEach(t => t.clear());
+    if (id) {
+      const cache = keep.get("lists-cache-" + id) || {};
+      gSeed(); // laatst bekende Google-afspraken meteen tonen
+      tables.forEach(t => t.seed(cache[t.table])); tables.forEach(t => t.show());
+      reachable = true;
+    } else { gEvents = []; gErrors = []; gWin = null; gAt = 0; gSig = ""; gIndex(); }
+  }
+  if (!id) return;
+  if (!session) { reachable = start; showStatus(); if (!start) loadAll(); return; } // geen bereik: ophalen blijft proberen tot het lukt
+  if (channel) tables.forEach(t => t.refresh()); else connect(); // vaak komen er twee meldingen na elkaar: samen één keer ophalen
+  flush(); loadShare();
 }
 
 function loginError(e) {
@@ -6143,6 +6162,7 @@ if (sb) sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => onSess
 else { document.body.classList.remove("boot"); document.body.classList.add("out"); $("btnLogin").disabled = true;
   say("De app kon niet laden. Controleer je verbinding en herlaad de pagina."); clearTimeout(msgTimer); }
 render();
+if (sb) onSession(null, true); // meteen tonen wat op dit toestel staat
 </script>
 
 </body></html>
