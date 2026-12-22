@@ -7,7 +7,9 @@
 // openen zonder internet, een hangende verbinding, een taakblad dat op twee toestellen openstaat, middernacht, een herhaling verzetten,
 // uur en datum typen, Google Agenda die half antwoordt, de smalle gsm-balk, stoppen met delen en een pdf openen,
 // een klus en haar taak die samen open en dicht gaan, iets toevoegen dat al op de lijst staat, het mandje bij "Vaste items", winkels bij beginnen met delen,
-// Papieren na de opzegdatum of over tijd, Analytics begin januari, het venster Plan in, menu's op een liggende gsm en leesbare letters in het lichte thema.
+// Papieren na de opzegdatum of over tijd, Analytics begin januari, het venster Plan in, menu's op een liggende gsm en leesbare letters in het lichte thema,
+// kleuren in de agenda (Google, diensten, je eigen keuze), zoeken in je taken, de reservekopie, de garantie die zichzelf uitrekent,
+// snel klikken op de pijltjes en vlot van veld naar veld of knop in het blad van een klus of document.
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -15,7 +17,7 @@
 // Schermafbeeldingen komen in tests/rooktest-uit/ (niet in git).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,9 +40,9 @@ const browser = await chromium.launch();
 
 async function open(label, viewport, touch, theme, clock) { // clock: bv. '2027-01-02T10:00:00' om op een andere dag te testen
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: theme === 'light' ? 'light' : 'dark' });
-  // Opstartscherm: vandaag al gezien, dus de app opent meteen (sneller testen), thema vooraf gekozen.
+  // Opstartscherm: vandaag al gezien, dus de app opent meteen (sneller testen), thema vooraf gekozen. De eenmalige veegtip (na 1,5 s) komt anders over een melding heen.
   await ctx.addInitScript((t) => {
-    try { localStorage.setItem('lists-theme', t); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); } catch (e) {}
+    try { localStorage.setItem('lists-theme', t); localStorage.setItem('lists-swipe-tip', '1'); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); } catch (e) {}
   }, theme);
   const page = await ctx.newPage();
   const errors = [];
@@ -454,7 +456,6 @@ try {
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGP8z8DAwMDAxMDAwAAAHQIDAZ9n6q8AAAAASUVORK5CYII=', 'base64');
   for (const [L, vp, touch] of [['Papieren gsm', { width: 390, height: 844 }, true], ['Papieren laptop', { width: 1440, height: 900 }, false]]) {
     const { ctx, page, errors } = await open(L, vp, touch, 'dark');
-    await page.waitForTimeout(1300); // de veeg-tip op de gsm (na 1,5 s) eerst laten verschijnen
     await tap(page, touch, '#tabDocs'); await page.waitForTimeout(450);
     check(`${L}: tabblad Papieren met lege uitleg`, (await page.locator('#tabDocs').getAttribute('aria-selected')) === 'true' && await page.locator('#emptyDocs').isVisible());
     await tap(page, touch, '#addDoc button'); await page.waitForTimeout(300);
@@ -707,7 +708,6 @@ try {
   for (const [L, vp, touch] of [['Lijst v140 gsm', { width: 390, height: 844 }, true], ['Lijst v140 laptop', { width: 1440, height: 900 }, false]]) {
     const { ctx, page, errors } = await open(L, vp, touch, 'dark');
     await page.evaluate(() => { const d = (m) => new Date(Date.now() - m * 6e4).toISOString(), r = (name, o) => ({ id: crypto.randomUUID(), user_id: 'u1', name, standard: false, on_list: true, done: false, list_order: 1, std_order: 1, shop: null, created_at: d(9999), updated_at: d(9999), ...o });
-      localStorage.setItem('lists-swipe-tip', '1'); // de eenmalige veegtip komt er anders net overheen
       window.__t.db.lists_items = [r('RT melk', {}), r('RT eieren', { standard: true, done: true, updated_at: d(20) }), r('RT boter', { standard: true, done: true }), r('RT rijst', { standard: true, on_list: false }), r('RT thee', { on_list: false, shop: 'Action' })]; return col.load(); });
     await tap(page, touch, '#tabList'); await page.waitForTimeout(400);
     const lijst = async (n) => { const i = (await db(page, 'lists_items')).find((x) => x.name === n); return `${i.on_list ? 'lijst' : '-'}${i.done ? ' mandje' : ''}${i.standard ? ' vast' : ''} ${i.shop || '-'}`; };
@@ -760,6 +760,71 @@ try {
     check(`${L}: letters op gekozen knoppen hebben genoeg contrast (4,5 of meer)`, cr.length >= 2 && cr.every((x) => x >= 4.5), cr.join(' '));
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
+  }
+  // lists-v141 (22/12, Bjorns ideeën): kleuren in de agenda en zoeken in je taken.
+  for (const [L, vp, touch] of [['Kleur en zoeken gsm', { width: 390, height: 844 }, true], ['Kleur en zoeken laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, touch ? 'dark' : 'light');
+    await page.evaluate(() => { const r = (name, o) => ({ id: crypto.randomUUID(), user_id: 'u1', name, link: null, later: false, archived: false, day: today(), start_time: null, minutes: 60, done: false, done_at: null, sort_order: 1, notes: null, label: null, repeat: null, subtasks: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...o });
+      const oud = new Date(Date.now() - 42 * 864e5).toISOString(); window.__t.db.lists_tasks = [r('RT sporten', { start_time: '07:00' }), r('Middagdienst', { start_time: '14:00' }), r('RT nieuwe filter kopen', { later: true, day: null }), r('RT filters vervangen', { day: addDays(today(), -42), done: true, done_at: oud, archived: true })];
+      const f = (name, color, i) => ({ name, url: 'https://calendar.google.com/calendar/ical/' + i + '/basic.ics', color, enabled: true, sortOrder: i, created: Date.now() }); feedCol.add(f('Privé', '#E07A9B', 0)); feedCol.add(f('Werk', '#5B8DEF', 1)); return taskCol.load(); });
+    await page.waitForTimeout(900); await page.evaluate(() => { const at = (h) => { const x = new Date(); x.setHours(h, 0, 0, 0); return x.toISOString(); }; gEvents.push({ feed: feeds[1].id, uid: 'n', title: 'Nachtdienst', location: null, allDay: false, start: at(20), end: at(21) }); gIndex(); setMode('cal'); }); await page.waitForTimeout(500);
+    const bg = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.tl-block')].map((b) => [['Tandarts', 'Etentje', 'Nachtdienst', 'Middagdienst', 'sporten'].find((n) => b.textContent.includes(n)), getComputedStyle(b).backgroundColor])));
+    const k1 = await bg(); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-kleuren.png`) });
+    check(`${L}: afspraken van elke Google-agenda staan in de Ordo-kleur, diensten in één donkerblauw`, !!k1.Tandarts && k1.Tandarts === k1.sporten && k1.Etentje === k1.sporten && !!k1.Nachtdienst && k1.Nachtdienst === k1.Middagdienst && k1.Nachtdienst !== k1.sporten, JSON.stringify(k1));
+    await page.evaluate(() => openSheet(tasks.find((t) => t.name === 'RT sporten'))); await page.waitForTimeout(400); await page.locator('#sheet .kl-dot[aria-label="Kleur: groen"]').click({ timeout: 4000 }); await page.waitForTimeout(400);
+    const lb = (await db(page, 'lists_tasks')).find((t) => t.name === 'RT sporten').label, k2 = await bg(); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    check(`${L}: een taak in het groen zetten: bewaard en te zien in de agenda`, lb === 'groen' && k2.sporten !== k1.sporten && k2.Middagdienst === k1.Middagdienst, `${lb} ${k2.sporten}`);
+    await tap(page, touch, '#btnSearch'); await page.fill('#zkInp', 'wanneer heb ik de filter laatst vervangen?'); await page.waitForTimeout(150); const z1 = await page.locator('#zkBody').innerText();
+    check(`${L}: zoeken met een vraag vindt een opgeruimde taak, met hoe lang geleden`, /Klaar · 1/i.test(z1) && /RT filters vervangen/.test(z1) && /6 weken geleden · opgeruimd/.test(z1) && !/kopen/.test(z1), z1.replace(/\s+/g, ' '));
+    await page.fill('#zkInp', 'filter'); await page.waitForTimeout(150); const z2 = (await page.locator('#zkBody').innerText()).replace(/\s+/g, ' '); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-zoeken.png`) });
+    await tap(page, touch, '#zkBody button'); await page.waitForTimeout(500); const zt = await page.evaluate(() => [$('searchDlg').hidden, document.querySelector('#sheet textarea')?.value]);
+    check(`${L}: zoeken toont wat nog te doen is én wat klaar is, en een tik opent de taak`, /Te doen · 1 RT nieuwe filter kopen .*Klaar · 1 RT filters vervangen/i.test(z2) && zt[0] === true && zt[1] === 'RT nieuwe filter kopen', `${z2} → ${zt}`);
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v141: de reservekopie bevat alles behalve de geheime agenda-adressen, en Papieren rekent de garantie zelf uit.
+  for (const [L, vp, touch] of [['Reservekopie en garantie gsm', { width: 390, height: 844 }, true], ['Reservekopie en garantie laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, touch ? 'light' : 'dark'); page.setDefaultTimeout(6000);
+    await tap(page, touch, '#tabDocs'); await page.fill('#inDoc', 'Garantie RT oven'); await page.press('#inDoc', 'Enter'); await page.waitForTimeout(700);
+    const G = async () => { const d = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie RT oven'); return `${d?.begins} ${d?.ends}`; }, V = (f) => page.locator(`#hvSheetBody [data-f="${f}"]`), vul = async (f, v) => { await V(f).fill(v); await page.waitForTimeout(900); };
+    const nu = await page.evaluate(() => `${today()} ${docAddM(today(), 24)}`), g1 = await G(); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-garantie.png`) }); await vul('begins', '2026-03-05'); const g2 = await G(); await vul('ends', '2031-03-05'); await vul('begins', '2026-04-05'); const g3 = await G();
+    check(`${L}: garantie loopt vanzelf tot twee jaar na de aankoop, je eigen einddatum blijft staan`, g1 === nu && g2 === '2026-03-05 2028-03-05' && g3 === '2026-04-05 2031-03-05', `${g1} → ${g2} → ${g3}`);
+    await tap(page, touch, '#hvSheetBody [data-f="party"]'); await page.keyboard.type('Winkel'); if (touch) await V('ref').tap(); else await page.keyboard.press('Tab'); await page.keyboard.type('SN7'); // vlot na elkaar, zonder wachten
+    if (!touch) { await V('begins').click({ position: { x: 14, y: 20 } }); await page.keyboard.type('05062026', { delay: 20 }); await V('ref').click(); } // mm/dd/jjjj: Playwright staat op en-US
+    await page.waitForTimeout(900); const d1 = (await db(page, 'lists_docs')).find((x) => x.name === 'Garantie RT oven');
+    check(`${L}: vlot van veld naar veld${touch ? '' : ', en een datum typen,'} bewaart alles`, `${d1.party} ${d1.ref} ${d1.begins}` === `Winkel SN7 ${touch ? '2026-04-05' : '2026-05-06'}`, `${d1.party} ${d1.ref} ${d1.begins}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; window.__t.files['u1/rt/foto.jpg'] = c.toDataURL('image/jpeg'); feedCol.add({ name: 'Privé', url: 'https://calendar.google.com/calendar/ical/geheim-rt/basic.ics', color: '#5B8DEF', enabled: false, sortOrder: 0, created: Date.now() });
+      docCol.add({ name: 'RT bon', kind: 'garantie', files: [{ id: 'f1', name: 'bon.jpg', path: 'u1/rt/foto.jpg', type: 'image/jpeg', size: 800, at: 1 }], notes: null, created: Date.now() }); }); await page.waitForTimeout(400);
+    await tap(page, touch, '#btnMenu'); await tap(page, touch, '#mnBackup'); await page.waitForFunction(() => !$('bkSave').disabled); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-reservekopie.png`) });
+    const [dl] = await Promise.all([page.waitForEvent('download'), tap(page, touch, '#bkSave')]), html = readFileSync(await dl.path(), 'utf8'), kopie = JSON.parse(/id="ordo-gegevens">([^]*?)<\/script>/.exec(html)[1]).tabellen;
+    const tel = await page.evaluate(() => Object.fromEntries(Object.entries(window.__t.db).map(([k, v]) => [k, v.length]))), gelijk = ['lists_tasks', 'lists_items', 'lists_house', 'lists_docs', 'lists_calendar_feeds'].every((t) => kopie[t].length === tel[t]);
+    check(`${L}: reservekopie heeft elke rij en de foto, zonder het geheime adres van de agenda`, /^Ordo-reservekopie-\d{4}-\d\d-\d\d\.html$/.test(dl.suggestedFilename()) && gelijk && tel.lists_docs >= 2 && html.includes('data:image/jpeg;base64,') && !/geheim-rt|calendar\.google/.test(html), `${dl.suggestedFilename()} ${Math.round(html.length / 1000)} kB`);
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // lists-v141: pijltjes op de laptop (elke klik telt, ook als er net iets binnenkomt) en vlot werken in het blad van een klus.
+  {
+    const L = 'Pijltjes laptop', { ctx, page, errors } = await open(L, { width: 1440, height: 900 }, false, 'dark'), uit = [];
+    for (const m of ['cal', 'tasks']) {
+      await page.evaluate((m) => setMode(m), m); await page.waitForTimeout(500);
+      const week = () => page.evaluate(() => { const [sc, step] = scroller(); return Math.round(sc.scrollLeft / step - dayIdx(mondayOf(today()))) / 7; });
+      const klik = async (ids, sync) => { await page.evaluate(async ([ids, sync]) => { for (const id of ids) { $(id).click(); await new Promise((r) => setTimeout(r, 120)); } if (sync) { taskCol.add({ name: 'RT sync', later: true, subtasks: [], created: Date.now() }); } }, [ids, sync]); await page.waitForTimeout(1700); return week(); };
+      uit.push([await klik(['plNext', 'plNext', 'plNext']), await klik(['plPrev', 'plPrev']), await klik(['plNext'], true)].join(' '));
+    }
+    check(`${L}: drie keer snel › is drie weken, en een sync onderweg houdt het niet tegen`, uit.every((x) => x === '3 1 2'), uit.join(' | '));
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
+  }
+  for (const [L, vp, touch] of [['Klusblad gsm', { width: 390, height: 844 }, true], ['Klusblad laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.evaluate(() => { houseCol.add({ name: 'RT goot', kind: 'onderhoud', yearly: false, done: false, notes: null, subtasks: [], sortOrder: 1, created: Date.now() }); $('tabHouse').click(); }); await page.waitForTimeout(400); await page.evaluate(() => openHvSheet(houses[0].id)); await page.waitForTimeout(400);
+    const typ = async (t) => { await page.locator('#hv-sname').evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length); }); await page.keyboard.type(t); }, K = async () => (await db(page, 'lists_house'))[0];
+    await typ(' vegen'); await tap(page, touch, '#hv-saddsub'); await page.keyboard.type('Ladder'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    await typ(' en dak'); await tap(page, touch, '#hvSheetBody .hv-yr'); await page.waitForTimeout(400); const k = await K();
+    check(`${L}: na de naam meteen een subtaak typen of op Jaarlijks tikken werkt`, k.name === 'RT goot vegen en dak' && k.yearly === true && k.subtasks.map((s) => s.name).join() === 'Ladder', `${k.name} | ${k.yearly} | ${k.subtasks.map((s) => s.name)}`);
+    await page.focus('#hv-saddsub'); await page.evaluate(() => { const h = window.__t.db.lists_house[0]; h.notes = 'van het andere toestel'; h.updated_at = new Date().toISOString(); return houseCol.load(); }); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    check(`${L}: sluiten zet niets terug wat je andere toestel aanpaste`, (await K()).notes === 'van het andere toestel', `${(await K()).notes}`);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);

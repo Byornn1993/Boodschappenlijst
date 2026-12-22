@@ -17,10 +17,10 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 
 | Tabblad | Wat | Gedeeld? |
 |---|---|---|
-| **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, label, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). | Nee, privé |
+| **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, eigen kleur, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). Het vergrootglas zoekt in alle taken en klussen, ook wat al klaar of opgeruimd is. | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
-| **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel; na de eerste keer bekijken ook op het toestel zelf. | Nee, privé |
+| **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Bij een garantie stelt Ordo de einddatum voor: twee jaar na aankoop. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel; na de eerste keer bekijken ook op het toestel zelf. | Nee, privé |
 | **Huisvader** (sinds 7/12) | Klussen in en rond het huis: soort (onderhoud/herstelling/nieuw), ↻ jaarlijks (komt een jaar na afvinken terug), 📅 Plan in → taak in de Planner (link `house`, `task_id` op de klus); taak afvinken = klus klaar. Challenges en Later kopen zijn op 7/12 gewist (back-up in `import/`). | Nee, privé |
 
 Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Planner en Huisvader zijn van haar alleen.
@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v140 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v141 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v141** (22/12): vier ideeën van Bjorn uit de controle: kleuren in de agenda (Google in de Ordo-kleur, diensten donkerblauw, eigen kleur per taak), zoeken in je taken, reservekopie met één knop en de garantie die zichzelf uitrekent. Ook: pijltjes op de laptop tellen elke klik, en in het blad van een klus of document kun je vlot van veld naar veld.
 - **lists-v140** (22/12): negen kleinere dingen uit de grondige controle: klus en taak lopen gelijk, melding als iets al op je lijst staat, mandje blijft afgevinkt, Papieren waarschuwt ook na de opzegdatum, Analytics vergelijkt evenveel dagen, leesbare knoppen in het lichte thema, venster Plan in, menu's op een liggende gsm, winkels bij beginnen met delen.
 - **lists-v139** (22/12): de overige elf fouten uit de grondige controle: openen zonder internet, open taakblad op twee toestellen, middernacht, "Alleen deze keer" bij een herhalende taak, Google-agenda die niet antwoordt, smalle gsm-balk, uur en datum typen, hangende verbinding, winkels na stoppen met delen, pdf openen.
 - **lists-v138** (22/12): vijf fouten uit de grondige controle: vinkjes meteen bewaard en niet meer terugspringen, december bereikbaar na nieuwjaar, meer dan 1000 taken, taak uit Papieren in de Brain dump, lichtere foto's die één keer per toestel opgehaald worden.
@@ -170,7 +171,7 @@ B lists/
 | Tabel | Inhoud | Belangrijke kolommen |
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
-| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label`, `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
+| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label` (sinds v141 de kleur: `rood`, `roze`, `paars`, `blauw`, `turkoois`, `groen`, leeg = Ordo-kleur; een ouder label houdt zijn eigen kleur), `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
 | `lists_docs` | Papieren | `name`, `kind` (garantie/contract/verzekering/belasting), `party`, `ref`, `begins`, `ends`, `notice` (maanden), `renew`, `amount`, `per`, `notes`, `files` (jsonb-lijst `{id,name,type,size,path,at}`; bestand in Storage `lists-docs/<user_id>/…`), `task_id` |
 | `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak), `notes`, `subtasks` (zelfde vorm als bij taken) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
@@ -204,6 +205,8 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **Offline-wachtrij in plaats van rechtstreeks opslaan:** in de winkel is het bereik slecht. Toevoegen gebeurt als `upsert`, zodat een dubbel verstuurde wijziging geen fout geeft.
 - **"Ongedaan maken" in plaats van bevestigingsvensters:** sneller en minder storend. Uitzondering: een herhalende taak verzetten of verwijderen vraagt "Alleen deze keer" of "Deze en volgende keren", zoals bij Google-afspraken (22/12).
 - **Uur of duur typen in "+ Taak toevoegen" (22/12):** 1u t/m 6u (en 24u) is een duur, 7u t/m 23u een uur van de dag, met "om" ervoor altijd een uur. Bij twijfel (bedragen, datums, "tot 18u") blijft het tekst. Zie `parseQuick()`.
+- **Kleuren in de agenda (22/12, Bjorns wens):** Google-afspraken staan in de Ordo-kleur en blijven Google volgen; pas als je er een in Ordo wijzigt, wordt het een eigen taak. Ochtend-, middag- en nachtdienst (naam begint zo) zijn altijd donkerblauw (`--shift`), tenzij je die taak zelf een kleur geeft. De kleur per Google-agenda (`color` in `lists_calendar_feeds`) gebruikt alleen het wandscherm nog.
+- **Reservekopie (⋮, 22/12):** één webpagina die je in elke browser opent, met foto's en pdf's erin en onderaan alles als JSON (id's en kolommen van de database). De geheime adressen van de Google-agenda's zitten er bewust niet in. Wie het bestand heeft, kan alles lezen.
 - **Van de lijst halen = item bewaren (verborgen):** zo ontstaan de suggesties. Pas het ✕ bij een suggestie verwijdert echt.
 - **Delen via huishoudens en databasefuncties:** de database beslist wie wat ziet. Uitnodigen gaat op e-mailadres zonder code (Bjorns wens). Alleen wie met dat adres inlogt, kan accepteren.
 - **Vandaag/Later en Persoonlijk/Sales:** op de telefoon één lijst tegelijk met een schakelaar (Bjorn koos dat boven twee smalle kolommen), op de laptop naast elkaar. Geen automatisch verschuiven om middernacht en geen labeltjes zoals "van gisteren" (Bjorns wens). Gekoppelde taken staan altijd bij Vandaag (afgedwongen in de database).
