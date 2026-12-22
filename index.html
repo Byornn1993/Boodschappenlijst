@@ -3743,8 +3743,8 @@ function renderTasks(force) {
       fillCal(wrap);
     }
   }
-  const tl = board.querySelector(".tl-scroll");
-  if (tl) tl.scrollTop = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
+  const tl = board.querySelector(".tl-scroll"), top = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
+  if (tl && Math.abs(tl.scrollTop - top) > 1) tl.scrollTop = top; // staat het al goed, dan eraf blijven: opnieuw zetten breekt het schuiven naar een andere week af
   if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
 }
 // Ander venster of draaien: alles opnieuw opbouwen op dezelfde plek
@@ -4352,16 +4352,26 @@ const weekIdx = (i, n = 0) => clampIdx(dayIdx(mondayOf(addDays(RANGE_START, Math
 // Kalender (7 kolommen = één week): na het scrollen netjes op de dichtstbijzijnde maandag gaan staan.
 function snapWeek(sc) {
   if (plMode !== "cal" || narrow.matches || !sc.isConnected) return;
-  const i = sc.scrollLeft / calW, a = weekIdx(i), target = (i - a > 3.5 ? weekIdx(i, 1) : a) * calW;
+  const i = sc.scrollLeft / calW, a = weekIdx(i), target = (glideTo(sc) ?? (i - a > 3.5 ? weekIdx(i, 1) : a)) * calW;
   if (Math.abs(sc.scrollLeft - target) > 1) sc.scrollTo({ left: target, behavior: MQ.reduce.matches ? "auto" : "smooth" });
 }
 const scroller = () => plMode === "tasks" ? [document.querySelector(".pl-days"), COL_STEP] : [document.querySelector(".tl.week .tl-scroll"), calW];
+// Zijwaarts naar de dag met index i (pijltjes, Vandaag, een dag kiezen). Onderweg onthouden we waarheen: een volgende klik op een pijltje telt
+// vanaf daar, en snapWeek laat het rooster niet halverwege terugspringen (lists-v141; tot v140 ging drie keer snel klikken één week verder).
+// Veeg, draai of sleep je zelf, dan telt weer gewoon waar het rooster staat.
+let gliding = null;
+const glideTo = sc => gliding?.sc === sc && Date.now() < gliding.until ? gliding.i : null;
+function glide(sc, step, i, behavior = Math.abs(sc.scrollLeft - i * step) > 20 * step ? "auto" : "smooth") {
+  gliding = { sc, i, until: Date.now() + 1500 };
+  sc.scrollTo({ left: i * step, behavior });
+}
+for (const t of ["wheel", "pointerdown"]) $("plBoard").addEventListener(t, () => { gliding = null; }, { capture: true, passive: true });
 function shiftDays(n) {
   if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
   const [sc, step] = scroller(); if (!sc) return;
   // naar de maandag van de volgende week; terug = naar de maandag van deze week, of van de vorige als je al op een maandag staat
-  const cur = sc.scrollLeft / step, target = n > 0 ? weekIdx(cur, 1) : cur - weekIdx(cur) > .5 ? weekIdx(cur) : weekIdx(cur, -1);
-  sc.scrollTo({ left: target * step, behavior: "smooth" });
+  const cur = glideTo(sc) ?? sc.scrollLeft / step;
+  glide(sc, step, n > 0 ? weekIdx(cur, 1) : cur - weekIdx(cur) > .5 ? weekIdx(cur) : weekIdx(cur, -1), "smooth");
 }
 // gsm, Planner: zijwaarts vegen over het dagvak = vorige/volgende dag (zoals de dagbalk erboven).
 // Het vak volgt je vinger; ver genoeg of snel genoeg losgelaten → het schuift weg en de nieuwe dag schuift binnen, anders veert het terug.
@@ -4415,8 +4425,7 @@ $("plToday").onclick = () => {
   if (narrow.matches) { renderTasks(); return; }
   renderTasks();
   const [sc, step] = scroller();
-  const left = (plMode === "cal" ? weekIdx(dayIdx(t0)) : clampIdx(dayIdx(homeDay()))) * step;
-  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+  if (sc) glide(sc, step, plMode === "cal" ? weekIdx(dayIdx(t0)) : clampIdx(dayIdx(homeDay())));
 };
 // ── Nieuwe dag: om middernacht, of als je 's ochtends terugkomt en Ordo nog openstond (lists-v139).
 // Stond je op vandaag, dan gaat de Planner mee naar de nieuwe dag. Keek je naar een andere dag, dan blijf je daar.
@@ -4538,8 +4547,8 @@ function mpPick(k) {
   closeMonthPanel(); tlScroll = null;
   if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
   plSel = k; renderTasks();
-  const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
-  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+  const [sc, step] = scroller();
+  if (sc) glide(sc, step, clampIdx(dayIdx(weekStart(k))));
 }
 // Vegen in het paneel: de maand volgt je vinger. Ver of snel genoeg losgelaten → schuift weg, volgende/vorige maand
 // schuift binnen; anders veert hij terug. Aan het begin of einde van het bereik voelt hij stroef en veert altijd terug.
@@ -4600,8 +4609,8 @@ function goDay(k) {
   tlScroll = null;
   if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
   plSel = k; renderTasks();
-  const [sc, step] = scroller(); const left = clampIdx(dayIdx(weekStart(k))) * step;
-  if (sc) sc.scrollTo({ left, behavior: Math.abs(sc.scrollLeft - left) > 20 * step ? "auto" : "smooth" });
+  const [sc, step] = scroller();
+  if (sc) glide(sc, step, clampIdx(dayIdx(weekStart(k))));
 }
 function drawLate() {
   const m = $("lateMenu"), list = lateTasks(), t0 = today();
