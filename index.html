@@ -1441,6 +1441,7 @@ h1 { font-size: var(--fs-title); font-weight: 700; letter-spacing: -.032em; line
 .list li.done .name .nm, .list li.just-done .name .nm { background-size: 100% 1.5px; color: var(--muted); }
 .list li.just-done > .check { animation: ckPop .4s var(--ease-out), ckRing .65s ease-out; }
 .list li.just-done { transition: opacity .3s ease .3s; opacity: .72; }
+.list li.just-done.staying { transition: opacity .15s; } /* nog iets afgevinkt terwijl deze regel al wegvaagde: hij blijft nog even staan */
 .list li.just-done.leaving { opacity: 0; transform: translateY(4px); transition: opacity .22s ease, transform .22s ease; }
 /* omgekeerd: streep terug van rechts naar links, tekst weer helder, vakje veert */
 .list li.done.just-undone .name .nm { background-size: 0% 1.5px; color: var(--fg); transition: background-size .5s var(--ease-in-out), color .3s .15s; }
@@ -2564,7 +2565,7 @@ function splashBusy() {
 function render() {
   const sw = splashBusy();
   if (sw > 0) { if (!splashRenderT) splashRenderT = setTimeout(() => { splashRenderT = 0; render(); }, sw); return; }
-  if (dragging || animHold) { renderLater = true; if (animHold) setTimeout(() => { if (!animHold && renderLater) { renderLater = false; render(); } }, FLAIR_DONE_MS + 60); return; }
+  if (dragging || animHold) { renderLater = true; return; } // na het slepen (drag) of na de vink-animatie (flairStop) wordt er alsnog getekend
   const focused = document.activeElement?.dataset?.grip;
   const was = loaded; loaded = tables.every(t => t.ready); $("loading").hidden = loaded;
   if (loaded || !userId) hideSplash();
@@ -2944,10 +2945,9 @@ function drawShopList(onList, openGroup, doneGroup) {
 // Eén regel in Boodschappen: vinkje, naam, VAST, winkelpil, aanpassen, weghalen, vegen en verslepen.
 function shopItemLi(it, [group, key]) {
   const li = document.createElement("li"); if (it.done) li.className = "done";
-  const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => !v ? undoWithFlair(li, () => col.doc(it.id).update({ done: false })) : withFlair(li, () => {
-    col.doc(it.id).update({ done: true });
-    if (!items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("Alles in je mandje");
-  }));
+  const cb = checkbox("c-" + it.id, it.done, "Afvinken: " + it.name, v => tickFlair(it.id, li, v,
+    () => { col.doc(it.id).update({ done: v }); return () => col.doc(it.id).update({ done: !v }); },
+    () => { if (v && !items.some(x => x.onList && !x.done) && items.some(x => x.onList && x.done)) flourish("Alles in je mandje"); }));
   const name = nameLabel(cb.id, it.name); li.append(cb, name);
   // Vast item: klein gouden puntje voor de naam (Bjorns keuze A, 3/12) in plaats van het label VAST, zodat de naam op de gsm ruimte houdt.
   if (!it.done) li.append(shopPill(it, { label: "Van lijst halen", fn: () => removeWithUndo(col, [it], offList, `${it.name} van de lijst gehaald.`) }));
@@ -3214,7 +3214,7 @@ function column(key) {
 
 function card(t, group) {
   const li = el("li", "card" + (t.done ? " done" : "") + (t.startTime && !t.done ? " timed" : "")); li.dataset.id = t.id;
-  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => v ? doneWithFlair(li, t) : undoTaskWithFlair(li, t));
+  const cb = checkbox("t-" + t.id, t.done, "Klaar: " + t.name, v => tickTask(t, v, li));
   const body = el("div", "card-body"), chips = el("div", "chips"), nm = el("span", "name");
   nm.append(el("span", "nm", t.name)); body.append(nm, chips);
   if (t.startTime) chips.append(chip("time", "clock", t.minutes ? `${t.startTime}–${endTime(t.startTime, t.minutes)}` : t.startTime));
@@ -3253,55 +3253,91 @@ function addTask(key, raw) {
   return true;
 }
 
-// Afvinken. Een doorgeschoven taak telt voor de dag waarop je hem afvinkt.
-// Herhalende taak: de volgende staat meteen klaar op de volgende dag (en de afgevinkte herhaalt zelf niet meer).
-// afvinken met een bevestiging. Het vakje veert in met een gouden ring, een streep trekt zich
-// van links naar rechts door de naam; pas daarna (± een halve seconde) schuift de taak naar "Klaar".
-// Is daarmee alles van vandaag gedaan, dan verschijnt kort "Alles klaar voor vandaag".
-let animHold = false;
+// Afvinken met een bevestiging: het vakje veert in met een gouden ring, een streep trekt zich van links naar rechts door de naam;
+// pas daarna schuift de regel naar "Klaar". Terug openzetten speelt dat omgekeerd. Dezelfde motor voor Planner, Boodschappen en Huisvader.
+// lists-v138: het vinkje wordt METEEN bewaard, alleen het hertekenen wacht op de animatie (animHold, zie render). Tot v137 werd er pas na de
+// animatie bewaard en werd er intussen toch hertekend (tweede vinkje, sync): het vinkje sprong terug, en wie de app binnen die seconde sloot, was het kwijt.
+// - Vink je snel na elkaar af, dan blijft de lijst stilstaan tot je even stopt en schuift daarna alles samen (geen verkeerde tik door een lijst die verspringt).
+// - Tik je tijdens de animatie terug, dan wordt alles weer precies zoals ervoor, ook de volgende keer van een herhaling.
+// - Wijzig je zelf intussen iets anders (toevoegen, wissen, slepen), dan stopt het wachten en zie je dat meteen (write in collection).
+let animHold = false, flairSaving = false, flairT = 0, flairLeaveT = 0;
+const flairs = new Map(); // id → { li, v, undo, after } van alles waarvan de animatie nog loopt
 // na het doorstrepen blijft het item ruim een seconde staan voor het naar "Klaar" schuift (Bjorn: "voelt te snel").
-const FLAIR_DONE_MS = 1150, FLAIR_UNDO_MS = 600;
-// dezelfde bevestiging in alle lijsten (Boodschappen, Huisvader): eerst de animatie, dan pas opslaan/verschuiven.
-function withFlair(li, fn) {
-  li.classList.add("just-done"); // ook bij "Verminder beweging" (staat vaak aan op de iPhone) animHold = true;
-  setTimeout(() => li.classList.add("leaving"), FLAIR_DONE_MS - 220); // zacht wegvagen vlak voor het verschuift
-  setTimeout(() => { animHold = false; fn(); }, FLAIR_DONE_MS);
+const FLAIR_DONE_MS = 1150, FLAIR_UNDO_MS = 600, FLAIR_LEAVE_MS = 220;
+// li: de regel (mag ontbreken) · v: aan of uit · save(): bewaart en geeft terug hoe je dat ongedaan maakt · after(): als alles verschoven is · wait: ms vóór de animatie
+function tickFlair(id, li, v, save, after, wait = 0) {
+  const now = flairs.get(id), rest = [...flairs].some(([k, f]) => k !== id && f.v); // loopt er nog een ander vinkje, dan krijgt dat zijn volle tijd
+  flairHold(wait + (v || rest ? FLAIR_DONE_MS : FLAIR_UNDO_MS)); // vóór het bewaren: dat vraagt zelf ook om te hertekenen
+  flairSaving = true;
+  try {
+    if (!now) flairs.set(id, { li, v, undo: save(), after });
+    else if (now.v !== v) { flairs.delete(id); now.undo(); } // binnen de animatie teruggetikt
+    else now.li = li || now.li; // al bewaard (viering na de laatste subtaak): alleen de animatie nog
+  } finally { flairSaving = false; }
+  if (!wait) flairShow(li, v);
+}
+function flairShow(li, v) {
+  if (!li) return;
+  li.classList.remove("just-done", "just-undone", "leaving"); // ook bij "Verminder beweging" (staat vaak aan op de iPhone)
+  if (!(v && li.classList.contains("done"))) li.classList.add(v ? "just-done" : "just-undone"); // regel uit "Klaar" die meteen weer aangevinkt wordt: gewoon terug
+}
+// Niet hertekenen tot ms na de laatste tik. Vlak voor het verschuiven vaagt alles wat afgevinkt is zacht weg.
+function flairHold(ms) {
+  animHold = true; clearTimeout(flairT); clearTimeout(flairLeaveT);
+  for (const f of flairs.values()) if (f.li?.classList.contains("leaving")) { f.li.classList.remove("leaving"); f.li.classList.add("staying"); } // toch nog niet weg
+  flairLeaveT = setTimeout(() => { for (const f of flairs.values()) if (f.v) f.li?.classList.add("leaving"); }, ms - FLAIR_LEAVE_MS);
+  flairT = setTimeout(flairEnd, ms);
+}
+// Staat er net een vinger of muis op het scherm, dan wacht het verschuiven tot die los is (hoogstens ± 0,7 s): anders verdwijnt de regel onder je
+// vinger en telt de volgende tik niet.
+let pressing = false;
+addEventListener("pointerdown", () => { pressing = true; }, true);
+for (const up of ["pointerup", "pointercancel"]) addEventListener(up, () => setTimeout(() => { pressing = false; }, 50), true); // na de klik die erop volgt
+function flairEnd(n = 0) { if (pressing && n < 12) flairT = setTimeout(flairEnd, 60, n + 1); else flairStop(); }
+function flairStop() {
+  if (!animHold) return;
+  clearTimeout(flairT); clearTimeout(flairLeaveT);
+  const done = [...flairs.values()]; flairs.clear(); animHold = renderLater = false;
+  render(); done.forEach(f => f.after?.());
 }
 function flourish(text) {
   $("allDone")?.remove();
   const d = el("div", "all-done", text); d.id = "allDone"; d.setAttribute("role", "status");
   document.body.append(d); setTimeout(() => d.remove(), 2200);
 }
-// terug openzetten speelt de animatie omgekeerd (streep trekt zich terug van rechts naar links, vakje veert), dan pas opslaan.
-function undoWithFlair(li, fn) {
-  li.classList.add("just-undone"); // ook bij "Verminder beweging" animHold = true;
-  setTimeout(() => { animHold = false; fn(); }, FLAIR_UNDO_MS);
-}
 // het blok van dezelfde taak in de agenda speelt tegelijk dezelfde animatie (streep links → rechts, vervagen)
 function tlFlair(t, cls) {
   document.querySelectorAll(`.tl-block[data-id="${t.id}"]`).forEach(b => { b.classList.remove("just-done", "just-undone"); void b.offsetWidth; b.classList.add(cls); });
 }
-function doneWithFlair(li, t) { tlFlair(t, "just-done"); withFlair(li, () => { setDone(t, true); allDoneCheck(t); }); }
-function undoTaskWithFlair(li, t) { tlFlair(t, "just-undone"); undoWithFlair(li, () => setDone(t, false)); }
+// Taak afvinken of terug openzetten. li = de kaart als die in beeld staat.
+function tickTask(t, v, li, wait = 0) {
+  let r = null;
+  if (!wait) tlFlair(t, v ? "just-done" : "just-undone");
+  tickFlair(t.id, li, v, () => (r = setDone(t, v)).undo, () => { sayNext(r); if (v) allDoneCheck(t); }, wait);
+}
+// Is daarmee alles van vandaag gedaan, dan verschijnt kort "Alles klaar voor vandaag".
 function allDoneCheck(t) {
   const k = t.later ? null : where(t), t0 = today();
   if (k !== t0 || groupOf(t0).some(x => x.id !== t.id && !x.done)) return;
   if (!tasks.some(x => x.done && where(x) === t0)) return;
   flourish("Alles klaar voor vandaag");
 }
+// Bewaart het afvinken. Een doorgeschoven taak telt voor de dag waarop je hem afvinkt. Herhalende taak: de volgende staat meteen klaar op de
+// volgende dag (en de afgevinkte herhaalt zelf niet meer). Geeft { undo, next } terug: alles terug zoals het was, en de dag van de volgende keer.
 function setDone(t, v) {
-  const patch = { done: v, doneAt: v ? Date.now() : null };
+  const patch = { done: v, doneAt: v ? Date.now() : null }, back = { done: !!t.done, doneAt: t.doneAt ?? null };
   hvTaskDone(t, v); // ingeplande klus uit Huisvader volgt mee
-  if (v && !t.later && where(t) !== t.day) patch.day = where(t);
-  if (!(v && t.repeat)) { taskCol.doc(t.id).update(patch); return; }
+  if (v && !t.later && where(t) !== t.day) { patch.day = where(t); back.day = t.day ?? null; }
+  if (!(v && t.repeat)) { taskCol.doc(t.id).update(patch); return { undo: () => { hvTaskDone(t, !v); taskCol.doc(t.id).update(back); } }; }
   let next = nextDay(t.later ? today() : where(t), t.repeat); const nid = crypto.randomUUID();
   for (let n = 0; next < today() && n < 1100; n++) next = nextDay(next, t.repeat); // oude herhaling afgevinkt → volgende keer vanaf vandaag, niet in het verleden
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, nid);
   taskCol.doc(t.id).update({ ...patch, repeat: null }); if (t.startTime) timeOrder(next);
-  say(`Volgende keer: ${dayLong(next)}.`, () => { taskCol.doc(nid).delete(); taskCol.doc(t.id).update({ done: false, doneAt: null, day: t.day ?? null, repeat: t.repeat }); });
+  return { next, undo: () => { taskCol.doc(nid).delete(); hvTaskDone(t, false); taskCol.doc(t.id).update({ ...back, repeat: t.repeat }); } };
 }
+const sayNext = r => { if (r?.next) say(`Volgende keer: ${dayLong(r.next)}.`, r.undo); };
 
 // Naar een andere kolom (of andere plek in dezelfde kolom). idx = plek tussen de open taken van die kolom.
 function moveTask(t, key, idx) {
@@ -3351,7 +3387,7 @@ function cardDrag(e, li, t) {
       if (!col) { mark.remove(); drop = null; }
       else {
         col.classList.add("over");
-        const ul = col.querySelector(".open-list"), cards = [...ul.children].filter(x => x.classList.contains("card") && x !== li);
+        const ul = col.querySelector(".open-list"), cards = [...ul.children].filter(x => x.matches(".card:not(.just-done)") && x !== li); // just-done: net afgevinkt, telt niet meer mee
         const idx = cards.filter(c => { const b = c.getBoundingClientRect(); return b.top + b.height / 2 < ev.clientY; }).length;
         ul.insertBefore(mark, cards[idx] || null);
         drop = { key: col.dataset.key, idx };
@@ -3757,10 +3793,9 @@ function tlSub(t, b, meta) {
 }
 // lists-v130: afvinken (of terug openzetten) vanuit het taakblad. Staat de kaart in beeld, dan speelt die mee.
 function toggleTask(t, v) {
-  const li = document.querySelector(`.card[data-id="${t.id}"]`);
-  if (li) { const c = li.querySelector(":scope > .check"); if (c) c.checked = v; return v ? doneWithFlair(li, t) : undoTaskWithFlair(li, t); }
-  tlFlair(t, v ? "just-done" : "just-undone"); animHold = true;
-  setTimeout(() => { animHold = false; setDone(t, v); if (v) allDoneCheck(t); }, v ? FLAIR_DONE_MS : FLAIR_UNDO_MS);
+  const li = document.querySelector(`.card[data-id="${t.id}"]`), c = li?.querySelector(":scope > .check");
+  if (c) c.checked = v;
+  tickTask(t, v, li);
 }
 function block(it) {
   const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block" + (t.done ? " done" : ""));
@@ -4324,7 +4359,7 @@ function drawLate() {
   const sub = el("div", "ctx-sub"), st = el("span"); st.append(el("b", null, String(list.length)), list.length === 1 ? " taak niet afgevinkt" : " taken niet afgevinkt"); sub.append(st);
   const rows = list.map(t => {
     const r = el("div", "late-row"); r.dataset.id = t.id;
-    const cb = checkbox("late-" + t.id, false, "Klaar: " + t.name, v => { if (!v) return; setDone(t, true); if (!t.repeat) say(`${t.name} afgevinkt.`, () => setDone(t, false)); });
+    const cb = checkbox("late-" + t.id, false, "Klaar: " + t.name, v => { if (!v) return; const did = setDone(t, true); if (did.next) sayNext(did); else say(`${t.name} afgevinkt.`, did.undo); });
     const go = el("button", "late-go"); go.type = "button"; go.title = "Naar " + dayLong(t.day);
     const n = daysAgo(t.day), when = el("small", null, fmtDay(t.day) + " · "); when.append(el("b", null, n === 1 ? "gisteren" : `${n} dagen geleden`));
     go.append(el("span", "nm", t.name), when);
@@ -4367,6 +4402,7 @@ dismissable({ esc: () => closeLate() });
 let sheet = null;
 function openSheet(t) {
   if (Date.now() < dragSuppress || Date.now() < swipedUntil) return;
+  t = tasks.find(x => x.id === t.id) || t; // tijdens een vink-animatie kan de kaart nog een oudere stand hebben
   sheet = { id: t.id, name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
     repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) };
   sheet.orig = JSON.stringify(sheetData());
@@ -4431,12 +4467,14 @@ function closeSheet(save) {
 // lists-v102/v103: laatste subtaak afgevinkt → blad sluit, "Taken volbracht" verschijnt óp de taak in de lijst (en op het agendablok),
 // daarna wordt de taak afgevinkt met de gewone animatie. Even wachten zodat je de streep over de laatste subtaak nog ziet;
 // vink je intussen iets terug open, dan gebeurt er niets.
+// lists-v138: de taak zelf is bewaard zodra het blad sluit (vroeger pas na de viering, ± 3 s later); de lijst blijft staan tot alles gespeeld is.
 function subsAllDone(s) {
   setTimeout(() => {
     if (sheet !== s || !s.id || !s.subtasks.length || !s.subtasks.every(y => y.done)) return;
     sheetSave(); s.changed = false; // geen "Opgeslagen."-melding over de viering heen
     closeSheet(true);
     const t = tasks.find(x => x.id === s.id); if (!t || t.done) return;
+    tickTask(t, true, null, 320 + 1300 + 250);
     setTimeout(() => {
       const hosts = [...document.querySelectorAll(`.card[data-id="${t.id}"], .tl-block[data-id="${t.id}"]`)];
       if (!hosts.length) flourish("Taken volbracht");
@@ -4445,9 +4483,7 @@ function subsAllDone(s) {
         cheers.forEach(c => c.classList.add("out"));
         setTimeout(() => {
           cheers.forEach(c => { c.parentElement?.classList.remove("cheering"); c.remove(); });
-          const cur = tasks.find(x => x.id === t.id) || t; if (cur.done) return;
-          const li = document.querySelector(`.card[data-id="${t.id}"]`);
-          if (li) doneWithFlair(li, cur); else { tlFlair(cur, "just-done"); setDone(cur, true); allDoneCheck(cur); }
+          if (flairs.has(t.id)) toggleTask(t, true); // nu de animatie, tenzij de lijst intussen al hertekend is
         }, 250);
       }, 1300);
     }, 320);
@@ -4659,9 +4695,10 @@ function hvTaskDone(t, v) {
 }
 
 function hvSetDone(h, v) {
-  const t = hvTask(h);
+  const t = v ? hvTask(h) : null, back = { done: !!h.done, doneAt: h.doneAt ?? null, ...(t ? { subtasks: h.subtasks } : {}) };
   if (v) { houseCol.doc(h.id).update({ done: true, doneAt: Date.now(), ...(t ? { subtasks: hvCopy(t.subtasks) } : {}) }); if (t) taskCol.doc(t.id).update({ done: true, doneAt: Date.now() }); }
   else houseCol.doc(h.id).update({ done: false, doneAt: null });
+  return () => { houseCol.doc(h.id).update(back); if (t) taskCol.doc(t.id).update({ done: false, doneAt: null }); }; // ongedaan maken
 }
 
 const hvShort = d => d.toLocaleDateString("nl-BE", { day: "numeric", month: "numeric" });
@@ -4670,7 +4707,7 @@ const icoTxt = (cls, ico, txt) => { const s = el("span", cls); s.innerHTML = `<s
 function houseLi(h, group) {
   const li = document.createElement("li"); li.className = "hv-row" + (h.done ? " done" : "");
   const cb = checkbox("h-" + h.id, h.done, "Klaar: " + h.name,
-    v => !v ? undoWithFlair(li, () => hvSetDone(h, false)) : withFlair(li, () => hvSetDone(h, true)));
+    v => tickFlair(h.id, li, v, () => hvSetDone(h, v)));
   const open = el("button", "hv-open"); open.type = "button"; open.setAttribute("aria-label", "Open " + h.name);
   open.append(el("span", "hv-nm", h.name));
   const subs = hvSubs(h), t = hvTask(h);
@@ -4782,7 +4819,10 @@ function drawHvSheet() {
   const subLi = x => {
     const li = el("li", x.done ? "done" : ""), cb = checkbox("hv-s" + x.id, x.done, "Subtaak klaar", v => {
       x.done = v; li.classList.remove("just-done", "just-undone"); void li.offsetWidth; li.classList.add(v ? "just-done" : "just-undone"); li.classList.toggle("done", v); save();
-      if (v && !h.done && subs.length && subs.every(y => y.done)) setTimeout(() => { hvSetDone(h, true); say(`${h.name}: alles gedaan ✓`); closeHvSheet(); }, 700);
+      if (v && !h.done && subs.length && subs.every(y => y.done)) setTimeout(() => {
+        const cur = houses.find(y => y.id === h.id); if (!cur || cur.done || !hvSubs(cur).every(y => y.done)) return; // intussen toch weer opengezet
+        hvSetDone(cur, true); say(`${cur.name}: alles gedaan ✓`); if (hvOpen === cur.id) closeHvSheet();
+      }, 700);
     });
     const nm = el("input", "txt"); nm.value = x.name; nm.maxLength = 200; nm.setAttribute("aria-label", "Subtaak"); nm.enterKeyHint = "done";
     nm.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); nm.blur(); } };
@@ -5223,7 +5263,11 @@ function collection(table, apply) {
     base = res.data.map(fromRow); ready = true; saveCache(); show();
   };
   const refresh = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
-  const write = op => { queue.push({ table, ...op }); saveQueue(); show(); flush(); return Promise.resolve(); };
+  const write = op => {
+    queue.push({ table, ...op }); saveQueue();
+    if (!flairSaving) flairStop(); // iets anders dan een vinkje: niet wachten op een vink-animatie
+    show(); flush(); return Promise.resolve();
+  };
   return {
     table, refresh, load, show,
     get ready() { return ready; },
@@ -5338,7 +5382,7 @@ async function gFetch(force) {
     if (error || !data || !Array.isArray(data.events)) throw error || new Error("leeg");
     gEvents = data.events; gErrors = Array.isArray(data.errors) ? data.errors : []; gWin = win; gAt = Date.now();
     keep.set("lists-gcal-" + userId, { events: gEvents, errors: gErrors, win, at: gAt });
-    gIndex(); renderTasks();
+    gIndex(); render(); // niet rechtstreeks renderTasks(): dat zou een vink-animatie of het slepen onderbreken
   } catch (e) {
     gErrors = [{ name: "Google Agenda", message: "Ophalen lukte niet. Ordo toont de laatst bekende afspraken." }];
   } finally { gBusy = false; if (!$("gcalDlg").hidden) drawGcal(); }

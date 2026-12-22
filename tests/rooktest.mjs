@@ -487,6 +487,29 @@ try {
     check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
+  // lists-v138 (22/12): vinkjes worden meteen bewaard en springen niet terug, ook niet bij een tweede vinkje of een sync binnen de seconde.
+  const tick = (page, touch, name) => { const c = page.locator('.card:visible', { hasText: name }).locator('.check').first(); return touch ? c.tap() : c.click(); };
+  for (const [L, vp, touch] of [['Vinkjes gsm', { width: 390, height: 844 }, true], ['Vinkjes laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark');
+    await page.evaluate(() => { for (const n of ['RT vink een', 'RT vink twee', 'RT vink drie']) addTask(today(), n); taskCol.add({ name: 'RT vink elke week', later: false, day: today(), repeat: 'week', subtasks: [], done: false, doneAt: null, sortOrder: 99, created: Date.now() }, crypto.randomUUID()); });
+    await page.waitForTimeout(500);
+    const row = async (n) => (await db(page, 'lists_tasks')).filter((t) => t.name === n);
+    const shown = (n) => page.evaluate((n) => { const li = [...document.querySelectorAll('.card')].find((x) => x.offsetWidth && x.querySelector('.nm').textContent === n); return li && { on: li.querySelector('.check').checked, klaar: li.classList.contains('done') }; }, n);
+    await tick(page, touch, 'RT vink een'); await page.waitForTimeout(120);
+    check(`${L}: vinkje meteen bewaard (niet pas na de animatie)`, (await row('RT vink een'))[0]?.done === true);
+    await tick(page, touch, 'RT vink twee'); await page.evaluate(() => { window.__t.handlers.lists_tasks.forEach((f) => f()); }); await page.waitForTimeout(400); // tweede vinkje én een sync
+    const a = await shown('RT vink een'), b = await shown('RT vink twee');
+    check(`${L}: eerste vinkje springt niet terug bij een tweede vinkje of een sync`, a?.on && b?.on && !b.klaar, JSON.stringify({ a, b }));
+    await page.waitForTimeout(1300);
+    check(`${L}: daarna staan ze allebei bij Klaar`, (await shown('RT vink een'))?.klaar && (await shown('RT vink twee'))?.klaar);
+    await page.evaluate(() => { const c = [...document.querySelectorAll('.card')].find((x) => x.offsetWidth && x.textContent.includes('RT vink elke week')).querySelector('.check'); c.click(); setTimeout(() => c.click(), 250); });
+    await page.waitForTimeout(1200); const w = await row('RT vink elke week');
+    check(`${L}: herhalende taak aan en meteen weer uit: alles zoals ervoor, geen extra taak`, w.length === 1 && !w[0].done && w[0].repeat === 'week', JSON.stringify(w.map((t) => [t.day, t.done, t.repeat])));
+    await tick(page, touch, 'RT vink drie'); await page.waitForTimeout(120); await page.reload(); await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 8000 }); await page.waitForTimeout(900);
+    check(`${L}: app gesloten vlak na een vinkje: het blijft bewaard`, (await row('RT vink drie'))[0]?.done === true && (await shown('RT vink drie'))?.klaar);
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, (await noSideScroll(page)) && errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);
 } finally {

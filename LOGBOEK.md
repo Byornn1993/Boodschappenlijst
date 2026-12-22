@@ -4,6 +4,11 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v138 (22/12, Bjorn na de grondige controle van Ordo: "commit"):** de dringendste fouten opgelost.
+1. **Vinkjes worden meteen bewaard en springen niet meer terug** (Planner, Boodschappen, Huisvader). `animHold = true` stond sinds v78 per ongeluk achter `//`: een tweede vinkje of een sync binnen de seconde hertekende de lijst en zette het eerste vinkje weer uit. En er werd pas na de animatie (1,15 s) bewaard: wie de app meteen sloot, was het vinkje kwijt. Nu één motor (`tickFlair`, `tickTask`): eerst bewaren, alleen het hertekenen wacht. Vink je snel na elkaar af, dan blijft de lijst staan tot 1,15 s na de laatste tik en schuift alles in één keer. Terugtikken binnen die tijd zet alles terug zoals het was, ook bij een herhalende taak. Een andere wijziging (toevoegen, wissen, slepen) hertekent meteen. Laatste subtaak: de taak is bewaard zodra het blad sluit (vroeger ± 3 s later).
+
+Geen databasewijziging. CACHE lists-v138. Niet op een echte iPhone getest.
+
 **lists-v137 (21/12, Bjorn: "als een taak is doorgestreept wil ik ze ook nog kunnen verschuiven"):** een afgevinkt blok in de agenda kun je nu ook verslepen naar een ander uur of een andere dag (laptop: slepen met de muis; gsm: lang indrukken en schuiven) en aan de onderrand langer of korter maken. De taak blijft afgevinkt. `blockDrag()` weigert `t.done` niet meer, het lang-indrukken op gsm ook niet, en `.tl-resize` staat ook op afgevinkte blokken. Eerst als live voorbeeld (artifact). Rooktest uitgebreid (afgevinkt blok verslepen, blijft afgevinkt): 144/144. Geen databasewijziging. CACHE lists-v137. Niet op een echte iPhone getest.
 
 **lists-v136 (21/12, Bjorn na v135 op zijn gsm: "ik wil het nog iets trager"):** autoscroll bij slepen op de gsm ongeveer gehalveerd: van ± een kwartier tot hoogstens **2 uur per seconde** (was 4), zijwaarts in de week 160 px/s (was 240), en de aanloop duurt langer (start op 20 %, vol na ± 1,5 s). Laptop ongewijzigd. Gemeten (gsm, headless): na 1 s 0,1 tot 0,7 uur, na 2 s 0,3 tot 2,1 uur. Rooktest 140/140. CACHE lists-v136. Niet op een echte iPhone getest.
