@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v141 (22/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v142 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v142** (23/12): het vaste werkrooster is weg uit Ordo; Bjorn zet zijn diensten zelf in de agenda. De Wand-app heeft het rooster nog.
 - **lists-v141** (22/12): vier ideeën van Bjorn uit de controle: kleuren in de agenda (Google in de Ordo-kleur, diensten donkerblauw, eigen kleur per taak), zoeken in je taken, reservekopie met één knop en de garantie die zichzelf uitrekent. Ook: pijltjes op de laptop tellen elke klik, en in het blad van een klus of document kun je vlot van veld naar veld.
 - **lists-v140** (22/12): negen kleinere dingen uit de grondige controle: klus en taak lopen gelijk, melding als iets al op je lijst staat, mandje blijft afgevinkt, Papieren waarschuwt ook na de opzegdatum, Analytics vergelijkt evenveel dagen, leesbare knoppen in het lichte thema, venster Plan in, menu's op een liggende gsm, winkels bij beginnen met delen.
 - **lists-v139** (22/12): de overige elf fouten uit de grondige controle: openen zonder internet, open taakblad op twee toestellen, middernacht, "Alleen deze keer" bij een herhalende taak, Google-agenda die niet antwoordt, smalle gsm-balk, uur en datum typen, hangende verbinding, winkels na stoppen met delen, pdf openen.
@@ -244,7 +245,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 ## 10. Volgende stappen
 
 1. **Bjorns evaluatie van de Planner** op iPhone en laptop verwerken.
-2. **Fase 3 Planner:** delen met Stéphanie (rooster staat er al in). Eventueel: uitzonderingen op het rooster (verlof, wissels).
+2. **Fase 3 Planner:** delen met Stéphanie (Bjorn zet zijn diensten sinds v142 zelf in de agenda).
 3. **Controleren of Delen met Stéphanie echt werkt:** zijn ze één huishouden (query in sectie 2)? Zo niet: Bjorn nodigt opnieuw uit via **Delen**, Stéphanie accepteert op haar gsm.
 5. **Afdeling per item kunnen kiezen** (optioneel, vraagt een nieuwe migratie met een kolom in `lists_items`).
 

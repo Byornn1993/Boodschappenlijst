@@ -538,15 +538,6 @@ li.card.pl-lifted { opacity: .3; }
 /* Geen cijfertjes op de menubalk (Bjorns wens, 27/11) */
 .tabs .count { display: none !important; }
 
-/* Werkrooster: OD/MD/ND als band op de tijdlijn en labeltje in de koppen, alle drie in dezelfde donkerblauwe kleur. De uurlijnen blijven zichtbaar. */
-.tl-shift { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; box-sizing: border-box; border-left: 3px solid var(--shift-line);
-  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.1) 0 1px, transparent 1px var(--hpx, 52px)), var(--shift); }
-.tl-shift span { position: absolute; right: 4px; top: 3px; font: 600 var(--fs-2xs) var(--font-body); color: var(--shift-fg);
-  letter-spacing: .02em; white-space: nowrap; overflow: hidden; max-width: calc(100% - 8px); text-overflow: ellipsis; }
-.shift-tag, .pl-shift { display: inline-flex; align-items: center; font: 700 var(--fs-2xs)/1.6 var(--font-body); letter-spacing: .03em; padding: 0 6px; border-radius: var(--r-xs);
-  color: var(--shift-fg); background: var(--shift); white-space: nowrap; }
-.shift-tag.free, .pl-shift.free { color: var(--muted); background: transparent; border: 1px solid var(--line); }
-.tl.week .tl-day .shift-tag { margin-left: 2px; }
 /* Afvalkalender: label op de ophaaldag (huisvuil + PMD, karton) */
 .afval-tag { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-2xs)/1.6 var(--font-body); color: var(--fg); padding: 0 7px 0 5px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
@@ -554,9 +545,6 @@ li.card.pl-lifted { opacity: .3; }
 .tl-day .afval-row { display: flex; width: 100%; justify-content: center; margin-top: 4px; }
 .pl-head .row .afval-tag { align-self: center; }
 .pl-head .row { flex-wrap: wrap; }
-.pl-head .row .pl-shift { margin-right: auto; align-self: center; }
-.wk-shift { position: absolute; top: -6px; right: 1px; font: 700 var(--fs-micro)/1.5 var(--font-body); font-style: normal; padding: 0 3px; border-radius: var(--r-xs);
-  color: var(--shift-fg); background: var(--shift); }
 /* Een taak of Google-afspraak die zelf Ochtenddienst, Middagdienst of Nachtdienst heet: zelfde donkerblauw */
 .tl-block.werk { background: var(--shift); border-left-color: var(--shift-line); color: var(--shift-fg); }
 .tl-block.werk small { color: color-mix(in srgb, var(--shift-fg) 80%, transparent); }
@@ -1124,7 +1112,6 @@ form.add.hv-add .hv-kind button[aria-pressed="true"], form.add.hv-add .hv-yr[ari
 .hv-day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; border-radius: 10px;
   border: 1px solid transparent; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
 .hv-day small { font-size: 10px; color: var(--champ); text-transform: lowercase; }
-.hv-day.free { border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); }
 .hv-day.sel { background: var(--accent); color: var(--accent-fg); } .hv-day.sel small { color: var(--accent-fg); }
 /* dag over de volle breedte, daaronder uur en duur naast elkaar (lists-v140: de datum viel half weg en Duur was 150 px hoog) */
 .hv-plan-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -3251,7 +3238,6 @@ function renderWeek() {
     if (dparse(k).getDate() === 1) b.dataset.m = fmtShort.format(dparse(k)).replace(/^\d+\s*/, "").replace(".", "");
     b.type = "button"; b.className = (k === t0 ? "today" : "") + (dparse(k).getDay() === 1 ? " mon" : ""); b.setAttribute("aria-pressed", !plDump && k === plDay);
     b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2)); const n = el("b", null, dparse(k).getDate()); b.append(n);
-    { const c = shiftOf(k); if (c && c !== "vrij") b.append(el("em", "wk-shift " + c.toLowerCase(), c)); }
     if (groupOf(k).length) b.append(el("i"));
     b.setAttribute("aria-label", dayLong(k)); b.onclick = () => { plDay = k; plDump = false; renderTasks(); };
     return b;
@@ -3293,7 +3279,6 @@ function column(key) {
   const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
   row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), isDump ? ideaBulb() : el("span", "pl-sub", fmtDay(key)));
-  if (!isDump) { const st = shiftTag(key, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(key)); row.querySelector("h2").after(st); } }
   if (!isDump) { const at = afvalTag(key); if (at) row.append(at); }
   const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
   const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
@@ -3656,7 +3641,6 @@ function fillCal(wrap, at) {
     const k = addDays(RANGE_START, i), d = dparse(k);
     const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
     h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
-    { const st = shiftTag(k); if (st) h.append(st); }
     { const at = afvalTag(k); if (at) { const w = el("span", "afval-row"); w.append(at); h.append(w); } }
     { const ga = gDay(k).all; if (ga.length) { const w = el("span", "g-allday"); w.append(...ga.slice(0, 2).map(ev => gChip(ev, "g-chip", "span")));
       if (ga.length > 2) w.append(el("small", "g-more", `+${ga.length - 2}`)); h.append(w); } }
@@ -3758,7 +3742,7 @@ function side(title, content) {
   const td = el("button", "toggle" + (plSel === today() ? " on" : ""), "Vandaag"); td.type = "button"; td.onclick = () => { plSel = today(); renderTasks(); };
   h.append(el("span", "pl-side-title", title), nav("Vorige dag", -1, "←"), td, nav("Volgende dag", 1, "→"));
   s.append(h);
-  if (title === "Tijdlijn") { const d = el("div", "pl-side-day"); d.append(el("b", null, dayName(plSel)), " " + fmtDay(plSel)); const st = shiftTag(plSel, "pl-shift"); if (st) { st.textContent = shiftLabel(shiftOf(plSel)); d.append(" ", st); } s.append(d); }
+  if (title === "Tijdlijn") { const d = el("div", "pl-side-day"); d.append(el("b", null, dayName(plSel)), " " + fmtDay(plSel)); s.append(d); }
   s.append(content); return s;
 }
 
@@ -3797,30 +3781,6 @@ function timeline(days, head) {
   return wrap;
 }
 
-// ── Werkrooster (volcontinu, OCI): vaste cyclus van 10 dagen vanaf 5 januari 2027, doorlopend tot en met eind 2028.
-// 2 × ochtend (07–15), 2 × middag (15–23), 2 × nacht (23–07 de dag erna), 4 × vrij. Alleen een rekenregel, niets in de database.
-const ROSTER_START = "2027-01-05", ROSTER_END = "2028-12-31", ROSTER_CYCLE = ["OD", "OD", "MD", "MD", "ND", "ND", "", "", "", ""];
-const SHIFTS = { OD: { name: "Ochtenddienst", s: 420, e: 900 }, MD: { name: "Middagdienst", s: 900, e: 1380 }, ND: { name: "Nachtdienst", s: 1380, e: 1860 } };
-// "OD", "MD", "ND", "vrij" of null (buiten het rooster)
-function shiftOf(k) {
-  if (k < ROSTER_START || k > ROSTER_END) return null;
-  const n = Math.round((dparse(k) - dparse(ROSTER_START)) / 864e5);
-  return ROSTER_CYCLE[n % ROSTER_CYCLE.length] || "vrij";
-}
-const shiftLabel = c => c === "vrij" ? "Vrij" : `${c} ${hm(SHIFTS[c].s).slice(0, 2)}–${hm(SHIFTS[c].e % 1440).slice(0, 2)}`;
-function shiftTag(k, cls = "shift-tag") {
-  const c = shiftOf(k); if (!c) return null;
-  const t = el("span", cls + " " + (c === "vrij" ? "free" : c.toLowerCase()), c === "vrij" ? "Vrij" : c);
-  t.title = c === "vrij" ? "Vrije dag" : `${SHIFTS[c].name} ${hm(SHIFTS[c].s)}–${hm(SHIFTS[c].e % 1440)}`; return t;
-}
-// Werkuren van een dag op de tijdlijn; een nachtdienst loopt door tot 07:00 de dag erna
-function shiftBands(k) {
-  const out = [], c = shiftOf(k), prev = shiftOf(addDays(k, -1));
-  if (prev === "ND") out.push({ c: "ND", s: 0, e: 420, more: true });
-  if (SHIFTS[c]) out.push({ c, s: SHIFTS[c].s, e: Math.min(1440, SHIFTS[c].e) });
-  return out;
-}
-
 // ── Afvalkalender (Limburg.net): ophaaldagen van huisvuil + PMD en van papier/karton, overgenomen uit de pdf (december 2026 t/m december 2027).
 // Alleen lijsten met datums, niets in de database. Nieuwe kalender van Limburg.net? Vervang de datums.
 const AFVAL_PMD = [
@@ -3842,12 +3802,6 @@ function afvalTag(k) {
 
 function tlCol(key, isToday) {
   const col = el("div", "tl-col" + (isToday ? " today" : "")); col.dataset.day = key;
-  for (const b of shiftBands(key)) {
-    const d = el("div", "tl-shift " + b.c.toLowerCase());
-    d.style.top = b.s * HPX / 60 + "px"; d.style.height = (b.e - b.s) * HPX / 60 + "px";
-    d.append(el("span", null, `${b.more ? "Nacht (vervolg)" : SHIFTS[b.c].name} · ${hm(b.s)}–${hm(b.e % 1440)}`));
-    col.append(d);
-  }
   gCheckRange(key);
   const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
     .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) }))
@@ -5188,12 +5142,12 @@ function openHvPlan(h) {
   $("hvPlanDlg").hidden = false;
 }
 function closeHvPlan() { $("hvPlanDlg").hidden = true; hvPlanFor = null; docPlanFor = null; $("hvPlanDlg").classList.remove("doc-plan"); }
-// Snelkeuze: de komende 7 dagen (vrije dagen volgens het werkrooster krijgen een stippellijn)
+// Snelkeuze: de komende 7 dagen
 function hvDays(sel) {
   const box = $("hvPlanDays"), d0 = new Date(today() + "T12:00"); box.replaceChildren();
   for (let i = 0; i < 7; i++) {
     const d = new Date(d0); d.setDate(d0.getDate() + i); const k = dkey(d);
-    const b = el("button", "hv-day" + (k === sel ? " sel" : "") + (typeof shiftOf === "function" && shiftOf(k) === "vrij" ? " free" : ""));
+    const b = el("button", "hv-day" + (k === sel ? " sel" : ""));
     b.type = "button"; b.append(el("small", null, d.toLocaleDateString("nl-BE", { weekday: "short" })), el("b", null, String(d.getDate())));
     b.onclick = () => { $("hvPlanDay").value = k; hvDays(k); }; box.append(b);
   }
