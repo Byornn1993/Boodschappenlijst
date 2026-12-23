@@ -4,6 +4,8 @@ Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
 
+**lists-v143 (23/12, Bjorn: "ik wil niet dat herhalende eventen zo glazen worden, maak volle kleur maar het pijltje moet blijven staan"):** de komende keren van een herhalende taak (`.tl-block.rep`, `.r-row`, `.tl-chip.rep`) waren doorschijnend met een stippelrand. Ze zien er nu uit als een gewone taak, in de Ordo-kleur, de gekozen kleur of het donkerblauw van een dienst (`colorCls` in `repBlock`), met de ↻ voor de naam. Hoe ze werken is niet veranderd: een herhaling wordt echt zodra je de vorige afvinkt. Rooktest met een controle erbij (gsm en laptop).
+
 **lists-v142 (23/12, Bjorn: "met het ingevoerde werkrooster klopt iets niet, kunt ge deze verwijderen doorheen de planning, ik voer ze zelf in"):** het vaste werkrooster (cyclus van 10 dagen vanaf 5/1/2027, `ROSTER_*`, `SHIFTS`, `shiftOf`, `shiftBands`, `shiftTag`) is uit Ordo: geen banden op de tijdlijn, geen labels OD/MD/ND/Vrij bij de dagen, geen stippellijn rond vrije dagen in Plan in. Bjorn zet zijn diensten zelf in de agenda; een taak of afspraak die Ochtenddienst, Middagdienst of Nachtdienst heet, blijft donkerblauw (`isShift`). De Wand-app heeft haar eigen kopie van de rekenregel en is niet aangepast. CACHE lists-v142.
 
 **lists-v141 (22/12, Bjorn over de ideeën uit het verslag: kleuren, zoeken, reservekopie en garantie "ok", typen zoals je praat "nee"):**

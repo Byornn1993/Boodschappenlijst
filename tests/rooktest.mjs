@@ -774,6 +774,16 @@ try {
     await page.evaluate(() => openSheet(tasks.find((t) => t.name === 'RT sporten'))); await page.waitForTimeout(400); await page.locator('#sheet .kl-dot[aria-label="Kleur: groen"]').click({ timeout: 4000 }); await page.waitForTimeout(400);
     const lb = (await db(page, 'lists_tasks')).find((t) => t.name === 'RT sporten').label, k2 = await bg(); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     check(`${L}: een taak in het groen zetten: bewaard en te zien in de agenda`, lb === 'groen' && k2.sporten !== k1.sporten && k2.Middagdienst === k1.Middagdienst, `${lb} ${k2.sporten}`);
+    // Herhalingen (23/12): de komende keer staat in dezelfde volle kleur als een gewone taak, met de ↻ ervoor.
+    const rk = await page.evaluate(async () => { const m = addDays(today(), 1), t = (name, o) => taskCol.add({ name, day: today(), later: false, done: false, archived: false, minutes: 60, sortOrder: 9, subtasks: [], created: Date.now(), ...o });
+      t('RT poetsvrouw', { startTime: '09:00', repeat: 'day' }); t('RT yoga', { startTime: '11:00', repeat: 'day', label: 'paars' }); t('RT gewoon', { day: m, startTime: '13:00' }); t('RT gewoon paars', { day: m, startTime: '15:00', label: 'paars' });
+      setMode('cal'); plSel = plStart = plDay = m; renderTasks(); await new Promise((ok) => setTimeout(ok, 500));
+      const st = (sel, n) => { const b = [...document.querySelectorAll(sel)].find((x) => x.querySelector('b').textContent.replace('↻ ', '') === n), c = b && getComputedStyle(b); return b ? [c.backgroundColor, c.opacity, c.borderLeftStyle, c.boxShadow].join(' ') : 'weg'; };
+      const r = { gewoon: st('.tl-block:not(.rep)', 'RT gewoon'), rep: st('.tl-block.rep', 'RT poetsvrouw'), paars: st('.tl-block:not(.rep)', 'RT gewoon paars'), repPaars: st('.tl-block.rep', 'RT yoga'), pijl: [...document.querySelectorAll('.tl-block.rep b')].every((b) => b.textContent.startsWith('↻ ')) };
+      return r; });
+    await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-herhaling.png`) });
+    check(`${L}: een herhaling heeft dezelfde volle kleur als een gewone taak, met de ↻ ervoor`, rk.gewoon !== 'weg' && rk.rep === rk.gewoon && rk.repPaars === rk.paars && rk.paars !== rk.gewoon && rk.pijl, JSON.stringify(rk));
+    await page.evaluate(() => { for (const n of ['RT poetsvrouw', 'RT yoga', 'RT gewoon', 'RT gewoon paars']) taskCol.doc(tasks.find((t) => t.name === n).id).delete(); plSel = plDay = today(); setMode('cal'); }); await page.waitForTimeout(300);
     await tap(page, touch, '#btnSearch'); await page.fill('#zkInp', 'wanneer heb ik de filter laatst vervangen?'); await page.waitForTimeout(150); const z1 = await page.locator('#zkBody').innerText();
     check(`${L}: zoeken met een vraag vindt een opgeruimde taak, met hoe lang geleden`, /Klaar · 1/i.test(z1) && /RT filters vervangen/.test(z1) && /6 weken geleden · opgeruimd/.test(z1) && !/kopen/.test(z1), z1.replace(/\s+/g, ' '));
     await page.fill('#zkInp', 'filter'); await page.waitForTimeout(150); const z2 = (await page.locator('#zkBody').innerText()).replace(/\s+/g, ' '); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-zoeken.png`) });

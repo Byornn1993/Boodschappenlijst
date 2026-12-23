@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v142 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v143 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v143** (23/12): herhalingen staan in de agenda in dezelfde volle kleur als een gewone taak; alleen de ↻ toont dat ze terugkomen.
 - **lists-v142** (23/12): het vaste werkrooster is weg uit Ordo; Bjorn zet zijn diensten zelf in de agenda. De Wand-app heeft het rooster nog.
 - **lists-v141** (22/12): vier ideeën van Bjorn uit de controle: kleuren in de agenda (Google in de Ordo-kleur, diensten donkerblauw, eigen kleur per taak), zoeken in je taken, reservekopie met één knop en de garantie die zichzelf uitrekent. Ook: pijltjes op de laptop tellen elke klik, en in het blad van een klus of document kun je vlot van veld naar veld.
 - **lists-v140** (22/12): negen kleinere dingen uit de grondige controle: klus en taak lopen gelijk, melding als iets al op je lijst staat, mandje blijft afgevinkt, Papieren waarschuwt ook na de opzegdatum, Analytics vergelijkt evenveel dagen, leesbare knoppen in het lichte thema, venster Plan in, menu's op een liggende gsm, winkels bij beginnen met delen.

@@ -1291,11 +1291,6 @@ html[data-slide="prev"]::view-transition-new(page) { animation-name: pgInL; }
 .g-recur-foot .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--gl-line); }
 .g-recur > p.bk-info { color: var(--fg); white-space: pre-line; font-variant-numeric: tabular-nums; }
 .g-recur-foot .btn:disabled { opacity: .5; cursor: default; }
-.tl-block.rep { opacity: .6; box-shadow: none; border: 1px dashed color-mix(in srgb, var(--lc) 70%, transparent); border-left: 3px dashed var(--lc);
-  background: color-mix(in srgb, var(--lc) 14%, transparent); }
-.tl-block.rep:hover, .tl-block.rep:focus-visible { opacity: .9; }
-.r-row { border-style: dashed; opacity: .8; }
-.tl-chip.rep { border-style: dashed; opacity: .75; }
 .sh-gnote { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-md); line-height: 1.4; color: var(--muted); padding: 8px 10px; border-radius: var(--r-md);
   background: color-mix(in srgb, var(--gc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--gc) 35%, transparent); }
 .sh-gnote::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--gc); }
@@ -3125,7 +3120,7 @@ function repIndex() {
 }
 const repOn = k => repIndex().get(k) || [];
 function repBlock(it) {
-  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block rep");
+  const t = it.t, w = 100 / it.c.lanes.length, b = el("div", "tl-block rep" + colorCls(t)); // zelfde volle kleur als een gewone taak, de ↻ toont dat ze terugkomt (Bjorn 23/12)
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.style.setProperty("--lc", taskColor(t));
