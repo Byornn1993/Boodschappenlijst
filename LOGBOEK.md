@@ -3,6 +3,12 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v144 (23/12, Bjorns vraag; migratie 017 uitgevoerd op 24/12):** Ordo en Athanor denken samen mee over de trainingen. Eén baas per vraag: Athanor beslist wat je traint, Ordo wanneer. Eerst als live voorbeeld bekeken.
+- **Trainingen inplannen** (menu, alleen zichtbaar als er templates in Athanor staan): voorstel voor 2 of 4 weken op maandag, woensdag en vrijdag (aanpasbaar), op een uur dat bij de dienst van die dag past. Rond een dienst blijft een uur vrij, na een nacht wordt geslapen tot 14:00. De template is wat Bjorn de laatste vier weken op die weekdag het vaakst deed. Er komt niets in de agenda voor hij op de knop drukt.
+- **Hoe gaat het?** op de training van vandaag: Goed, Slecht geslapen, Pijn (waar?), Ziek, Geen tijd (kort of verzetten). Bewaard in `lists_tasks.training`; Athanor leest dat en past de training aan. Geen antwoord telt als Goed.
+- **Meeschuiven** (`trClash`): komt er een dienst op een geplande training, dan gaat ze naar een vrij uur op dezelfde dag, anders naar de eerste vrije dag. Melding met Ongedaan maken, en in het taakblad kan terugzetten ook later nog; daarna blijft ze met rust (`keep`). Een gewone afspraak die GYM heet, schuift niet.
+- Getest: migratietest 017, rooktest met nieuwe controles (gsm en laptop). Niet op een echte iPhone.
+
 
 **Wand zonder werkrooster (23/12, Bjorns vraag; alleen `wand/index.html`, Ordo blijft lists-v143):** ook het wandscherm toont de diensten uit het oude vaste rooster niet meer onder de klok (`shiftOf`, `drawShift`, `.shift` weg). De nachtstand loopt nu elke nacht van 23:00 tot 06:30; vroeger ging hij voor een ochtenddienst om 05:45 uit en na een nachtdienst ook overdag aan. Diensten die Bjorn zelf in de agenda zet, staan bij Afspraken of Taken zoals al de rest.
 

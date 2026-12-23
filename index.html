@@ -545,6 +545,23 @@ li.card.pl-lifted { opacity: .3; }
 .tl-day .afval-row { display: flex; width: 100%; justify-content: center; margin-top: 4px; }
 .pl-head .row .afval-tag { align-self: center; }
 .pl-head .row { flex-wrap: wrap; }
+/* Trainingen: vraag op het blok van vandaag, antwoord in het taakblad, en het venster Trainingen inplannen */
+.tr-tag { align-self: flex-start; max-width: 100%; margin-top: 2px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--lc); font-size: var(--fs-xs); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-tag.set { background: var(--accent); color: var(--accent-fg); }
+.tr-text { margin: 0; font-size: var(--fs-ui); color: var(--muted); line-height: 1.4; }
+#trOpts { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+#trOpts .toggle { min-width: 44px; min-height: 44px; }
+#trRows { list-style: none; margin: 0 0 14px; padding: 0; }
+.tr-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 104px; align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+.tr-row select { grid-column: 2 / -1; min-width: 0; }
+.tr-row input[type=time], .tr-row select { font: var(--fs-input) var(--font-body); height: 44px; box-sizing: border-box; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line);
+  background: var(--input); color: var(--fg); color-scheme: inherit; }
+.tr-when b, .tr-when small { display: block; } .tr-when small, .tr-has { color: var(--muted); font-size: var(--fs-md); }
+.tr-row.has { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+#trGo { width: 100%; min-height: 48px; }
+@media (min-width: 721px) { .tr-row { grid-template-columns: 28px minmax(0, 1fr) 110px 190px; } .tr-row select { grid-column: auto; } }
+
 /* Een taak of Google-afspraak die zelf Ochtenddienst, Middagdienst of Nachtdienst heet: zelfde donkerblauw */
 .tl-block.werk { background: var(--shift); border-left-color: var(--shift-line); color: var(--shift-fg); }
 .tl-block.werk small { color: color-mix(in srgb, var(--shift-fg) 80%, transparent); }
@@ -2152,6 +2169,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 </div>
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
   <button type="button" role="menuitem" id="mnGcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Google Agenda</span></button>
+  <button type="button" role="menuitem" id="mnTrain" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg><span>Trainingen inplannen</span></button>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
   <button type="button" role="menuitem" id="mnBackup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 10 12 14.5l4.5-4.5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Reservekopie</span></button>
   <hr>
@@ -2194,6 +2212,15 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
   <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="anTitle">
     <div class="an-top"><h2 id="anTitle">Analytics</h2><button class="icon" id="anClose" type="button" aria-label="Sluiten">✕</button></div>
     <div id="anBody"></div>
+  </div>
+</div>
+<div class="sheet-back an-back" id="trainDlg" hidden>
+  <div class="an-panel" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+    <div class="an-top"><h2 id="trTitle">Trainingen inplannen</h2><button class="icon" id="trClose" type="button" aria-label="Sluiten">✕</button></div>
+    <p class="tr-text">Een voorstel rond je diensten en afspraken. Pas aan wat je wilt.</p>
+    <div id="trOpts"></div>
+    <ul id="trRows"></ul>
+    <button class="btn" id="trGo" type="button"></button>
   </div>
 </div>
 <div class="sheet-back an-back" id="searchDlg" hidden>
@@ -3315,6 +3342,7 @@ function card(t, group) {
   const subs = t.subtasks || [];
   if (subs.length) chips.append(chip("", "sub", `${subs.filter(s => s.done).length}/${subs.length}`));
   if (t.notes) chips.append(chip("", "note", "Notitie"));
+  if (trToday(t)) chips.append(chip("", null, trTag(t)));
   if (t.repeat) chips.append(chip("", "rep", REPEATS[t.repeat].split(" (")[0]));
   if (!t.done && !t.later && t.day && t.day < today()) chips.append(chip("late", "late", "Niet afgevinkt"));
   if (t.link && !t.done) {
@@ -3919,6 +3947,7 @@ function block(it) {
   // Tijd alleen tonen als het blok hoog genoeg is voor titel + tijd (hangt af van de uurhoogte van het scherm)
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(t, b, m); }
   else { b.classList.add("short"); tlSub(t, b); } // kort blok: naam op één regel, teller rechts
+  if (trToday(t) && (it.e - it.s) * HPX / 60 >= 60) b.append(el("span", "tr-tag" + (trCheck(t) ? " set" : ""), trTag(t))); // training van vandaag: tik erop en zeg hoe het gaat
   const sN = (t.subtasks || []).length;
   b.title = `${t.name} · ${t.startTime}–${hm(it.e)}` + (sN ? ` · subtaken ${t.subtasks.filter(x => x.done).length}/${sN}` : "");
   b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.id = t.id;
@@ -4610,6 +4639,197 @@ $("plLate").onclick = e => { e.stopPropagation(); $("lateMenu").hidden ? openLat
 dismissable({ close: closeLate, open: () => !$("lateMenu").hidden, outside: "#lateMenu" });
 dismissable({ esc: () => closeLate() });
 
+// ── Trainingen (Bjorn 23/12). Athanor beslist wat je traint, Ordo wanneer.
+// Een training is een gewone taak met extra gegevens in de kolom training: { template, check, pain, on, was }.
+// template = template uit Athanor, check = hoe je je die dag voelt, on = de dag waarvoor dat antwoord geldt, was = de duur vóór "Kort", moved en keep: zie trClash.
+// Athanor leest dat (alleen lezen) en past de training van vandaag aan. Ordo leest de templates en de data van je workouts, en schrijft daar nooit.
+const TR_MIN = 90, TR_SHORT = 45, TR_FROM = 8 * 60, TR_TO = 21 * 60;
+const TR_CHECKS = { goed: "Goed", slecht: "Slecht geslapen", pijn: "Pijn", ziek: "Ziek", kort: "Korte training" };
+const TR_PAIN = { benen: "Knie of benen", rug: "Rug", schouder: "Schouder", arm: "Arm" };
+const TR_TEXT = { goed: "Je gewone training staat klaar in Athanor.", slecht: "Athanor houdt je gewichten gelijk en doet per oefening een set minder.",
+  pijn: "Athanor laat de oefeningen voor die plek weg. De rest wordt vandaag niet zwaarder.", ziek: "Vandaag rust. Je volgende training blijft gewoon staan.",
+  kort: `Athanor zet vier oefeningen met twee sets klaar, je blok duurt ${TR_SHORT} minuten.` };
+// zoals shTog, maar zonder het taakblad opnieuw te tekenen
+const trTog = (text, on, fn) => { const b = el("button", "toggle" + (on ? " on" : ""), text); b.type = "button"; b.setAttribute("aria-pressed", !!on); b.onclick = fn; return b; };
+let trTemplates = [], trLogs = [], trAt = 0, trPlan = null;
+
+const isTraining = t => !!t.training || /^\s*gym\b/i.test(t.name);
+const trCheck = t => t.training?.on && t.training.on === t.day ? t.training.check : null;
+const trToday = t => isTraining(t) && !t.done && !t.later && t.day === today();
+const trTag = t => TR_CHECKS[trCheck(t)] || "Hoe gaat het?";
+// Een ouder blok zonder koppeling: op naam zoeken ("GYM: Lower 1" hoort bij "Lower Dag 1")
+function trGuess(name) {
+  const n = name.toLowerCase();
+  return trTemplates.find(x => x.name.toLowerCase().replaceAll("dag", " ").split(/\s+/).filter(Boolean).every(w => n.includes(w)))?.id || null;
+}
+async function trLoad() {
+  if (!userId || !sb || Date.now() - trAt < 5 * 60e3) return;
+  const uid = userId, since = new Date(Date.now() - 28 * 864e5).toISOString();
+  try {
+    const [tpl, logs] = await Promise.all([sb.from("workout_templates").select("id, name, deleted_at"), sb.from("workouts").select("started_at, template_id, deleted_at").gt("started_at", since)]);
+    if (uid !== userId) return;
+    if (tpl.error || logs.error) throw tpl.error || logs.error;
+    trTemplates = tpl.data.filter(x => !x.deleted_at).sort((a, b) => a.name.localeCompare(b.name)); trLogs = logs.data.filter(x => !x.deleted_at); trAt = Date.now();
+  } catch (e) { if (trPlan) say("Je templates uit Athanor ophalen lukte niet. Probeer het straks opnieuw."); }
+  $("mnTrain").hidden = !trTemplates.length;
+}
+// Welke template hoort bij deze weekdag? Wat je de laatste 4 weken op die dag het vaakst deed.
+function trUsual(k) {
+  const wd = dparse(k).getDay(), n = new Map();
+  for (const w of trLogs) if (w.template_id && trTemplates.some(x => x.id === w.template_id) && new Date(w.started_at).getDay() === wd) n.set(w.template_id, (n.get(w.template_id) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || trTemplates[0]?.id || null;
+}
+// Alles met een uur op die dag: je taken, de komende herhalingen, wat van gisteren over middernacht loopt, en Google-afspraken
+function trBusy(k, not) {
+  const day = d => [...tasks.filter(t => !t.done && t.id !== not && where(t) === d), ...repOn(d)].filter(t => t.startTime).map(t => ({ name: t.name, s: mins(t.startTime), e: mins(t.startTime) + (t.minutes || 30) }));
+  const own = [...day(k), ...day(addDays(k, -1)).filter(x => x.e > 1440).map(x => ({ ...x, s: 0, e: x.e - 1440 }))];
+  return own.concat(gDay(k).timed.map(x => ({ name: x.ev.title, s: x.s, e: x.e })));
+}
+// Je dienst op die dag, met het uur dat daar het best bij past
+function trShift(busy) {
+  const on = (re, f = () => true) => busy.some(x => re.test(x.name) && f(x)), night = /^\s*nachtdienst/i;
+  if (on(/^\s*ochtenddienst/i)) return { text: "Ochtenddienst", best: 16 * 60 };
+  if (on(/^\s*middagdienst/i)) return { text: "Middagdienst", best: 10 * 60 };
+  const after = on(night, x => x.s < 12 * 60), before = on(night, x => x.s >= 12 * 60);
+  if (after || before) return { text: after && before ? "Tussen twee nachten" : after ? "Na je nacht" : "Voor je nacht", best: 16 * 60 };
+  return { text: "Vrij", best: 10 * 60 + 30 };
+}
+// Vrij begin zo dicht mogelijk bij het beste uur: een uur ruimte rond een dienst, een kwartier rond de rest, en na een nacht slapen tot 14:00.
+const trSleep = x => /^\s*nacht/i.test(x.name) && x.s < 12 * 60 ? Math.max(x.e, 14 * 60) : 0;
+function trSlot(k, minutes = TR_MIN, not) {
+  const busy = trBusy(k, not), shift = trShift(busy), now = new Date();
+  const blocks = busy.map(x => !isShift(x.name) ? [x.s - 15, x.e + 15] : trSleep(x) ? [x.s, trSleep(x)] : [x.s - 60, x.e + 60]);
+  let start = null, from = TR_FROM;
+  if (k === today()) from = Math.max(from, Math.ceil((now.getHours() * 60 + now.getMinutes() + 30) / SNAP) * SNAP); // vandaag: niet in het verleden
+  for (let s = from; s + minutes <= TR_TO; s += SNAP)
+    if (blocks.every(([a, b]) => s + minutes <= a || s >= b) && (start === null || Math.abs(s - shift.best) < Math.abs(start - shift.best))) start = s;
+  return { start, shift: shift.text };
+}
+const trOn = (k, not) => tasks.find(t => t.id !== not && isTraining(t) && !t.done && !t.later && t.day === k);
+function trNext(t, from = today()) { // eerste dag na "from" zonder andere training en met een vrij uur
+  for (let n = 1, k; n <= 10; n++) { k = addDays(from, n); if (trOn(k, t.id)) continue; const { start } = trSlot(k, t.minutes || TR_MIN); if (start !== null) return { day: k, start }; }
+  return null;
+}
+
+// Taakblad van een training van vandaag: hoe gaat het?
+function sheetTraining(s) {
+  const t = tasks.find(x => x.id === s.id); if (!t || !trToday(t)) return [];
+  const now = trCheck(t), open = s.trOpen, box = shSec("Hoe gaat het vandaag?");
+  const set = (check, pain = null) => {
+    const { was, ...old } = t.training || {}, tr = { ...old, template: old.template || trGuess(t.name), check, pain, on: t.day };
+    if (check === "kort") { tr.was = was ?? s.minutes; s.minutes = TR_SHORT; } else if (was !== undefined) s.minutes = was;
+    s.trOpen = null; taskCol.doc(t.id).update({ training: tr }); drawSheet();
+  };
+  const ask = what => { s.trOpen = open === what ? null : what; drawSheet(); };
+  const time = now === "kort";
+  box.append(shRow(trTog("Goed", now === "goed" && !open, () => set("goed")), trTog("Slecht geslapen", now === "slecht" && !open, () => set("slecht")),
+    trTog("Pijn", open ? open === "pijn" : now === "pijn", () => ask("pijn")), trTog("Ziek", now === "ziek" && !open, () => set("ziek")), trTog("Geen tijd", open ? open === "tijd" : time, () => ask("tijd"))));
+  if (open === "pijn" || (now === "pijn" && !open)) box.append(el("p", "tr-text", "Waar?"), shRow(...Object.entries(TR_PAIN).map(([v, n]) => trTog(n, now === "pijn" && t.training.pain === v, () => set("pijn", v)))));
+  if (open === "tijd") {
+    const to = trNext(t), picks = [trTog(`Kort, ${TR_SHORT} min`, time, () => set("kort"))];
+    if (to) picks.push(trTog(`Verzet naar ${dayLong(to.day)}, ${hm(to.start)}`, false, () => trMove(t, to)));
+    box.append(shRow(...picks));
+  }
+  if (now && !open) box.append(el("p", "tr-text", TR_TEXT[now]));
+  return [box];
+}
+function trMove(t, { day, start }) {
+  closeSheet(true);
+  const back = Object.fromEntries(["day", "startTime", "minutes", "sortOrder", "training"].map(k => [k, t[k] ?? null])), { was, check, pain, on, ...tr } = t.training || {};
+  taskCol.doc(t.id).update({ day, startTime: hm(start), minutes: was ?? t.minutes, sortOrder: nextOrder(groupOf(day), "sortOrder"), training: { ...tr, template: tr.template || trGuess(t.name) } }); timeOrder(day);
+  say(`${t.name} staat nu op ${dayLong(day)} om ${hm(start)}.`, () => { taskCol.doc(t.id).update(back); say("Teruggezet."); });
+}
+
+// Komt er een dienst op een geplande training, dan schuift ze vanzelf mee: eerst naar een vrij uur op dezelfde dag, anders naar de eerste vrije dag.
+// Alleen trainingen die Ordo zelf inplande of die aan Athanor hangen (kolom training). Een gewone afspraak die "GYM" heet blijft staan.
+// moved = { from, to }: waar ze stond en nu staat. keep = de plaats waar jij ze ondanks je dienst wilt, die laten we met rust.
+let trTimer = null; const trWarned = new Set(), trPlace = t => `${t.day} ${t.startTime}`;
+const trHits = t => trBusy(t.day, t.id).some(x => isShift(x.name) && x.s < mins(t.startTime) + (t.minutes || TR_MIN) && (trSleep(x) || x.e) > mins(t.startTime));
+function trWatch() { clearTimeout(trTimer); trTimer = setTimeout(trClash, 1200); }
+function trClash() {
+  if (!userId || !taskCol.fresh) return; // pas beslissen met wat er echt in de database staat
+  if (document.hidden || sheet || dragging || trPlan || !$("toast").hidden || document.body.classList.contains("sheet-open") || document.activeElement?.matches("input, textarea")) { trWatch(); return; }
+  rIdx = null; const n = new Date(), now = `${today()} ${hm(n.getHours() * 60 + n.getMinutes())}`, done = [], stuck = [];
+  for (const { id } of tasks.filter(t => t.training && !t.done && !t.later && !t.repeat && t.day && t.startTime && trPlace(t) > now)) {
+    const t = tasks.find(x => x.id === id), place = trPlace(t); if (t.training.keep === place || !trHits(t)) continue;
+    const same = trSlot(t.day, t.minutes || TR_MIN, id).start, to = same !== null ? { day: t.day, start: same } : trNext(t, t.day);
+    if (!to) { if (!trWarned.has(id + place)) { trWarned.add(id + place); stuck.push(t); } continue; }
+    const start = hm(to.start), { check, pain, on, was, keep: _, ...tr } = t.training, other = to.day !== t.day;
+    const patch = { day: to.day, startTime: start, training: { ...(other ? tr : t.training), moved: { from: place, to: `${to.day} ${start}` } } };
+    if (other) { patch.sortOrder = nextOrder(groupOf(to.day), "sortOrder"); if (was !== undefined) patch.minutes = was; } // een antwoord van die dag geldt niet voor een andere dag
+    taskCol.doc(id).update(patch); timeOrder(to.day); done.push(id); rIdx = null;
+  }
+  const back = () => { for (const id of done) { const t = tasks.find(x => x.id === id); if (t) trBack(t); } say(done.length === 1 ? "Teruggezet, ook al heb je dan een dienst." : "Teruggezet, ook al heb je dan diensten."); };
+  if (done.length === 1) { const t = tasks.find(x => x.id === done[0]); say(`Je werkt dan, dus ${t.name} staat nu op ${dayLong(t.day)} om ${t.startTime}.`, back); }
+  else if (done.length) say(`${done.length} trainingen verzet omdat je dan werkt.`, back);
+  else if (stuck.length) say(`${stuck[0].name} op ${dayLong(stuck[0].day)} valt op je dienst. Ik vond geen vrij uur.`);
+}
+function trBack(t) {
+  const { moved, ...tr } = t.training, [day, startTime] = moved.from.split(" ");
+  const patch = { day, startTime, training: { ...tr, keep: moved.from } }; if (day !== t.day) patch.sortOrder = nextOrder(groupOf(day), "sortOrder");
+  taskCol.doc(t.id).update(patch); timeOrder(day);
+}
+// In het taakblad: waar stond ze, en terugzetten kan ook later nog
+function sheetMoved(s) {
+  const t = tasks.find(x => x.id === s.id), m = t?.training?.moved; if (!m || t.done || m.to !== trPlace(t)) return [];
+  const [day, start] = m.from.split(" "), box = shSec("Verzet door je dienst");
+  box.append(el("p", "tr-text", `Deze training stond op ${dayLong(day)} om ${start}.`));
+  if (m.from > `${today()} 00:00`) box.append(shRow(trTog("Toch terugzetten", false, () => { closeSheet(true); trBack(tasks.find(x => x.id === t.id)); say("Teruggezet."); })));
+  return [box];
+}
+
+// Trainingen inplannen: een voorstel rond je diensten. Er komt niets in je agenda voor je op de knop drukt.
+const trDays = () => { const v = keep.get("lists-tr-days"); return Array.isArray(v) && v.length ? v : [1, 3, 5]; }; // maandag, woensdag, vrijdag
+function trBuild() {
+  const days = trDays(), rows = [];
+  for (let n = 1; n <= trPlan.weeks * 7; n++) {
+    const k = addDays(today(), n); if (!days.includes(dparse(k).getDay())) continue;
+    const has = trOn(k), { start, shift } = trSlot(k);
+    rows.push({ day: k, has, shift, on: !has && start !== null, start: start === null ? "" : hm(start), template: trUsual(k) });
+  }
+  trPlan.rows = rows; trDraw();
+}
+function trDraw() {
+  const weeks = [2, 4].map(n => trTog(`${n} weken`, trPlan.weeks === n, () => { trPlan.weeks = n; trBuild(); }));
+  const days = [1, 2, 3, 4, 5, 6, 0].map(d => trTog(WEEKDAYS[d].slice(0, 2), trDays().includes(d), () => {
+    const v = trDays(), next = v.includes(d) ? v.filter(x => x !== d) : [...v, d]; if (!next.length) { say("Kies minstens één dag."); return; }
+    keep.set("lists-tr-days", next); trBuild(); }));
+  $("trOpts").replaceChildren(shRow(...weeks), shRow(...days));
+  $("trRows").replaceChildren(...trPlan.rows.map(trRow)); trCount();
+}
+function trRow(r) {
+  const li = el("li", "tr-row" + (r.has ? " has" : "")), text = el("div", "tr-when"); text.append(el("b", null, dayLong(r.day)), el("small", null, r.shift));
+  if (r.has) { li.append(text, el("small", "tr-has", `${r.has.name}${r.has.startTime ? " om " + r.has.startTime : ""} staat er al`)); return li; }
+  const time = el("input"), sel = el("select"), cb = checkbox("tr-" + r.day, r.on, `Training op ${dayLong(r.day)}`, v => {
+    if (v && !r.start) { cb.checked = false; say("Kies eerst een uur."); return; } r.on = v; trCount(); });
+  time.type = "time"; time.step = 900; time.value = r.start; time.setAttribute("aria-label", `Uur op ${dayLong(r.day)}`);
+  time.onchange = () => { r.start = time.value; r.on = !!r.start; cb.checked = r.on; trCount(); };
+  for (const x of trTemplates) sel.add(new Option(x.name, x.id, false, x.id === r.template));
+  sel.setAttribute("aria-label", `Training op ${dayLong(r.day)}`); sel.onchange = () => { r.template = sel.value; };
+  li.append(cb, text, time, sel); if (!r.start) text.lastChild.textContent += ", geen vrij uur gevonden";
+  return li;
+}
+function trCount() {
+  const n = trPlan.rows.filter(r => r.on).length, b = $("trGo");
+  b.disabled = !n; b.textContent = n === 1 ? "Zet 1 training in je agenda" : n ? `Zet ${n} trainingen in je agenda` : "Geen trainingen gekozen";
+}
+function openTraining() {
+  closeMenu(); trPlan = { weeks: 4, rows: [] }; $("trainDlg").hidden = false; document.body.classList.add("sheet-open"); trBuild();
+}
+function closeTraining() { $("trainDlg").hidden = true; trPlan = null; document.body.classList.remove("sheet-open"); }
+$("mnTrain").onclick = openTraining; $("trClose").onclick = closeTraining;
+$("trainDlg").onclick = e => { if (e.target === $("trainDlg")) closeTraining(); };
+dismissable({ close: closeTraining, open: () => !$("trainDlg").hidden, esc: true });
+$("trGo").onclick = () => {
+  const list = trPlan.rows.filter(r => r.on).map(r => ({ ...r, id: crypto.randomUUID() })); closeTraining();
+  for (const r of list) {
+    taskCol.add({ name: `GYM: ${trTemplates.find(x => x.id === r.template)?.name || "Training"}`, link: null, later: false, day: r.day, startTime: r.start, minutes: TR_MIN, subtasks: [],
+      done: false, doneAt: null, training: { template: r.template }, sortOrder: nextOrder(groupOf(r.day), "sortOrder"), created: Date.now() }, r.id);
+    timeOrder(r.day);
+  }
+  say(list.length === 1 ? "1 training staat in je agenda." : `${list.length} trainingen staan in je agenda.`, () => { list.forEach(r => taskCol.doc(r.id).delete()); say("Weer weggehaald."); });
+};
+
 // ── Taakdetails. Alles wat je aanpast wordt bewaard zodra je het blad sluit (Klaar, ✕, buiten het blad tikken of Escape).
 let sheet = null;
 const sheetOf = t => ({ name: t.name, place: where(t), startTime: t.startTime || "", minutes: t.minutes || null, label: t.label || "",
@@ -4748,7 +4968,7 @@ function drawSheet(focusId) {
   const [rep, lnk] = sheetRepeatLink(s), [subs, addForm] = sheetSubtasks(s), notes = sheetNotes(s), foot = sheetFoot(s);
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
   const color = shSec("Kleur", colorDots(s.label, n => { s.label = n; sheetSave(); }));
-  box.replaceChildren(top, ...gNote, when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+  box.replaceChildren(top, ...gNote, ...sheetMoved(s), ...sheetTraining(s), when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
     shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     shSec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -5624,6 +5844,7 @@ const taskCol = collection("lists_tasks", r => {
   tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
   if (sheet) sheetSync();
   if (!$("analytics").hidden) drawAnalytics();
+  trWatch();
 });
 // ── Google Agenda: afspraken alleen lezen, als eigen laag in de Planner ─────────────
 // De geheime iCal-adressen staan per gebruiker in lists_calendar_feeds (RLS). De edge function lists-gcal haalt ze op bij Google,
@@ -6581,7 +6802,7 @@ function onSession(session, start = false) { // start: bij het openen, Supabase 
   if (!id) return;
   if (!session) { reachable = start; showStatus(); if (!start) loadAll(); return; } // geen bereik: ophalen blijft proberen tot het lukt
   if (channel) tables.forEach(t => t.refresh()); else connect(); // vaak komen er twee meldingen na elkaar: samen één keer ophalen
-  flush(); loadShare();
+  flush(); loadShare(); trLoad();
 }
 
 function loginError(e) {

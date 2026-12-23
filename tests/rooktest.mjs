@@ -9,7 +9,8 @@
 // een klus en haar taak die samen open en dicht gaan, iets toevoegen dat al op de lijst staat, het mandje bij "Vaste items", winkels bij beginnen met delen,
 // Papieren na de opzegdatum of over tijd, Analytics begin januari, het venster Plan in, menu's op een liggende gsm en leesbare letters in het lichte thema,
 // kleuren in de agenda (Google, diensten, je eigen keuze), zoeken in je taken, de reservekopie, de garantie die zichzelf uitrekent,
-// snel klikken op de pijltjes en vlot van veld naar veld of knop in het blad van een klus of document.
+// snel klikken op de pijltjes en vlot van veld naar veld of knop in het blad van een klus of document,
+// trainingen inplannen rond je diensten, zeggen hoe het gaat, en een training die meeschuift met een nieuwe dienst.
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -823,6 +824,33 @@ try {
       uit.push([await klik(['plNext', 'plNext', 'plNext']), await klik(['plPrev', 'plPrev']), await klik(['plNext'], true)].join(' '));
     }
     check(`${L}: drie keer snel › is drie weken, en een sync onderweg houdt het niet tegen`, uit.every((x) => x === '3 1 2'), uit.join(' | '));
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
+  }
+  // Trainingen (lists-v144): voorstel rond je diensten, "Hoe gaat het?" op je training van vandaag, en een training die schuift als er een dienst op komt.
+  for (const [L, vp, touch] of [['Trainingen gsm', { width: 390, height: 844 }, true], ['Trainingen laptop', { width: 1440, height: 900 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark', '2027-01-03T09:00:00'); // een zondag
+    const wait = (ms) => page.waitForTimeout(ms), rows = async () => (await db(page, 'lists_tasks')), plek = async (n) => { const t = (await rows()).find((x) => x.name === n); return `${t.day} ${(t.start_time || '').slice(0, 5)}`; };
+    const add = (l) => page.evaluate((l) => { for (const [name, day, startTime, minutes, o] of l) taskCol.add({ name, day, startTime, minutes, later: false, done: false, archived: false, subtasks: [], sortOrder: 1, created: Date.now(), ...o }); }, l);
+    check(`${L}: zonder templates in Athanor geen knop Trainingen inplannen`, await page.evaluate(() => $('mnTrain').hidden));
+    await page.evaluate(async () => { window.__t.db.workout_templates = [{ id: 'tpl-u', name: 'Upper', deleted_at: null }, { id: 'tpl-r', name: 'Revalidatie', deleted_at: null }]; window.__t.db.workouts = [{ started_at: '2026-12-30T10:00:00Z', template_id: 'tpl-u', deleted_at: null }, { started_at: '2026-12-28T10:00:00Z', template_id: 'tpl-r', deleted_at: null }]; trAt = 0; await trLoad(); });
+    await add([['Middagdienst', '2027-01-04', '15:00', 480], ['Nachtdienst', '2027-01-05', '22:00', 600], ['Ochtenddienst', '2027-01-08', '07:00', 480]]); await wait(300);
+    await page.evaluate(() => { openTraining(); trPlan.weeks = 2; trBuild(); }); await wait(200); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-trainingen.png`) });
+    const voorstel = await page.evaluate(() => trPlan.rows.slice(0, 3).map((r) => `${r.day.slice(8)} ${r.start} ${r.template}`).join(', '));
+    check(`${L}: voorstel op ma, wo en vr, rond je diensten`, voorstel === '04 10:00 tpl-r, 06 16:00 tpl-u, 08 16:00 tpl-r', voorstel);
+    await tap(page, touch, '#trGo'); await wait(500); const n1 = (await rows()).filter((t) => t.training).length; await tap(page, touch, '#btnUndo'); await wait(500);
+    check(`${L}: trainingen in de agenda zetten en ongedaan maken`, n1 === 6 && !(await rows()).some((t) => t.training), `${n1}`);
+    await add([['RT GYM', '2027-01-03', '13:00', 90, { training: { template: 'tpl-u' } }]]); await wait(300);
+    await page.evaluate(() => openSheet(tasks.find((t) => t.name === 'RT GYM'))); await wait(500); const knop = (n) => page.locator('#sheet').getByRole('button', { name: n, exact: true }).click({ timeout: 4000 });
+    await knop('Pijn'); await knop('Knie of benen'); await wait(200); const pijn = (await rows()).find((t) => t.name === 'RT GYM').training;
+    await knop('Geen tijd'); await knop('Kort, 45 min'); await wait(1500); const kort = (await rows()).find((t) => t.name === 'RT GYM').minutes; await knop('Goed'); await wait(1500); const goed = (await rows()).find((t) => t.name === 'RT GYM');
+    check(`${L}: Pijn, Geen tijd en Goed worden bewaard, en Goed zet de duur terug`, pijn.check === 'pijn' && pijn.pain === 'benen' && kort === 45 && goed.minutes === 90 && goed.training.check === 'goed', JSON.stringify([pijn, kort, goed.minutes]));
+    await page.evaluate(() => closeSheet(true)); await wait(300); await page.evaluate(() => say(''));
+    await add([['RT A', '2027-01-20', '16:00', 90, { training: { template: 'tpl-u' } }], ['RT B', '2027-01-22', '10:30', 90, { training: { template: 'tpl-u' } }], ['GYM: met Dylan', '2027-01-20', '18:00', 60]]); await wait(300);
+    await add([['Middagdienst', '2027-01-20', '15:00', 480], ['Ochtenddienst', '2027-01-22', '07:00', 780]]); await wait(2000);
+    const na = [await plek('RT A'), await plek('RT B'), await plek('GYM: met Dylan')].join(', ');
+    check(`${L}: dienst op een training: zelfde dag, anders de volgende vrije dag; een gewone afspraak blijft`, na === '2027-01-20 10:00, 2027-01-23 10:30, 2027-01-20 18:00', na);
+    await tap(page, touch, '#btnUndo'); await wait(5500); const terug = [await plek('RT A'), await plek('RT B')].join(', ');
+    check(`${L}: ongedaan maken, en daarna blijft ze met rust`, terug === '2027-01-20 16:00, 2027-01-22 10:30', terug);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
   for (const [L, vp, touch] of [['Klusblad gsm', { width: 390, height: 844 }, true], ['Klusblad laptop', { width: 1440, height: 900 }, false]]) {

@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\Ordo app`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 11 december 2026
+- **Stand van dit document:** 23 december 2026
 
 ---
 
@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v143 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v144 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v144** (23/12): trainingen uit Athanor: inplannen rond je diensten (menu), "Hoe gaat het?" bij je training van vandaag, en een training schuift vanzelf als er een dienst op komt. Migratie 017.
 - **lists-v143** (23/12): herhalingen staan in de agenda in dezelfde volle kleur als een gewone taak; alleen de ↻ toont dat ze terugkomen.
 - **lists-v142** (23/12): het vaste werkrooster is weg uit Ordo; Bjorn zet zijn diensten zelf in de agenda. Ook uit de Wand-app (nachtstand daar nu vast 23:00–06:30).
 - **lists-v141** (22/12): vier ideeën van Bjorn uit de controle: kleuren in de agenda (Google in de Ordo-kleur, diensten donkerblauw, eigen kleur per taak), zoeken in je taken, reservekopie met één knop en de garantie die zichzelf uitrekent. Ook: pijltjes op de laptop tellen elke klik, en in het blad van een klus of document kun je vlot van veld naar veld.
@@ -173,7 +174,7 @@ B lists/
 | Tabel | Inhoud | Belangrijke kolommen |
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
-| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label` (sinds v141 de kleur: `rood`, `roze`, `paars`, `blauw`, `turkoois`, `groen`, leeg = Ordo-kleur; een ouder label houdt zijn eigen kleur), `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `done`, `done_at`, `sort_order` |
+| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label` (sinds v141 de kleur: `rood`, `roze`, `paars`, `blauw`, `turkoois`, `groen`, leeg = Ordo-kleur; een ouder label houdt zijn eigen kleur), `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `training` (jsonb, sinds v144: `{template, check, pain, on, was, moved, keep}`, uitleg bij "Trainingen" in `index.html`; Athanor leest ze), `done`, `done_at`, `sort_order` |
 | `lists_docs` | Papieren | `name`, `kind` (garantie/contract/verzekering/belasting), `party`, `ref`, `begins`, `ends`, `notice` (maanden), `renew`, `amount`, `per`, `notes`, `files` (jsonb-lijst `{id,name,type,size,path,at}`; bestand in Storage `lists-docs/<user_id>/…`), `task_id` |
 | `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak), `notes`, `subtasks` (zelfde vorm als bij taken) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |
