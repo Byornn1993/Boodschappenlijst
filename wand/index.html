@@ -72,10 +72,6 @@ button,input{font:inherit;color:inherit}
 .clock{font-size:clamp(72px,9.4vw,150px);font-weight:250;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
 .date{font-size:1.1em;color:var(--champ);margin-top:.3em}
 .date::first-letter{text-transform:uppercase}
-.shift{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.7em;font-size:.85em}
-.shift:empty{display:none}
-.shift span{display:inline-flex;align-items:center;gap:.35em;border-radius:99px;padding:.22em .75em;background:color-mix(in srgb,var(--sc,var(--muted)) 18%,transparent);color:color-mix(in srgb,var(--sc,var(--muted)) 70%,var(--fg))}
-.shift span.od{--sc:var(--od)}.shift span.md{--sc:var(--md)}.shift span.nd{--sc:var(--nd)}
 
 .wx-now{display:flex;align-items:center;gap:.7em}
 .wx-now svg{width:2.8em;height:2.8em;flex:none;color:var(--champ)}
@@ -193,7 +189,7 @@ body.night .stamp,body.night .toast{opacity:0}
 
 <main class="wall" id="wall" hidden>
   <div class="col">
-    <section class="card grow clockcard"><button class="themebtn" id="themeBtn" type="button" aria-label="Licht thema" title="Licht thema"><svg id="thIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="clock" id="clock">--:--</div><div class="date" id="date"></div><div class="shift" id="shift"></div></section>
+    <section class="card grow clockcard"><button class="themebtn" id="themeBtn" type="button" aria-label="Licht thema" title="Licht thema"><svg id="thIcon" viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></section>
     <section class="card" id="wx"><h2>Weer in Genk</h2><div class="empty">Weer laden…</div></section>
   </div>
   <div class="col">
@@ -301,34 +297,11 @@ $("loginForm").addEventListener("submit", async e => {
   $("pass").value = ""; start();
 });
 
-// ── Werkrooster: zelfde rekenregel als Ordo (index.html, "Werkrooster") ─────────
-// Vaste cyclus van 10 dagen vanaf 5 januari 2027 tot eind 2028. Pas je hem in Ordo aan, pas hem dan ook hier aan.
-const ROSTER_START = "2027-01-05", ROSTER_END = "2028-12-31", ROSTER_CYCLE = ["OD", "OD", "MD", "MD", "ND", "ND", "", "", "", ""];
-const SHIFTS = { OD: { s: 420, e: 900 }, MD: { s: 900, e: 1380 }, ND: { s: 1380, e: 1860 } };
-function shiftOf(k) {
-  if (k < ROSTER_START || k > ROSTER_END) return null;
-  const n = Math.round((dparse(k) - dparse(ROSTER_START)) / 864e5);
-  return ROSTER_CYCLE[n % ROSTER_CYCLE.length] || "vrij";
-}
-const hh = m => pad(Math.floor(m / 60) % 24);
-const shiftLabel = c => c === "vrij" ? "vrij" : `${c} ${hh(SHIFTS[c].s)}–${hh(SHIFTS[c].e)}`;
-function drawShift() {
-  const t0 = today(), parts = [], c0 = shiftOf(t0), c1 = shiftOf(addDays(t0, 1));
-  if (c0) parts.push(["Vandaag " + shiftLabel(c0), c0]);
-  if (c1) parts.push(["Morgen " + shiftLabel(c1), c1]);
-  if (!c0 && !c1) { // nog vóór het rooster: de eerste dienst tonen
-    for (let i = 2; i < 40; i++) { const k = addDays(t0, i), c = shiftOf(k); if (c && c !== "vrij") { parts.push([`Eerste dienst ${shortDate(dparse(k))}: ${shiftLabel(c)}`, c]); break; } }
-  }
-  $("shift").replaceChildren(...parts.map(([txt, c]) => el("span", c === "vrij" ? "" : c.toLowerCase(), txt)));
-}
-
-// ── Nachtstand volgens het rooster ────────────────────────────────────────────
-// Gewone nacht 23:00–06:30; voor een ochtenddienst tot 05:45; na een nachtdienst ook overdag 07:30–14:30 (slapen).
+// ── Nachtstand ────────────────────────────────────────────────────────────────
+// Elke nacht 23:00–06:30. Tot 23/12 volgde dit het vaste werkrooster; dat is weg, Bjorn zet zijn diensten zelf in de agenda.
 function sleeping(n) {
-  const k = dkey(n), m = n.getHours() * 60 + n.getMinutes();
-  const end = shiftOf(k) === "OD" ? 5 * 60 + 45 : 6 * 60 + 30;
-  if (m >= 23 * 60 || m < end) return true;
-  return shiftOf(addDays(k, -1)) === "ND" && m >= 7 * 60 + 30 && m < 14 * 60 + 30;
+  const m = n.getHours() * 60 + n.getMinutes();
+  return m >= 23 * 60 || m < 6 * 60 + 30;
 }
 let wakeUntil = 0;
 function nightCheck(n = new Date()) {
@@ -394,7 +367,7 @@ function tick() {
   const n = new Date();
   $("clock").textContent = hm(n);
   $("date").textContent = n.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
-  if (dkey(n) !== lastDay) { const first = !lastDay; lastDay = dkey(n); drawShift(); if (started && !first) { refreshData(); loadAgenda(); } }
+  if (dkey(n) !== lastDay) { const first = !lastDay; lastDay = dkey(n); if (started && !first) { refreshData(); loadAgenda(); } }
   nightCheck(n);
 }
 
