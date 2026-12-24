@@ -344,8 +344,8 @@ try {
           }
           const card = page.locator('.pl-side li.card:not(.done)').first();
           const naam = (await card.locator('.nm').first().textContent().catch(() => ''))?.trim();
-          const cb = await card.boundingBox().catch(() => null);
-          const dump = await page.locator('.pl-col[data-key="dump"]').boundingBox().catch(() => null);
+          let cb = null, dump = null; // tekent het paneel zich net opnieuw, dan is er even geen plaats: opnieuw kijken
+          for (let i = 0; i < 20 && !(cb && dump); i++) { if (i) await page.waitForTimeout(150); cb = await card.boundingBox({ timeout: 1000 }).catch(() => null); dump = await page.locator('.pl-col[data-key="dump"]').boundingBox({ timeout: 1000 }).catch(() => null); }
           const sc = await page.evaluate(() => { const s = document.querySelector('.tl.week .tl-scroll'), c = [...s.querySelectorAll('.tl-col')].map((x) => x.getBoundingClientRect()).filter((r) => r.right > s.getBoundingClientRect().left + 5).sort((a, b) => a.left - b.left)[0]; const r = s.getBoundingClientRect(); return { left: Math.max(r.left, c ? c.left : r.left), top: r.top, h: r.height }; });
           if (cb && dump) {
             const x0 = await page.evaluate(() => document.querySelector('.tl.week .tl-scroll').scrollLeft);
@@ -869,6 +869,26 @@ try {
     await kies('2027-02-23'); await kies('2027-02-09'); await kies('2027-02-16', 2500); await wait(2500);
     const v3 = await page.evaluate(() => tasks.filter((t) => t.name === 'GYM: RT week').map((t) => `${t.day} ${t.startTime} ${t.repeat}`).join(', '));
     check(`${L}: snel na elkaar verwijderen maakt geen tweede reeks, en een overgeslagen dag blijft weg`, v3 === '2027-03-02 11:00 week', v3);
+    // Een komende keer (↻) en de eerstvolgende verslepen (lists-v148): alleen die dag verandert. Op de gsm eerst lang indrukken.
+    await page.evaluate(() => { say(''); for (const x of tasks.filter((x) => !x.done)) taskCol.doc(x.id).delete(); }); await wait(300); await page.evaluate(() => say(''));
+    await add([['GYM: RT sleep', '2027-01-03', '11:00', 90, { repeat: 'week' }], ['Ochtenddienst', '2027-01-10', '15:30', 480]]); await wait(300);
+    const cdp = touch ? await ctx.newCDPSession(page) : null;
+    const sleep = async (k, sel) => {
+      await page.evaluate((k) => { say(''); setMode('cal'); goDay(k); }, k); await wait(1200);
+      await page.evaluate(([k, sel]) => document.querySelector(`.tl-col[data-day="${k}"] ${sel}`)?.scrollIntoView({ block: 'center', inline: 'center' }), [k, sel]); await wait(500);
+      const bb = await page.locator(`.tl-col[data-day="${k}"] ${sel}`).first().boundingBox(), x = bb.x + bb.width / 2, y = bb.y + 12, dy = 2 * await page.evaluate(() => HPX);
+      if (touch) { const tp = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] }); await tp('touchStart', y); await wait(600); for (let i = 1; i <= 8; i++) { await tp('touchMove', y + dy * i / 8); await wait(20); } await tp('touchEnd'); }
+      else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 8 }); await page.mouse.up(); }
+      await wait(500);
+    };
+    const stand = () => page.evaluate(() => ['2027-01-03', '2027-01-10', '2027-01-17'].map((k) => [...tasks.filter((t) => t.day === k), ...repOn(k)].filter((t) => t.name === 'GYM: RT sleep').map((t) => `${t.startTime}${t.repeat ? '*' : ''}`).join('+')).join(' '));
+    await sleep('2027-01-17', '.tl-block[data-rep]'); const s1 = await stand(); await tap(page, touch, '#btnUndo'); await wait(400); const s2 = await stand();
+    check(`${L}: een komende training (↻) verslepen verandert alleen die dag, ook terug te zetten`, s1 === '11:00* 11:00* 13:00' && s2 === '11:00* 11:00* 11:00*', `${s1} | ${s2}`);
+    await sleep('2027-01-03', '.tl-block[data-id]'); const s3 = await stand();
+    check(`${L}: de training van vandaag verslepen laat de volgende weken op hun gewone uur`, s3 === '13:00 11:00* 11:00*', s3);
+    await page.evaluate(() => { say(''); const t = tasks.find((x) => x.name === 'GYM: RT sleep' && x.repeat); taskCol.doc(t.id).update({ day: '2026-12-27' }); }); await wait(2000);
+    const s4 = await page.evaluate(() => tasks.filter((t) => t.name === 'GYM: RT sleep' && t.repeat).map((t) => `${t.day} ${t.startTime}`).join());
+    check(`${L}: vorige week niet afgevinkt, dan is die van vandaag toch een echte training`, s4 === '2027-01-03 11:00', s4);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
   for (const [L, vp, touch] of [['Klusblad gsm', { width: 390, height: 844 }, true], ['Klusblad laptop', { width: 1440, height: 900 }, false]]) {

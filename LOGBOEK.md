@@ -3,6 +3,13 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v148 (24/12, Bjorn: "ik wil die gym-momenten in de agenda ook nog die dag zelf kunnen verslepen"):** blokken met een ↻ kon je niet verslepen. Nu wel (`repDrag`, muis en lang indrukken op de gsm), voor alles wat herhaalt: die ene keer wordt een losse taak op de nieuwe plaats en de herhaling slaat die dag over (`skipDay`). Ongedaan maken kan.
+- De eerstvolgende keer van een wekelijkse training op een ander uur slepen, geldt ook alleen voor die dag. Bij andere herhalende taken schuift het uur nog altijd voor de hele reeks mee.
+- Een training die je zelf versleept, blijft staan waar je ze zet, ook op een dienst (`training.keep`).
+- Rechtermuisklik of lang indrukken op een ↻-blok geeft Openen en Verwijderen (die dag).
+- Was de vorige keer niet afgevinkt, dan was de training van vandaag maar een voorbeeld: geen "Hoe gaat het?" en onzichtbaar voor Athanor. `trClash` maakt ze nu echt. Wat Ordo zelf aanmaakt krijgt een vast id per dag, zodat gsm en laptop samen geen dubbele reeks maken.
+- Rooktest: drie controles erbij (muis en nagebootste vingers). De wankele controle "kaart in paneel rechts" keek soms net terwijl het paneel zich hertekende (ook op v143) en probeert nu opnieuw. Niet op een echte iPhone getest.
+
 **lists-v147 (24/12, Bjorn: "het verwijderen deze keer gaat niet"; migratie 018 uitgevoerd op 24/12):** wie op een komende keer (↻) tikte en "Alleen deze keer" verwijderde, haalde altijd de eerstvolgende keer weg, niet die dag. Nu weet het blad op welke dag je tikte (`occ`) en onthoudt de taak welke dagen wegvallen (kolom `skips`). Het blad zegt ook dat aanpassen voor de hele herhaling geldt.
 - Fout van v146: terwijl het venster "Wat wil je verwijderen?" openstond, kon `trClash` diezelfde training verzetten. Daarna kwam er een tweede reeks bij (Upper stond dubbel). `trClash` wacht nu op dat venster, en verwijderen kijkt eerst of de reeks er nog is.
 - Getest: migratietest 018 en rooktest met twee controles erbij (gsm en laptop).

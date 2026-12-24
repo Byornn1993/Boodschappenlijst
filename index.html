@@ -3157,10 +3157,28 @@ function repBlock(it) {
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(rt, b, m); }
   else { b.classList.add("short"); tlSub(rt, b); }
   b.title = `${t.name} · herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.` + (t.movedFrom ? ` Je werkt dan, daarom niet op ${t.movedFrom}.` : "");
-  b.tabIndex = 0; b.setAttribute("role", "button");
+  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.rep = `${t.id}|${t.on || t.occ}`;
   b.onclick = e => { e.stopPropagation(); openSheet(t); };
   b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
+  b.addEventListener("pointerdown", e => repDrag(e, b, t));
   return b;
+}
+// Eén dag uit een herhaling halen. Geeft terug hoe je dat ongedaan maakt.
+function skipDay(id, occ) {
+  const skips = tasks.find(x => x.id === id).skips;
+  taskCol.doc(id).update({ skips: [...skips.filter(k => k >= today() && k !== occ), occ].sort() });
+  return () => taskCol.doc(id).update({ skips });
+}
+// Een komende keer (↻) verslepen (Bjorn 24/12): alleen die dag. Ze wordt een losse taak op de nieuwe plaats, de herhaling slaat die dag over.
+function repDrag(e, b, t, touch) {
+  tlDrag(e, b, { touch, minutes: t.minutes || 30, label: t.name, onDrop: (day, start) => {
+    if ((day === (t.on || t.occ) && start === mins(t.startTime)) || !tasks.some(x => x.id === t.id)) return; // niet echt verplaatst, of intussen verwijderd
+    const id = crypto.randomUUID(), back = skipDay(t.id, t.occ), training = trKeep(t, day, start);
+    taskCol.add({ name: t.name, link: t.link || null, later: false, day, startTime: hm(start), minutes: t.minutes || null, notes: t.notes || null, label: t.label || null,
+      subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })), done: false, doneAt: null, ...(training ? { training } : {}), sortOrder: nextOrder(groupOf(day), "sortOrder"), created: Date.now() }, id);
+    timeOrder(day);
+    say(`Alleen deze keer verzet: ${t.name} staat op ${dayLong(day)} om ${hm(start)}.`, () => { taskCol.doc(id).delete(); back(); say("Teruggezet."); });
+  } });
 }
 function repList(k) {
   const list = repOn(k).slice().sort((a, b) => (a.startTime || "99") < (b.startTime || "99") ? -1 : 1);
@@ -3462,8 +3480,9 @@ function regularNext(t, skip) {
   return k;
 }
 // Die volgende keer als echte taak klaarzetten, met alles open. Zet zelf t.repeat op null: anders staat de reeks er dubbel in.
-function addNext(t, skip) {
-  const next = regularNext(t, skip), id = crypto.randomUUID();
+// auto: Ordo doet het zelf (trClash). Dan een vast id per dag, zodat je gsm en je laptop samen maar één volgende keer maken.
+function addNext(t, skip, auto) {
+  const next = regularNext(t, skip), id = auto ? t.id.slice(0, 24) + next.replaceAll("-", "").padStart(12, "0") : crypto.randomUUID();
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
     ...(t.skips.some(k => k > next) ? { skips: t.skips.filter(k => k > next) } : {}), ...(t.training?.template ? { training: { template: t.training.template } } : {}),
@@ -3507,8 +3526,7 @@ function deleteTask(t, occ) { // occ: je tikte op een komende keer (↻) van een
     ], v => {
       if (v === "next") { drop("Taak en alle volgende keren verwijderd."); return; }
       const now = tasks.find(x => x.id === t.id); if (!now) return;
-      const skips = now.skips; taskCol.doc(t.id).update({ skips: [...skips.filter(k => k >= today() && k !== occ), occ].sort() });
-      say(`${t.name} op ${dayLong(occ)} is verwijderd.`, () => { taskCol.doc(t.id).update({ skips }); say("Teruggezet."); });
+      const back = skipDay(t.id, occ); say(`${t.name} op ${dayLong(occ)} is verwijderd.`, () => { back(); say("Teruggezet."); });
     });
     return;
   }
@@ -4019,7 +4037,12 @@ function tlDrag(e, b, o) {
 // lists-v137 (Bjorn 21/12): ook een afgevinkte (doorgestreepte) taak kun je verschuiven; ze blijft afgevinkt.
 function blockDrag(e, b, t, touch) {
   tlDrag(e, b, { touch, start: mins(t.startTime), minutes: t.minutes || 30, label: t.name, resize: true,
-    onResize: m => taskCol.doc(t.id).update({ minutes: m }), onDrop: (day, start) => repMove(t, day, () => scheduleAt(t, day, start)) });
+    onResize: m => taskCol.doc(t.id).update({ minutes: m }), onDrop: (day, start) => {
+      if (day === where(t) && start === mins(t.startTime)) return;
+      const go = () => { scheduleAt(t, day, start); if (trAuto(t)) taskCol.doc(t.id).update({ training: { ...t.training, keep: `${day} ${hm(start)}` } }); };
+      if (t.repeat && trAuto(t) && day === where(t)) repOnce(t, day, go); // een wekelijkse training op een ander uur: alleen deze keer (Bjorn 24/12)
+      else repMove(t, day, go);
+    } });
 }
 // zolang je vinger of muis bij de boven- of
 // onderrand staat, scrolt de agenda vanzelf verder (sneller naarmate je dichter bij de rand zit), ook als je niet beweegt.
@@ -4763,13 +4786,15 @@ function trMove(t, { day, start }) {
 let trTimer = null; const trWarned = new Set(), trPlace = t => `${t.day} ${t.startTime}`;
 const trHits = t => trBusy(t.day, t.id).some(x => isShift(x.name) && x.s < mins(t.startTime) + (t.minutes || TR_MIN) && (trSleep(x) || x.e) > mins(t.startTime));
 const trAuto = t => isTraining(t) && !/\bmet\b/i.test(t.name) && !!t.startTime;
+// Zelf versleept: daar blijft de training staan, ook als er een dienst is
+const trKeep = (t, day, start) => trAuto(t) ? { ...(t.training?.template ? { template: t.training.template } : {}), keep: `${day} ${hm(start)}` } : null;
 const trTo = t => { const start = trSlot(t.day, t.minutes || TR_MIN, t.id).start; return start !== null ? { day: t.day, start } : trNext(t, t.day); };
 function trRepeats(m, end) { // m = repIndex: dag → herhalingen
   for (const [k, list] of [...m].sort((a, b) => a[0] < b[0] ? -1 : 1)) for (const t of list.filter(x => trAuto(x) && !x.movedFrom)) {
     const one = { ...t, day: k }; if (!trHits(one)) continue;
     const to = trTo(one); if (!to || to.day > end) continue;
     list.splice(list.indexOf(t), 1);
-    (m.get(to.day) || m.set(to.day, []).get(to.day)).push({ ...t, startTime: hm(to.start), movedFrom: `${dayLong(k)} om ${t.startTime}` });
+    (m.get(to.day) || m.set(to.day, []).get(to.day)).push({ ...t, startTime: hm(to.start), on: to.day, movedFrom: `${dayLong(k)} om ${t.startTime}` });
   }
 }
 function trWatch() { clearTimeout(trTimer); trTimer = setTimeout(trClash, 1200); }
@@ -4777,6 +4802,8 @@ function trClash() {
   if (!userId || !taskCol.fresh) return; // pas beslissen met wat er echt in de database staat
   if (document.hidden || sheet || dragging || trPlan || $("gRecur") || !$("ctxMenu").hidden || !$("toast").hidden || document.body.classList.contains("sheet-open") || document.activeElement?.matches("input, textarea")) { trWatch(); return; }
   rIdx = null; const n = new Date(), now = `${today()} ${hm(n.getHours() * 60 + n.getMinutes())}`, done = [], stuck = [];
+  // Vorige keer niet afgevinkt? Dan is die van vandaag nog maar een voorbeeld, zonder "Hoe gaat het?" en onzichtbaar voor Athanor. Hier wordt ze echt.
+  for (const t of tasks.filter(t => trAuto(t) && t.repeat && !t.done && !t.later && t.day && t.day < today())) { addNext(t, null, true); taskCol.doc(t.id).update({ repeat: null }); }
   const todo = tasks.filter(t => trAuto(t) && !t.done && !t.later && t.day && trPlace(t) > now).map(t => t.id);
   for (const id of todo) { // de volgende keer van een reeks komt er achteraan bij, die kan ook op een dienst vallen
     const t = tasks.find(x => x.id === id), place = trPlace(t); if (t.training?.keep === place || !trHits(t)) continue;
@@ -4785,7 +4812,7 @@ function trClash() {
     const start = hm(to.start), { check, pain, on, was, keep: _, ...tr } = t.training || {}, other = to.day !== t.day;
     const patch = { day: to.day, startTime: start, training: { ...(other ? tr : t.training), moved: { from: place, to: `${to.day} ${start}` } } };
     if (other) { patch.sortOrder = nextOrder(groupOf(to.day), "sortOrder"); if (was !== undefined) patch.minutes = was; } // een antwoord van die dag geldt niet voor een andere dag
-    const next = t.repeat ? addNext(t, to.day).id : null; if (next) { patch.repeat = null; if (todo.length < 500) todo.push(next); }
+    const next = t.repeat ? addNext(t, to.day, true).id : null; if (next) { patch.repeat = null; if (todo.length < 500) todo.push(next); }
     taskCol.doc(id).update(patch); timeOrder(to.day); done.push({ id, next, repeat: t.repeat }); rIdx = null;
   }
   const back = () => { for (const { id, next, repeat } of done.reverse()) { const t = tasks.find(x => x.id === id); if (!t) continue; trBack(t); if (next) { taskCol.doc(next).delete(); taskCol.doc(id).update({ repeat }); } } say(done.length === 1 ? "Teruggezet, ook al heb je dan een dienst." : "Teruggezet, ook al heb je dan diensten."); };
@@ -5565,7 +5592,7 @@ function closeCtx() {
   document.querySelectorAll(".ctx-on").forEach(x => x.classList.remove("ctx-on"));
 }
 function openCtx(t, x, y, host) {
-  if (ctxTask?.id === t.id && !$("ctxMenu").hidden) return;
+  if (ctxTask?.id === t.id && ctxTask.occ === t.occ && !$("ctxMenu").hidden) return;
   closeMenu(); closeCtx(); ctxTask = t;
   const m = $("ctxMenu"), item = (icon, label, fn, cls) => {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); if (cls) b.className = cls;
@@ -5574,7 +5601,9 @@ function openCtx(t, x, y, host) {
   };
   const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tabIcon = id => $(id)?.querySelector("svg")?.outerHTML || svg(ICONS["→"]);
-  m.replaceChildren(el("div", "ctx-ttl", t.name), colorDots(t.label || "", n => { closeCtx(); taskCol.doc(t.id).update({ label: n || null }); }),
+  if (t.occ) m.replaceChildren(el("div", "ctx-ttl", `${t.name}, ${dayLong(t.on || t.occ)}`), // een komende keer van een herhaling
+    item(svg(ICONS["✎"]), "Openen", () => openSheet(t)), item(svg(ICONS["🗑"]), "Verwijderen", () => deleteTask(t, t.occ), "neg"));
+  else m.replaceChildren(el("div", "ctx-ttl", t.name), colorDots(t.label || "", n => { closeCtx(); taskCol.doc(t.id).update({ label: n || null }); }),
     el("div", "ctx-sub", "Verplaats naar"),
     ...MOVE_TO.map(o => item(tabIcon(o.tab), o.label, () => moveToList(t, o.k))),
     document.createElement("hr"),
@@ -5588,8 +5617,11 @@ function openCtx(t, x, y, host) {
   m.style.setProperty("--ox", (x - left) + "px"); m.style.setProperty("--oy", (y - top) + "px");
   if (!MQ.touch.matches) m.querySelector("button")?.focus();
 }
-const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id], [data-g]");
-const ctxTaskOf = host => host && host.dataset.id && tasks.find(x => x.id === host.dataset.id);
+const ctxHost = target => target.closest?.(".card[data-id], .tl-block[data-id], .tl-block[data-rep], [data-g]");
+const ctxTaskOf = host => {
+  if (host?.dataset.rep) { const [id, k] = host.dataset.rep.split("|"); return repOn(k).find(x => x.id === id); }
+  return host && host.dataset.id && tasks.find(x => x.id === host.dataset.id);
+};
 // Taak of Google-afspraak: het juiste menu openen
 function ctxOpen(host, x, y) {
   const t = ctxTaskOf(host); if (t) { openCtx(t, x, y, host); return true; }
@@ -5694,6 +5726,7 @@ document.addEventListener("pointerdown", e => {
     ctxOpen(host, x0, y0 + 12);
     // Blok op de tijdlijn: blijf je vinger houden en schuif je, dan verplaats je het (zoals met de muis)
     if (host.matches(".tl-block[data-id]")) { const t = ctxTaskOf(host); if (t) blockDrag(e, host, t, true); }
+    else if (host.dataset.rep) { const t = ctxTaskOf(host); if (t) repDrag(e, host, t, true); }
     else if (host.matches(".g-block")) { const ev = gByKey(host.dataset.g); if (ev) gBlockDrag(e, host, ev, true); }
   }, 480);
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
