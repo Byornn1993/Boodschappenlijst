@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v144 (23/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v145 (24/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v145** (24/12): na een nachtdienst kan een training vanaf 11:00 (Bjorn slaapt tot 10:00).
 - **lists-v144** (23/12): trainingen uit Athanor: inplannen rond je diensten (menu), "Hoe gaat het?" bij je training van vandaag, en een training schuift vanzelf als er een dienst op komt. Migratie 017.
 - **lists-v143** (23/12): herhalingen staan in de agenda in dezelfde volle kleur als een gewone taak; alleen de ↻ toont dat ze terugkomen.
 - **lists-v142** (23/12): het vaste werkrooster is weg uit Ordo; Bjorn zet zijn diensten zelf in de agenda. Ook uit de Wand-app (nachtstand daar nu vast 23:00–06:30).

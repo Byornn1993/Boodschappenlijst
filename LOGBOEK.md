@@ -3,8 +3,10 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v145 (24/12, Bjorn: "ik heb tot 10 u gezet omdat ik tot dan slaap"):** zijn nachtdienst staat bewust tot 10:00 in de agenda, met de slaap erbij. Ordo ging uit van slapen tot 14:00; een training kan nu vanaf 11:00 (`trSleep`). Het uur dat Ordo zelf voorstelt na een nacht blijft 16:00 als dat vrij is. Rooktest met een controle erbij.
+
 **lists-v144 (23/12, Bjorns vraag; migratie 017 uitgevoerd op 24/12):** Ordo en Athanor denken samen mee over de trainingen. Eén baas per vraag: Athanor beslist wat je traint, Ordo wanneer. Eerst als live voorbeeld bekeken.
-- **Trainingen inplannen** (menu, alleen zichtbaar als er templates in Athanor staan): voorstel voor 2 of 4 weken op maandag, woensdag en vrijdag (aanpasbaar), op een uur dat bij de dienst van die dag past. Rond een dienst blijft een uur vrij, na een nacht wordt geslapen tot 14:00. De template is wat Bjorn de laatste vier weken op die weekdag het vaakst deed. Er komt niets in de agenda voor hij op de knop drukt.
+- **Trainingen inplannen** (menu, alleen zichtbaar als er templates in Athanor staan): voorstel voor 2 of 4 weken op maandag, woensdag en vrijdag (aanpasbaar), op een uur dat bij de dienst van die dag past. Rond een dienst blijft een uur vrij, na een nacht wordt geslapen tot 14:00 (sinds v145 tot 10:00). De template is wat Bjorn de laatste vier weken op die weekdag het vaakst deed. Er komt niets in de agenda voor hij op de knop drukt.
 - **Hoe gaat het?** op de training van vandaag: Goed, Slecht geslapen, Pijn (waar?), Ziek, Geen tijd (kort of verzetten). Bewaard in `lists_tasks.training`; Athanor leest dat en past de training aan. Geen antwoord telt als Goed.
 - **Meeschuiven** (`trClash`): komt er een dienst op een geplande training, dan gaat ze naar een vrij uur op dezelfde dag, anders naar de eerste vrije dag. Melding met Ongedaan maken, en in het taakblad kan terugzetten ook later nog; daarna blijft ze met rust (`keep`). Een gewone afspraak die GYM heet, schuift niet.
 - Getest: migratietest 017, rooktest met nieuwe controles (gsm en laptop). Niet op een echte iPhone.

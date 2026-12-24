@@ -837,6 +837,9 @@ try {
     await page.evaluate(() => { openTraining(); trPlan.weeks = 2; trBuild(); }); await wait(200); await page.screenshot({ path: join(OUT, `${touch ? 'gsm' : 'laptop'}-trainingen.png`) });
     const voorstel = await page.evaluate(() => trPlan.rows.slice(0, 3).map((r) => `${r.day.slice(8)} ${r.start} ${r.template}`).join(', '));
     check(`${L}: voorstel op ma, wo en vr, rond je diensten`, voorstel === '04 10:00 tpl-r, 06 16:00 tpl-u, 08 16:00 tpl-r', voorstel);
+    const nacht = await page.evaluate(() => { const af = { id: 'x', name: 'x', day: '2027-01-06', startTime: '16:00', minutes: 300 }; tasks.push(af); const uur = hm(trSlot('2027-01-06').start); tasks.splice(tasks.indexOf(af), 1);
+      return [uur, trHits({ id: 'y', day: '2027-01-06', startTime: '11:00', minutes: 90 }), trHits({ id: 'y', day: '2027-01-06', startTime: '09:30', minutes: 90 })].join(' '); });
+    check(`${L}: na een nacht slapen tot 10:00, trainen kan vanaf 11:00`, nacht === '14:15 false true', nacht);
     await tap(page, touch, '#trGo'); await wait(500); const n1 = (await rows()).filter((t) => t.training).length; await tap(page, touch, '#btnUndo'); await wait(500);
     check(`${L}: trainingen in de agenda zetten en ongedaan maken`, n1 === 6 && !(await rows()).some((t) => t.training), `${n1}`);
     await add([['RT GYM', '2027-01-03', '13:00', 90, { training: { template: 'tpl-u' } }]]); await wait(300);

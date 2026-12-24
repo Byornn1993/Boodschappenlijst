@@ -4694,11 +4694,11 @@ function trShift(busy) {
   if (after || before) return { text: after && before ? "Tussen twee nachten" : after ? "Na je nacht" : "Voor je nacht", best: 16 * 60 };
   return { text: "Vrij", best: 10 * 60 + 30 };
 }
-// Vrij begin zo dicht mogelijk bij het beste uur: een uur ruimte rond een dienst, een kwartier rond de rest, en na een nacht slapen tot 14:00.
-const trSleep = x => /^\s*nacht/i.test(x.name) && x.s < 12 * 60 ? Math.max(x.e, 14 * 60) : 0;
+// Vrij begin zo dicht mogelijk bij het beste uur: een uur ruimte rond een dienst, een kwartier rond de rest, en na een nacht slapen tot 10:00.
+const trSleep = x => /^\s*nacht/i.test(x.name) && x.s < 12 * 60 ? Math.max(x.e, 10 * 60) : 0; // Bjorn slaapt na een nacht tot 10:00 (24/12), dat uur zit al in zijn dienst
 function trSlot(k, minutes = TR_MIN, not) {
   const busy = trBusy(k, not), shift = trShift(busy), now = new Date();
-  const blocks = busy.map(x => !isShift(x.name) ? [x.s - 15, x.e + 15] : trSleep(x) ? [x.s, trSleep(x)] : [x.s - 60, x.e + 60]);
+  const blocks = busy.map(x => !isShift(x.name) ? [x.s - 15, x.e + 15] : trSleep(x) ? [x.s, trSleep(x) + 60] : [x.s - 60, x.e + 60]);
   let start = null, from = TR_FROM;
   if (k === today()) from = Math.max(from, Math.ceil((now.getHours() * 60 + now.getMinutes() + 30) / SNAP) * SNAP); // vandaag: niet in het verleden
   for (let s = from; s + minutes <= TR_TO; s += SNAP)
