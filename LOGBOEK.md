@@ -3,6 +3,10 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v147 (24/12, Bjorn: "het verwijderen deze keer gaat niet"; migratie 018 uitgevoerd op 24/12):** wie op een komende keer (↻) tikte en "Alleen deze keer" verwijderde, haalde altijd de eerstvolgende keer weg, niet die dag. Nu weet het blad op welke dag je tikte (`occ`) en onthoudt de taak welke dagen wegvallen (kolom `skips`). Het blad zegt ook dat aanpassen voor de hele herhaling geldt.
+- Fout van v146: terwijl het venster "Wat wil je verwijderen?" openstond, kon `trClash` diezelfde training verzetten. Daarna kwam er een tweede reeks bij (Upper stond dubbel). `trClash` wacht nu op dat venster, en verwijderen kijkt eerst of de reeks er nog is.
+- Getest: migratietest 018 en rooktest met twee controles erbij (gsm en laptop).
+
 **lists-v146 (24/12, Bjorn: "er vallen vaak trainingen tijdens werkuren, waarom worden deze nog niet automatisch verzet?"):** zijn trainingen op maandag, woensdag en vrijdag zijn zelf ingetypte wekelijkse herhalingen, en die sloeg `trClash` over. Nu schuift elke taak die met GYM begint (`trAuto`), behalve met "met" in de naam (een afspraak met iemand).
 - Een herhaling staat maar één keer in de database: de komende keren schuiven alleen in beeld (`trRepeats`, bij het opbouwen van `repIndex`), alleen op dagen dat hij werkt. De eerstvolgende wordt echt verzet, zoals "Alleen deze keer": die keer wordt een losse taak, de reeks loopt door op haar gewone dag en uur.
 - "Trainingen inplannen" ziet nu ook wekelijkse trainingen en zet er geen tweede bij.

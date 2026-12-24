@@ -860,6 +860,15 @@ try {
     const w1 = await week(); await add([['Ochtenddienst', '2027-02-09', '07:00', 480]]); await wait(2000); const w2 = await week();
     await tap(page, touch, '#btnUndo'); await wait(600); const w3 = await week(), n3 = (await rows()).filter((t) => t.name === 'GYM: RT week').length;
     check(`${L}: een wekelijkse training schuift alleen op de dag dat je werkt, ook terug te zetten`, w1 === '11:00* 16:00* 11:00*' && w2 === '16:00 16:00 11:00*' && w3 === '11:00* 16:00* 11:00*' && n3 === 1, `${w1} | ${w2} | ${w3} | ${n3}`);
+    // Eén komende keer verwijderen (lists-v147): alleen de dag waarop je tikt, ook als de eerstvolgende keer intussen op een dienst valt
+    await page.evaluate(() => { say(''); const t = tasks.find((x) => x.name === 'GYM: RT week'); taskCol.doc(t.id).delete(); for (const x of tasks.filter((x) => x.day === '2027-02-09')) taskCol.doc(x.id).delete(); });
+    await add([['GYM: RT week', '2027-02-09', '11:00', 90, { repeat: 'week' }]]); await wait(300);
+    const kies = async (k, ms = 0) => { await page.evaluate((k) => { say(''); openSheet([...tasks.filter((t) => t.day === k), ...repOn(k)].find((t) => t.name === 'GYM: RT week')); }, k); await wait(500); await knop('Verwijderen'); await wait(200 + ms); await page.locator('#gRecur').getByRole('button', { name: 'Doorgaan' }).click(); await wait(400); };
+    await kies('2027-02-23'); const v1 = await week(), v1b = await page.evaluate(() => repOn('2027-03-02').some((t) => t.name === 'GYM: RT week')); await tap(page, touch, '#btnUndo'); await wait(400); const v2 = await week();
+    check(`${L}: één komende keer verwijderen laat de rest staan, ook terug te zetten`, v1 === '11:00* 16:00* ' && v1b && v2 === '11:00* 16:00* 11:00*', `${v1}| ${v1b} | ${v2}`);
+    await kies('2027-02-23'); await kies('2027-02-09'); await kies('2027-02-16', 2500); await wait(2500);
+    const v3 = await page.evaluate(() => tasks.filter((t) => t.name === 'GYM: RT week').map((t) => `${t.day} ${t.startTime} ${t.repeat}`).join(', '));
+    check(`${L}: snel na elkaar verwijderen maakt geen tweede reeks, en een overgeslagen dag blijft weg`, v3 === '2027-03-02 11:00 week', v3);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
   for (const [L, vp, touch] of [['Klusblad gsm', { width: 390, height: 844 }, true], ['Klusblad laptop', { width: 1440, height: 900 }, false]]) {

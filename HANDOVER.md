@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v146 (24/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v147 (24/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v147** (24/12): bij een herhaling één komende dag verwijderen (kolom `skips`, migratie 018).
 - **lists-v146** (24/12): ook wekelijkse en zelf ingetypte trainingen ("GYM: ...") schuiven mee met een dienst; met iemand erbij ("met Dylan") blijven ze staan.
 - **lists-v145** (24/12): na een nachtdienst kan een training vanaf 11:00 (Bjorn slaapt tot 10:00).
 - **lists-v144** (23/12): trainingen uit Athanor: inplannen rond je diensten (menu), "Hoe gaat het?" bij je training van vandaag, en een training schuift vanzelf als er een dienst op komt. Migratie 017.
@@ -176,7 +177,7 @@ B lists/
 | Tabel | Inhoud | Belangrijke kolommen |
 |---|---|---|
 | `lists_items` | Boodschappen en Vast (één item kan op beide staan) | `name`, `on_list`, `done`, `standard`, `list_order`, `std_order`, `household_id` (gedeeld), `user_id` (wie het aanmaakte) |
-| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label` (sinds v141 de kleur: `rood`, `roze`, `paars`, `blauw`, `turkoois`, `groen`, leeg = Ordo-kleur; een ouder label houdt zijn eigen kleur), `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `training` (jsonb, sinds v144: `{template, check, pain, on, was, moved, keep}`, uitleg bij "Trainingen" in `index.html`; Athanor leest ze), `done`, `done_at`, `sort_order` |
+| `lists_tasks` | Planner | `name`, `link` (`list`/`ch`/`buy` of leeg), `later` (Brain dump), `day` (geplande dag, leeg = vandaag), `start_time`, `minutes`, `label` (sinds v141 de kleur: `rood`, `roze`, `paars`, `blauw`, `turkoois`, `groen`, leeg = Ordo-kleur; een ouder label houdt zijn eigen kleur), `notes`, `subtasks` (jsonb-lijst `{id,name,done}`), `repeat` (`day`/`weekday`/`week`/`month`), `skips` (jsonb-lijst van dagen die uit een herhaling gehaald zijn, sinds v147), `training` (jsonb, sinds v144: `{template, check, pain, on, was, moved, keep}`, uitleg bij "Trainingen" in `index.html`; Athanor leest ze), `done`, `done_at`, `sort_order` |
 | `lists_docs` | Papieren | `name`, `kind` (garantie/contract/verzekering/belasting), `party`, `ref`, `begins`, `ends`, `notice` (maanden), `renew`, `amount`, `per`, `notes`, `files` (jsonb-lijst `{id,name,type,size,path,at}`; bestand in Storage `lists-docs/<user_id>/…`), `task_id` |
 | `lists_house` | Huisvader | `name`, `kind` (onderhoud/herstelling/nieuw), `yearly`, `done`, `done_at`, `sort_order`, `task_id` (gekoppelde Planner-taak), `notes`, `subtasks` (zelfde vorm als bij taken) |
 | `lists_households` | Huishoudens (voor Delen) | `id` |

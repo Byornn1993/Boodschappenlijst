@@ -3133,6 +3133,7 @@ function monthDay(t) {
   return p ? +p.day.slice(8) : 0;
 }
 // ── Herhalingen vooruit tonen. Een herhalende taak bestaat in de database één keer;
+// skips = dagen die je eruit haalde ("Alleen deze keer" verwijderen), occ = de dag van een komende keer.
 // de volgende keer wordt echt zodra je deze afvinkt (setDone). Tot dan tonen kalender, tijdlijn en dagkolommen de komende keren als voorbeeld.
 let rIdx = null;
 function repIndex() {
@@ -3141,7 +3142,7 @@ function repIndex() {
   for (const t of tasks) {
     if (!t.repeat || t.done || t.later) continue;
     let k = where(t); const own = monthDay(t) || +k.slice(8);
-    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat, own); if (k > end) break; if (k < today()) continue; (m.get(k) || m.set(k, []).get(k)).push(t); } // geen voorbeelden op voorbije dagen
+    for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat, own); if (k > end) break; if (k < today() || t.skips.includes(k)) continue; (m.get(k) || m.set(k, []).get(k)).push({ ...t, occ: k }); } // geen voorbeelden op voorbije dagen
   }
   rIdx = m; trRepeats(m, end); return m;
 }
@@ -3457,7 +3458,7 @@ const sayNext = r => { if (r?.next) say(`Volgende keer: ${dayLong(r.next)}.`, r.
 // De gewone volgende keer van een herhalende taak. skip: de dag waar deze keer naartoe gaat (niet twee keer op dezelfde dag).
 function regularNext(t, skip) {
   let k = t.later ? today() : where(t), n = 0; const own = monthDay(t) || +k.slice(8);
-  do k = nextDay(k, t.repeat, own); while ((k < today() || k === skip) && n++ < 1100); // oude herhaling: volgende keer vanaf vandaag, niet in het verleden
+  do k = nextDay(k, t.repeat, own); while ((k < today() || k === skip || t.skips.includes(k)) && n++ < 1100); // oude herhaling: volgende keer vanaf vandaag, niet in het verleden
   return k;
 }
 // Die volgende keer als echte taak klaarzetten, met alles open. Zet zelf t.repeat op null: anders staat de reeks er dubbel in.
@@ -3465,7 +3466,7 @@ function addNext(t, skip) {
   const next = regularNext(t, skip), id = crypto.randomUUID();
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
-    ...(t.training?.template ? { training: { template: t.training.template } } : {}),
+    ...(t.skips.some(k => k > next) ? { skips: t.skips.filter(k => k > next) } : {}), ...(t.training?.template ? { training: { template: t.training.template } } : {}),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, id);
   if (t.startTime) timeOrder(next);
   return { next, id };
@@ -3493,17 +3494,30 @@ function repOnce(t, day, go) {
   if (sheet) sheet.once = { next, undo }; // blad open: de melding zou eronder zitten, ze komt bij het sluiten
   else say(`${t.name} staat op ${dayLong(day)}. Volgende keer: ${dayLong(next)}.`, undo);
 }
-function deleteTask(t) {
+function deleteTask(t, occ) { // occ: je tikte op een komende keer (↻) van een herhaling, dan gaat het over die dag
   const drop = msg => { // hangt er een klus uit Huisvader aan, dan krijgt die haar subtaken terug
     const back = hvUnplan(t); taskCol.doc(t.id).delete();
     say(msg + (back ? " De klus blijft in Huisvader staan." : ""), () => { taskCol.restore(t.id); back?.(); say("Teruggezet."); });
   };
   if (!t.repeat || t.done || t.later) { drop("Taak verwijderd."); return; }
+  if (occ && occ !== where(t)) {
+    askRecur("Herhalende taak verwijderen", `${repText(t)} Wat wil je verwijderen?`, [
+      ["one", "Alleen deze keer", `Enkel ${dayLong(occ)} valt weg, de rest blijft staan.`],
+      ["next", "De hele herhaling", `Ook ${dayLong(where(t))} en alle keren daarna.`],
+    ], v => {
+      if (v === "next") { drop("Taak en alle volgende keren verwijderd."); return; }
+      const now = tasks.find(x => x.id === t.id); if (!now) return;
+      const skips = now.skips; taskCol.doc(t.id).update({ skips: [...skips.filter(k => k >= today() && k !== occ), occ].sort() });
+      say(`${t.name} op ${dayLong(occ)} is verwijderd.`, () => { taskCol.doc(t.id).update({ skips }); say("Teruggezet."); });
+    });
+    return;
+  }
   askRecur("Herhalende taak verwijderen", `${repText(t)} Wat wil je verwijderen?`, [
     ["one", "Alleen deze keer", `De volgende keer blijft op ${dayLong(regularNext(t))}.`],
     ["next", "Deze en volgende keren", "De herhaling stopt."],
   ], v => {
     if (v === "next") { drop("Taak en alle volgende keren verwijderd."); return; }
+    t = tasks.find(x => x.id === t.id); if (!t?.repeat) return; // intussen verzet of op een ander toestel verwijderd: geen tweede reeks beginnen
     const { next, id } = addNext(t), back = hvUnplan(t, id); taskCol.doc(t.id).delete();
     say(`Alleen deze keer verwijderd. Volgende keer: ${dayLong(next)}.`, () => { taskCol.restore(t.id); back?.(); taskCol.doc(id).delete(); say("Teruggezet."); });
   });
@@ -4761,7 +4775,7 @@ function trRepeats(m, end) { // m = repIndex: dag → herhalingen
 function trWatch() { clearTimeout(trTimer); trTimer = setTimeout(trClash, 1200); }
 function trClash() {
   if (!userId || !taskCol.fresh) return; // pas beslissen met wat er echt in de database staat
-  if (document.hidden || sheet || dragging || trPlan || !$("toast").hidden || document.body.classList.contains("sheet-open") || document.activeElement?.matches("input, textarea")) { trWatch(); return; }
+  if (document.hidden || sheet || dragging || trPlan || $("gRecur") || !$("ctxMenu").hidden || !$("toast").hidden || document.body.classList.contains("sheet-open") || document.activeElement?.matches("input, textarea")) { trWatch(); return; }
   rIdx = null; const n = new Date(), now = `${today()} ${hm(n.getHours() * 60 + n.getMinutes())}`, done = [], stuck = [];
   const todo = tasks.filter(t => trAuto(t) && !t.done && !t.later && t.day && trPlace(t) > now).map(t => t.id);
   for (const id of todo) { // de volgende keer van een reeks komt er achteraan bij, die kan ook op een dienst vallen
@@ -4851,8 +4865,8 @@ const sheetOf = t => ({ name: t.name, place: where(t), startTime: t.startTime ||
   repeat: t.repeat || "", link: t.link || "", notes: t.notes || "", subtasks: (t.subtasks || []).map(s => ({ ...s })) });
 function openSheet(t) {
   if (Date.now() < dragSuppress || Date.now() < swipedUntil) return;
-  t = tasks.find(x => x.id === t.id) || t; // tijdens een vink-animatie kan de kaart nog een oudere stand hebben
-  sheet = { id: t.id, ...sheetOf(t) };
+  const occ = t.occ; t = tasks.find(x => x.id === t.id) || t; // tijdens een vink-animatie kan de kaart nog een oudere stand hebben
+  sheet = { id: t.id, ...sheetOf(t), occ };
   sheet.orig = JSON.stringify(sheetData());
   drawSheet(); $("sheet").classList.remove("closing"); $("sheet").hidden = false; document.body.classList.add("sheet-open"); $("sheetBody").scrollTop = 0; // altijd bovenaan beginnen
   if (!MQ.touch.matches) $("sh-name")?.focus();
@@ -4982,8 +4996,9 @@ function drawSheet(focusId) {
   const top = sheetTop(s), when = sheetWhen(s), [timeSec, durSec] = sheetTime(s);
   const [rep, lnk] = sheetRepeatLink(s), [subs, addForm] = sheetSubtasks(s), notes = sheetNotes(s), foot = sheetFoot(s);
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
+  const occNote = s.occ && s.repeat ? [el("p", "tr-text", `Je tikte op ${dayLong(s.occ)}. Wat je hier aanpast, geldt voor de hele herhaling. Verwijderen kan ook voor die dag alleen.`)] : [];
   const color = shSec("Kleur", colorDots(s.label, n => { s.label = n; sheetSave(); }));
-  box.replaceChildren(top, ...gNote, ...sheetMoved(s), ...sheetTraining(s), when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+  box.replaceChildren(top, ...gNote, ...occNote, ...sheetMoved(s), ...sheetTraining(s), when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
     shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     shSec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -5109,7 +5124,7 @@ function sheetFoot(s) {
     clearTimeout(sheetTimer);
     if (s.gev && !s.id) { sheet = null; hideSheet(); if (gSeries(s.gev) !== s.gev.uid) gRecur(s.gev); else gHide(s.gev, "one"); return; }
     const t = tasks.find(x => x.id === s.id); sheet = null; hideSheet();
-    if (t) deleteTask(t); };
+    if (t) deleteTask(t, s.occ); };
   // lists-v130 (Bjorn 17/12): rechts een afvinkvakje en een pijltje. Pijltje = bewaren en sluiten; vakje = bewaren, sluiten en afvinken.
   const ok = el("button", "btn sh-ok"); ok.type = "button"; ok.title = "Klaar"; ok.setAttribute("aria-label", "Klaar, sluiten");
   ok.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -5855,7 +5870,7 @@ const taskCol = collection("lists_tasks", r => {
     return { ...t, link, later: !!t.later && !link, done: !!t.done, created: t.created || 0,
       day: typeof t.day === "string" ? t.day.slice(0, 10) : null, startTime: typeof t.startTime === "string" && t.startTime ? t.startTime.slice(0, 5) : null,
       minutes: Number.isInteger(t.minutes) && t.minutes > 0 ? t.minutes : null, subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
-      repeat: REPEATS[t.repeat] && t.repeat ? t.repeat : null, label: t.label || null, notes: t.notes || null, archived: !!t.archived }; });
+      repeat: REPEATS[t.repeat] && t.repeat ? t.repeat : null, skips: Array.isArray(t.skips) ? t.skips : [], label: t.label || null, notes: t.notes || null, archived: !!t.archived }; });
   tasks = allTasks.filter(t => !t.archived); // de planner toont geen opgeruimde taken
   if (sheet) sheetSync();
   if (!$("analytics").hidden) drawAnalytics();
