@@ -854,6 +854,12 @@ try {
     check(`${L}: dienst op een training: zelfde dag, anders de volgende vrije dag; een gewone afspraak blijft`, na === '2027-01-20 10:00, 2027-01-23 10:30, 2027-01-20 18:00', na);
     await tap(page, touch, '#btnUndo'); await wait(5500); const terug = [await plek('RT A'), await plek('RT B')].join(', ');
     check(`${L}: ongedaan maken, en daarna blijft ze met rust`, terug === '2027-01-20 16:00, 2027-01-22 10:30', terug);
+    // Wekelijks en zelf ingetypt (24/12): de komende keren schuiven in beeld, de eerstvolgende wordt een losse taak en de reeks loopt door op haar gewone uur
+    await add([['GYM: RT week', '2027-02-09', '11:00', 90, { repeat: 'week' }], ['Ochtenddienst', '2027-02-16', '07:00', 480]]); await wait(300);
+    const week = () => page.evaluate(() => ['2027-02-09', '2027-02-16', '2027-02-23'].map((k) => [...tasks.filter((t) => t.day === k), ...repOn(k)].filter((t) => t.name === 'GYM: RT week').map((t) => `${t.startTime}${t.repeat ? '*' : ''}`).join('+')).join(' '));
+    const w1 = await week(); await add([['Ochtenddienst', '2027-02-09', '07:00', 480]]); await wait(2000); const w2 = await week();
+    await tap(page, touch, '#btnUndo'); await wait(600); const w3 = await week(), n3 = (await rows()).filter((t) => t.name === 'GYM: RT week').length;
+    check(`${L}: een wekelijkse training schuift alleen op de dag dat je werkt, ook terug te zetten`, w1 === '11:00* 16:00* 11:00*' && w2 === '16:00 16:00 11:00*' && w3 === '11:00* 16:00* 11:00*' && n3 === 1, `${w1} | ${w2} | ${w3} | ${n3}`);
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
   for (const [L, vp, touch] of [['Klusblad gsm', { width: 390, height: 844 }, true], ['Klusblad laptop', { width: 1440, height: 900 }, false]]) {

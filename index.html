@@ -3143,7 +3143,7 @@ function repIndex() {
     let k = where(t); const own = monthDay(t) || +k.slice(8);
     for (let n = 0; n < 1100; n++) { k = nextDay(k, t.repeat, own); if (k > end) break; if (k < today()) continue; (m.get(k) || m.set(k, []).get(k)).push(t); } // geen voorbeelden op voorbije dagen
   }
-  return rIdx = m;
+  rIdx = m; trRepeats(m, end); return m;
 }
 const repOn = k => repIndex().get(k) || [];
 function repBlock(it) {
@@ -3155,7 +3155,7 @@ function repBlock(it) {
   const rt = { subtasks: (t.subtasks || []).map(x => ({ ...x, done: false })) }; // nieuwe herhaling begint met alles open
   if ((it.e - it.s) * HPX / 60 >= 38) { const m = el("div", "tl-meta"); m.append(el("small", null, `${t.startTime}–${hm(it.e)}`)); b.append(m); tlSub(rt, b, m); }
   else { b.classList.add("short"); tlSub(rt, b); }
-  b.title = `${t.name} · herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`;
+  b.title = `${t.name} · herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.` + (t.movedFrom ? ` Je werkt dan, daarom niet op ${t.movedFrom}.` : "");
   b.tabIndex = 0; b.setAttribute("role", "button");
   b.onclick = e => { e.stopPropagation(); openSheet(t); };
   b.onkeydown = e => { if (e.key === "Enter") openSheet(t); };
@@ -3465,6 +3465,7 @@ function addNext(t, skip) {
   const next = regularNext(t, skip), id = crypto.randomUUID();
   taskCol.add({ name: t.name, link: t.link || null, later: false, day: next, startTime: t.startTime || null, minutes: t.minutes || null,
     notes: t.notes || null, label: t.label || null, repeat: t.repeat, subtasks: (t.subtasks || []).map(s => ({ ...s, done: false })),
+    ...(t.training?.template ? { training: { template: t.training.template } } : {}),
     done: false, doneAt: null, sortOrder: nextOrder(groupOf(next), "sortOrder"), created: Date.now() }, id);
   if (t.startTime) timeOrder(next);
   return { next, id };
@@ -4705,9 +4706,9 @@ function trSlot(k, minutes = TR_MIN, not) {
     if (blocks.every(([a, b]) => s + minutes <= a || s >= b) && (start === null || Math.abs(s - shift.best) < Math.abs(start - shift.best))) start = s;
   return { start, shift: shift.text };
 }
-const trOn = (k, not) => tasks.find(t => t.id !== not && isTraining(t) && !t.done && !t.later && t.day === k);
+const trOn = k => tasks.find(t => isTraining(t) && !t.done && !t.later && t.day === k) || repOn(k).find(isTraining); // ook een wekelijkse training
 function trNext(t, from = today()) { // eerste dag na "from" zonder andere training en met een vrij uur
-  for (let n = 1, k; n <= 10; n++) { k = addDays(from, n); if (trOn(k, t.id)) continue; const { start } = trSlot(k, t.minutes || TR_MIN); if (start !== null) return { day: k, start }; }
+  for (let n = 1, k; n <= 10; n++) { k = addDays(from, n); if (trOn(k)) continue; const { start } = trSlot(k, t.minutes || TR_MIN); if (start !== null) return { day: k, start }; }
   return null;
 }
 
@@ -4741,26 +4742,40 @@ function trMove(t, { day, start }) {
 }
 
 // Komt er een dienst op een geplande training, dan schuift ze vanzelf mee: eerst naar een vrij uur op dezelfde dag, anders naar de eerste vrije dag.
-// Alleen trainingen die Ordo zelf inplande of die aan Athanor hangen (kolom training). Een gewone afspraak die "GYM" heet blijft staan.
+// Alle trainingen (ook zelf ingetypt, "GYM: ..."), behalve een afspraak met iemand ("GYM: Lower 1 met Dylan"): die blijft staan.
+// Een herhaling staat maar één keer in de database. De komende keren schuiven daarom alleen in beeld (trRepeats); de eerstvolgende wordt echt verzet,
+// zoals "Alleen deze keer": ze herhaalt niet meer en de volgende keer komt klaar op haar gewone dag en uur.
 // moved = { from, to }: waar ze stond en nu staat. keep = de plaats waar jij ze ondanks je dienst wilt, die laten we met rust.
 let trTimer = null; const trWarned = new Set(), trPlace = t => `${t.day} ${t.startTime}`;
 const trHits = t => trBusy(t.day, t.id).some(x => isShift(x.name) && x.s < mins(t.startTime) + (t.minutes || TR_MIN) && (trSleep(x) || x.e) > mins(t.startTime));
+const trAuto = t => isTraining(t) && !/\bmet\b/i.test(t.name) && !!t.startTime;
+const trTo = t => { const start = trSlot(t.day, t.minutes || TR_MIN, t.id).start; return start !== null ? { day: t.day, start } : trNext(t, t.day); };
+function trRepeats(m, end) { // m = repIndex: dag → herhalingen
+  for (const [k, list] of [...m].sort((a, b) => a[0] < b[0] ? -1 : 1)) for (const t of list.filter(x => trAuto(x) && !x.movedFrom)) {
+    const one = { ...t, day: k }; if (!trHits(one)) continue;
+    const to = trTo(one); if (!to || to.day > end) continue;
+    list.splice(list.indexOf(t), 1);
+    (m.get(to.day) || m.set(to.day, []).get(to.day)).push({ ...t, startTime: hm(to.start), movedFrom: `${dayLong(k)} om ${t.startTime}` });
+  }
+}
 function trWatch() { clearTimeout(trTimer); trTimer = setTimeout(trClash, 1200); }
 function trClash() {
   if (!userId || !taskCol.fresh) return; // pas beslissen met wat er echt in de database staat
   if (document.hidden || sheet || dragging || trPlan || !$("toast").hidden || document.body.classList.contains("sheet-open") || document.activeElement?.matches("input, textarea")) { trWatch(); return; }
   rIdx = null; const n = new Date(), now = `${today()} ${hm(n.getHours() * 60 + n.getMinutes())}`, done = [], stuck = [];
-  for (const { id } of tasks.filter(t => t.training && !t.done && !t.later && !t.repeat && t.day && t.startTime && trPlace(t) > now)) {
-    const t = tasks.find(x => x.id === id), place = trPlace(t); if (t.training.keep === place || !trHits(t)) continue;
-    const same = trSlot(t.day, t.minutes || TR_MIN, id).start, to = same !== null ? { day: t.day, start: same } : trNext(t, t.day);
+  const todo = tasks.filter(t => trAuto(t) && !t.done && !t.later && t.day && trPlace(t) > now).map(t => t.id);
+  for (const id of todo) { // de volgende keer van een reeks komt er achteraan bij, die kan ook op een dienst vallen
+    const t = tasks.find(x => x.id === id), place = trPlace(t); if (t.training?.keep === place || !trHits(t)) continue;
+    const to = trTo(t);
     if (!to) { if (!trWarned.has(id + place)) { trWarned.add(id + place); stuck.push(t); } continue; }
-    const start = hm(to.start), { check, pain, on, was, keep: _, ...tr } = t.training, other = to.day !== t.day;
+    const start = hm(to.start), { check, pain, on, was, keep: _, ...tr } = t.training || {}, other = to.day !== t.day;
     const patch = { day: to.day, startTime: start, training: { ...(other ? tr : t.training), moved: { from: place, to: `${to.day} ${start}` } } };
     if (other) { patch.sortOrder = nextOrder(groupOf(to.day), "sortOrder"); if (was !== undefined) patch.minutes = was; } // een antwoord van die dag geldt niet voor een andere dag
-    taskCol.doc(id).update(patch); timeOrder(to.day); done.push(id); rIdx = null;
+    const next = t.repeat ? addNext(t, to.day).id : null; if (next) { patch.repeat = null; if (todo.length < 500) todo.push(next); }
+    taskCol.doc(id).update(patch); timeOrder(to.day); done.push({ id, next, repeat: t.repeat }); rIdx = null;
   }
-  const back = () => { for (const id of done) { const t = tasks.find(x => x.id === id); if (t) trBack(t); } say(done.length === 1 ? "Teruggezet, ook al heb je dan een dienst." : "Teruggezet, ook al heb je dan diensten."); };
-  if (done.length === 1) { const t = tasks.find(x => x.id === done[0]); say(`Je werkt dan, dus ${t.name} staat nu op ${dayLong(t.day)} om ${t.startTime}.`, back); }
+  const back = () => { for (const { id, next, repeat } of done.reverse()) { const t = tasks.find(x => x.id === id); if (!t) continue; trBack(t); if (next) { taskCol.doc(next).delete(); taskCol.doc(id).update({ repeat }); } } say(done.length === 1 ? "Teruggezet, ook al heb je dan een dienst." : "Teruggezet, ook al heb je dan diensten."); };
+  if (done.length === 1) { const t = tasks.find(x => x.id === done[0].id); say(`Je werkt dan, dus ${t.name} staat nu op ${dayLong(t.day)} om ${t.startTime}.`, back); }
   else if (done.length) say(`${done.length} trainingen verzet omdat je dan werkt.`, back);
   else if (stuck.length) say(`${stuck[0].name} op ${dayLong(stuck[0].day)} valt op je dienst. Ik vond geen vrij uur.`);
 }

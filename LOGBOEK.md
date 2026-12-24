@@ -3,6 +3,12 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v146 (24/12, Bjorn: "er vallen vaak trainingen tijdens werkuren, waarom worden deze nog niet automatisch verzet?"):** zijn trainingen op maandag, woensdag en vrijdag zijn zelf ingetypte wekelijkse herhalingen, en die sloeg `trClash` over. Nu schuift elke taak die met GYM begint (`trAuto`), behalve met "met" in de naam (een afspraak met iemand).
+- Een herhaling staat maar één keer in de database: de komende keren schuiven alleen in beeld (`trRepeats`, bij het opbouwen van `repIndex`), alleen op dagen dat hij werkt. De eerstvolgende wordt echt verzet, zoals "Alleen deze keer": die keer wordt een losse taak, de reeks loopt door op haar gewone dag en uur.
+- "Trainingen inplannen" ziet nu ook wekelijkse trainingen en zet er geen tweede bij.
+- Een training die herhaalt, houdt bij het afvinken haar template.
+- Getest: rooktest met een controle erbij, en een nabootsing met zijn echte trainingen en diensten: van de 312 komende keren tot eind 2028 valt er geen enkele nog op een dienst.
+
 **lists-v145 (24/12, Bjorn: "ik heb tot 10 u gezet omdat ik tot dan slaap"):** zijn nachtdienst staat bewust tot 10:00 in de agenda, met de slaap erbij. Ordo ging uit van slapen tot 14:00; een training kan nu vanaf 11:00 (`trSleep`). Het uur dat Ordo zelf voorstelt na een nacht blijft 16:00 als dat vrij is. Rooktest met een controle erbij.
 
 **lists-v144 (23/12, Bjorns vraag; migratie 017 uitgevoerd op 24/12):** Ordo en Athanor denken samen mee over de trainingen. Eén baas per vraag: Athanor beslist wat je traint, Ordo wanneer. Eerst als live voorbeeld bekeken.
