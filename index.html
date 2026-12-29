@@ -2409,7 +2409,7 @@ header > #plWie + .meta { margin-left: auto; }
 <div class="sheet-back an-back g-back" id="agDlg" hidden>
   <div class="an-panel g-panel" role="dialog" aria-modal="true" aria-labelledby="agTitle">
     <div class="an-top"><h2 id="agTitle">Samen plannen</h2><button class="icon" id="agClose" type="button" aria-label="Sluiten">✕</button></div>
-    <p class="g-intro">Je ziet elkaars agenda in de Planner en kunt elkaars taken afvinken. Verder aanpassen kan alleen wie ze gemaakt heeft.</p>
+    <p class="g-intro">Je ziet elkaars agenda in de Planner en kunt elkaars taken afvinken. Kies boven de datum de naam van de ander, en wat je dan toevoegt, komt in die agenda. Bestaande taken aanpassen kan alleen de eigenaar.</p>
     <div id="agBody"></div>
   </div>
 </div>
@@ -3562,8 +3562,9 @@ function column(key) {
   if (!isDump) { gCheckRange(key); }
   const f = el("form", "pl-add"), inp = el("input");
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
-  inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : "+ Taak toevoegen";
-  inp.setAttribute("aria-label", isDump ? "Nieuwe taak in de Brain dump" : `Nieuwe taak voor ${dayLong(key)}`);
+  const voor = !isDump && agVoor(); // op de pagina van de ander komt wat je typt in die agenda
+  inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : voor ? `+ Taak voor ${agName(voor)}` : "+ Taak toevoegen";
+  inp.setAttribute("aria-label", isDump ? "Nieuwe taak in de Brain dump" : `Nieuwe taak ${voor ? `voor ${agName(voor)} op` : "voor"} ${dayLong(key)}`);
   // Duidelijke +-knop: de toets "Gereed" van het iOS-toetsenbord verstuurt het formulier niet altijd
   const go = el("button", "pl-addbtn", "+"); go.type = "submit"; go.setAttribute("aria-label", "Toevoegen");
   f.append(inp, go);
@@ -3598,6 +3599,7 @@ function card(t, group) {
   if (subs.length) chips.append(chip("", "sub", `${subs.filter(s => s.done).length}/${subs.length}`));
   if (t.notes) chips.append(chip("", "note", "Notitie"));
   if (trToday(t)) chips.append(chip("", null, trTag(t)));
+  { const v = agVan(t); if (v) chips.append(chip("", null, "Van " + agName(v))); }
   if (t.repeat) chips.append(chip("", "rep", REPEATS[t.repeat].split(" (")[0]));
   if (!t.done && !t.later && t.day && t.day < today()) chips.append(chip("late", "late", "Niet afgevinkt"));
   if (t.link && !t.done) {
@@ -3620,6 +3622,7 @@ function card(t, group) {
 function addTask(key, raw) {
   const q = parseQuick(raw || "");
   if (!q.name) return false;
+  if (key !== "dump" && agVoor()) return agAdd({ name: q.name, day: key, startTime: q.startTime, minutes: q.minutes }); // op de pagina van de ander: in die agenda
   const link = key === "dump" ? null : guessLink(q.name);
   taskCol.add({ name: q.name, link, ...placeFor(key), startTime: q.startTime, minutes: q.minutes, subtasks: [], done: false, doneAt: null,
     sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() });
@@ -4180,14 +4183,15 @@ function tlNew(col, key, s, m) {
     b.style.height = Math.max(MQ.touch.matches ? 38 : 24, h) + "px";
     time.textContent = span; b.classList.toggle("roomy", h >= 44);
     inp.placeholder = h >= 44 ? "Onderwerp" : `${span} onderwerp`;
-    inp.setAttribute("aria-label", `Nieuwe taak van ${span} op ${dayLong(key)}`);
+    inp.setAttribute("aria-label", `Nieuwe taak ${agVoor() ? `voor ${agName(agVoor())} ` : ""}van ${span} op ${dayLong(key)}`);
   };
   b.append(inp, time, grip); size();
   let done = false, resizing = false;
   const finish = save => {
     if (done) return; done = true;
     const name = inp.value.trim().slice(0, 200); b.remove();
-    if (save && name) { taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: m, subtasks: [], done: false, doneAt: null,
+    if (save && name && agVoor()) { if (!agAdd({ name, day: key, startTime: hm(s), minutes: m })) renderTasks(true); }
+    else if (save && name) { taskCol.add({ name, link: guessLink(name), later: false, day: key, startTime: hm(s), minutes: m, subtasks: [], done: false, doneAt: null,
       sortOrder: nextOrder(groupOf(key), "sortOrder"), created: Date.now() }); timeOrder(key); }
     else renderTasks(true);
   };
@@ -4522,7 +4526,7 @@ function drawHome() {
   const t0 = today(), u = new Date().getHours(), k = plSel, dag = hmOf(k), doe = dag.filter(x => agWie === "ander" && agOthers.length ? x.ag?.id : x.t && !x.werk && !x.rep), af = doe.filter(x => x.af);
   $("hmDate").textContent = cap(dayLong(t0)); $("hmHello").textContent = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
   const wie = k === t0 ? "vandaag" : k === addDays(t0, 1) ? "morgen" : WEEKDAYS[dparse(k).getDay()];
-  $("hmIn").placeholder = `Nieuwe taak voor ${wie}`; $("hmIn").setAttribute("aria-label", "Nieuwe taak voor " + dayLong(k));
+  const voor = agVoor(); $("hmIn").placeholder = voor ? `Voor ${agName(voor)}, ${wie}` : `Nieuwe taak voor ${wie}`; $("hmIn").setAttribute("aria-label", voor ? `Nieuwe taak voor ${agName(voor)} op ${dayLong(k)}` : "Nieuwe taak voor " + dayLong(k));
   hmFill(".dag", dayName(k), [k === t0 ? "" : fmtDay(k), doe.length ? `${af.length} van ${doe.length} klaar` : ""].filter(Boolean).join(" · "), dag, "Nog niets gepland.", k === t0);
   const mk = addDays(k, 1), mo = hmOf(mk); hmFill(".morgen", dayName(mk), fmtDay(mk), mo, "Nog niets gepland.");
   const du = groupOf("dump"); hmFill(".dump", "Brain dump", du.length || "", du.map(t => ({ t, naam: t.name })), "Leeg. Mooi zo.");
@@ -4539,7 +4543,7 @@ function hmParse() {
   if (r.startTime) box.append(el("span", null, r.startTime)); if (r.minutes) box.append(el("span", null, dur(r.minutes)));
 }
 $("hmIn").oninput = hmParse;
-$("hmForm").onsubmit = e => { e.preventDefault(); const i = $("hmIn"), v = i.value; if (!parseQuick(v).name) return; i.value = ""; hmParse(); addTask(plSel, v); };
+$("hmForm").onsubmit = e => { e.preventDefault(); const i = $("hmIn"), v = i.value; if (!parseQuick(v).name) return; i.value = ""; if (!addTask(plSel, v)) i.value = v; hmParse(); };
 setInterval(() => { if (plMode === "home" && !document.hidden && !dragging && !animHold) renderTasks(); }, 60000);
 
 // Het rode lijntje van nu schuift elke minuut mee
@@ -5377,7 +5381,8 @@ function drawSheet(focusId) {
   const gNote = s.gev && !s.id ? [Object.assign(el("div", "sh-gnote"), { textContent: `Uit Google Agenda (${gFeed(s.gev.feed)?.name || "Google"}). Pas je iets aan, dan wordt het meteen een Ordo-taak. In Google verandert niets.` })] : [];
   const occNote = s.occ && s.repeat ? [el("p", "tr-text", `Je tikte op ${dayLong(s.occ)}. Wat je hier aanpast, geldt voor de hele herhaling. Verwijderen kan ook voor die dag alleen.`)] : [];
   const color = shSec("Kleur", colorDots(s.label, n => { s.label = n; sheetSave(); }));
-  box.replaceChildren(top, ...gNote, ...occNote, ...sheetMoved(s), ...sheetTraining(s), when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
+  const van = agVan(tasks.find(x => x.id === s.id) || {}), vanNote = van ? [el("p", "tr-text", `${cap(agName(van))} zette dit in je agenda.`)] : [];
+  box.replaceChildren(top, ...gNote, ...vanNote, ...occNote, ...sheetMoved(s), ...sheetTraining(s), when, timeSec, durSec, color, shSec("Subtaken", subs, addForm), shSec("Notities", notes),
     shSec("Herhalen", rep, ...(s.repeat ? [el("small", "rep-hint", "De komende keren staan meteen in je kalender (↻). Vink je deze af, dan wordt de volgende een echte taak.")] : [])),
     shSec("Gekoppeld aan", lnk), foot);
   if (focusId) $(focusId)?.focus();
@@ -6121,7 +6126,7 @@ const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE
 
 // De app werkt met onList/doneAt/... en tijden in milliseconden, de database met on_list/done_at/... en timestamps.
 const COLUMNS = { onList: "on_list", doneAt: "done_at", taskId: "task_id", boughtAt: "bought_at", created: "created_at",
-  listOrder: "list_order", stdOrder: "std_order", sortOrder: "sort_order", startTime: "start_time" };
+  listOrder: "list_order", stdOrder: "std_order", sortOrder: "sort_order", startTime: "start_time", addedBy: "added_by" };
 const FIELDS = Object.fromEntries(Object.entries(COLUMNS).map(([field, column]) => [column, field]));
 const TIMES = new Set(["doneAt", "boughtAt", "created"]);
 
@@ -6479,12 +6484,12 @@ function drawGcal() {
   box.replaceChildren(...(feeds.length ? [list] : []), st, ...general, form, help);
 }
 
-// ── Samen plannen (lists-v151, Bjorn 29/12): elkaars agenda zien in de Planner, elk met een eigen kleur. Kijken en afvinken, verder niets aanpassen.
+// ── Samen plannen (lists-v151, Bjorn 29/12): elkaars agenda zien in de Planner, elk met een eigen kleur. Kijken, afvinken (agTick) en iets in elkaars agenda zetten (agAdd).
 // lists_tasks blijft privé (RLS). Elk toestel bewaart van je eigen agenda een kopie in lists_agendas (migratie 019): dag, uur, duur, naam en kleur van je
 // taken, komende herhalingen en Google-afspraken. Niet erin: notities, subtaken, Brain dump, trainingsantwoorden en geheime adressen.
 // Wie in je huishouden zit (Delen) ziet die kopie zolang "Mijn agenda tonen" aan staat. Eén afspraak = [dag, begin in minuten, duur, naam, kleur, vlaggen],
 // bij een echte taak gevolgd door [id, herhaling, overgeslagen dagen]: daarmee kun je ze op de pagina van de ander afvinken (agTick).
-const AG_DONE = 1, AG_REP = 2, AG_G = 4, AG_BACK = 14, AG_REPS = 120, AG_AHEAD = 180;
+const AG_DONE = 1, AG_REP = 2, AG_G = 4, AG_BY = 8, AG_BACK = 14, AG_REPS = 120, AG_AHEAD = 180;
 let agOthers = [], agIdx = new Map(), agFresh = false, agTimer = null, agSent = null, agNr = 0, agAt = 0;
 const agColor = p => KLEUREN[p.color] || (agMine?.color && agMine.color !== "blauw" ? KLEUREN.blauw : KLEUREN.roze); // geen kleur gekozen: iets anders dan de jouwe
 const agCol = it => it.c ? labelColor(it.c) : isShift(it.name) ? "var(--shift-line)" : agColor(it.p);
@@ -6518,7 +6523,7 @@ function agDay(k) {
 // Je eigen agenda, zoals ze naar de ander gaat
 function agMake() {
   const t0 = today(), from = addDays(t0, -AG_BACK), out = [], add = (d, s, m, name, c, f, ...id) => out.push([d, s, m, name.slice(0, 200), c || "", f, ...id]);
-  for (const t of tasks) { if (t.later) continue; const k = where(t); if (k >= from) add(k, t.startTime ? mins(t.startTime) : null, t.minutes, t.name, t.label, t.done ? AG_DONE : 0, t.id, ...(t.repeat && !t.done ? [t.repeat, ...(t.skips.length ? [t.skips] : [])] : [])); }
+  for (const t of tasks) { if (t.later) continue; const k = where(t); if (k >= from) add(k, t.startTime ? mins(t.startTime) : null, t.minutes, t.name, t.label, (t.done ? AG_DONE : 0) | (t.addedBy && t.addedBy !== userId ? AG_BY : 0), t.id, ...(t.repeat && !t.done ? [t.repeat, ...(t.skips.length ? [t.skips] : [])] : [])); }
   for (let i = 0, k = t0; i <= AG_REPS; i++, k = addDays(k, 1)) for (const t of repOn(k)) add(k, t.startTime ? mins(t.startTime) : null, t.minutes, t.name, t.label, AG_REP);
   for (let i = -AG_BACK, k = from; i <= AG_AHEAD; i++, k = addDays(k, 1)) { const g = gDay(k); g.all.forEach(ev => add(k, null, null, ev.title, "", AG_G)); g.timed.forEach(x => add(k, x.s, x.e - x.s, x.ev.title, "", AG_G)); }
   return out.map(e => [JSON.stringify(e), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]).slice(0, 3000); // vaste volgorde, zodat gsm en laptop hetzelfde bewaren
@@ -6608,6 +6613,35 @@ async function agTick(x, v, back) {
   if (res.error) { zet(was); render(); agRefresh(); return say(!res.status ? "Geen verbinding. Probeer het zo opnieuw." : `Dat lukte niet. Misschien heeft ${wie} de taak net aangepast.`); }
   if (v) say(next ? `Klaar bij ${wie}. Volgende keer: ${dayLong(next)}.` : `Klaar bij ${wie}.`, () => agTick(x, false, nid)); agRefresh();
 }
+// Op de pagina van de ander: wat je typt komt in die agenda (Bjorn 29/12). De database zet de taak erbij (lists_samen_zet, migratie 020) en onthoudt wie
+// ze erin zette. Daarna is het een gewone taak van die persoon; wie ze erin zette kan ze er ook weer uithalen (agDrop). Alleen met bereik.
+const agVoor = () => agWie === "ander" ? agOthers[0] : null;
+const agBereik = p => navigator.onLine || (say(`Geen verbinding. In de agenda van ${agName(p)} kun je alleen iets veranderen met bereik.`), false);
+const agSort = l => l.sort((a, b) => (a.s ?? -1) - (b.s ?? -1));
+function agIn(it) { const l = agIdx.get(it.d) || agIdx.set(it.d, []).get(it.d); if (!l.some(y => y.id === it.id)) { l.push(it); agSort(l); } }
+function agUit(id) { for (const l of agIdx.values()) { const i = l.findIndex(y => y.id === id); if (i >= 0) l.splice(i, 1); } }
+function agAdd(t) { // false = niet verstuurd, dan blijft je tekst staan
+  const p = agVoor(); if (!agBereik(p)) return false;
+  const it = { p, d: t.day, s: t.startTime ? mins(t.startTime) : null, m: t.minutes || 30, min: t.minutes || null, name: t.name.trim().slice(0, 200), c: t.label || "", f: AG_BY, id: crypto.randomUUID(), repeat: null, skips: [] };
+  agZet(it); return true;
+}
+async function agZet(it) {
+  const uid = userId, wie = agName(it.p); agNr++; agIn(it); render();
+  let res; try { res = await sb.rpc("lists_samen_zet", { p_user: it.p.id, p_id: it.id, p_name: it.name, p_day: it.d, p_start: it.s == null ? null : hm(it.s), p_minutes: it.min, p_label: it.c || null }); } catch (e) { res = { error: e }; }
+  if (uid !== userId) return;
+  if (res.error && res.error.code !== "23505") { agUit(it.id); render(); agRefresh(); return say(!res.status ? `Geen verbinding. "${it.name}" is niet bewaard.` : `"${it.name}" is niet bewaard. Misschien deelt ${wie} de agenda niet meer.`); }
+  say(`Staat in de agenda van ${wie}.`, () => agDrop(it)); agRefresh();
+}
+async function agDrop(x) {
+  if (!agBereik(x.p)) return;
+  const uid = userId, wie = agName(x.p); agNr++; agUit(x.id); render();
+  let res; try { res = await sb.rpc("lists_samen_weg", { p_task: x.id }); } catch (e) { res = { error: e }; }
+  if (uid !== userId) return;
+  if (res.error) { agIn(x); render(); agRefresh(); return say(!res.status ? "Geen verbinding. Probeer het zo opnieuw." : `Dat lukte niet. Misschien heeft ${wie} de taak net aangepast of afgevinkt.`); }
+  say(`Weg uit de agenda van ${wie}.`); agRefresh();
+}
+// Een taak in jouw agenda die de ander erin zette
+const agVan = t => t.addedBy && t.addedBy !== userId ? agOthers.find(p => p.id === t.addedBy) || { name: "" } : null;
 function agInfo(x, px, py, host) {
   closeMenu(); closeCtx(); ctxTask = { id: "ag:" + x.name };
   const m = $("ctxMenu"), wie = el("div", "ctx-sub ag-van"), r = el("div", "g-info-row");
@@ -6615,7 +6649,8 @@ function agInfo(x, px, py, host) {
   r.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   r.append(el("span", null, `${cap(dayLong(x.d))} · ${agTime(x)}${x.f & AG_DONE ? " · klaar" : ""}`));
   m.replaceChildren(wie, el("div", "ctx-ttl g-ttl", x.name), r);
-  if (!agGast(x) && x.id) { const b = el("button", null, x.f & AG_DONE ? "Nog niet klaar" : "Klaar"); b.type = "button"; b.onclick = () => { closeCtx(); agTick(x, !(x.f & AG_DONE)); }; m.append(document.createElement("hr"), b); }
+  if (!agGast(x) && x.id) { const b = el("button", null, x.f & AG_DONE ? "Nog niet klaar" : "Klaar"); b.type = "button"; b.onclick = () => { closeCtx(); agTick(x, !(x.f & AG_DONE)); }; m.append(document.createElement("hr"), b);
+    if (x.f & AG_BY && !(x.f & AG_DONE)) { const w = el("button", "danger", "Verwijderen"); w.type = "button"; w.onclick = () => { closeCtx(); agDrop(x); }; m.append(w); r.after(el("div", "ctx-sub", "Door jou erin gezet")); } }
   host?.classList.add("ctx-on"); m.hidden = false;
   const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, px))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, py + 8)));
   m.style.left = left + "px"; m.style.top = top + "px"; m.style.setProperty("--ox", (px - left) + "px"); m.style.setProperty("--oy", (py - top) + "px");
@@ -6638,7 +6673,7 @@ function agButton() {
 }
 $("plErbij").onclick = () => agMet(!agErbij);
 // Iets toevoegen terwijl je eigen agenda niet in beeld is: terug naar je eigen agenda, anders zie je je nieuwe taak niet
-{ const add = taskCol.add; taskCol.add = (...a) => { if (!agOwn()) agPick("ik"); return add(...a); }; }
+{ const add = taskCol.add; taskCol.add = (...a) => { if (!agOwn() && !a[0].later) agPick("ik"); return add(...a); }; }
 
 // Venster: ⋮ → Samen plannen
 function openAg() { closeMenu(); $("agDlg").hidden = false; agDraw(); agLoad(); loadShare().then(() => { if (!$("agDlg").hidden) agDraw(); }); }

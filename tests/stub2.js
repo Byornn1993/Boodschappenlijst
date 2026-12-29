@@ -102,6 +102,17 @@ window.__stubStorage = (T, wait, offline) => {
   }
 
   const RPC = {
+    lists_samen_zet(db, { p_user, p_id, p_name, p_day, p_start, p_minutes, p_label }) { // migratie 020
+      const a = (db.lists_agendas || []).find((r) => r.id === p_user);
+      if (p_user === uid() || !a?.shared || !db.members[uid()] || db.members[p_user] !== db.members[uid()]) throw 'In deze agenda kun je niets zetten.';
+      const now = new Date().toISOString(), l = db.lists_tasks.filter((t) => t.user_id === p_user && t.day === p_day);
+      db.lists_tasks.push({ id: p_id, user_id: p_user, name: p_name, link: null, later: false, archived: false, day: p_day, start_time: p_start ? p_start + ':00' : null, minutes: p_minutes, label: p_label, notes: null, subtasks: [], repeat: null, skips: null, training: null, done: false, done_at: null, sort_order: Math.max(0, ...l.map((t) => t.sort_order || 0)) + 1, added_by: uid(), created_at: now, updated_at: now });
+      a.events.push([p_day, p_start ? +p_start.slice(0, 2) * 60 + +p_start.slice(3, 5) : null, p_minutes, p_name, p_label || '', 8, p_id]);
+    },
+    lists_samen_weg(db, { p_task }) {
+      const t = db.lists_tasks.find((r) => r.id === p_task); if (!t || t.added_by !== uid() || t.done) throw 'Deze taak kun je niet verwijderen.';
+      db.lists_tasks.splice(db.lists_tasks.indexOf(t), 1); const a = db.lists_agendas.find((r) => r.id === t.user_id); a.events = a.events.filter((e) => e[6] !== p_task);
+    },
     lists_samen_vink(db, { p_task, p_done, p_day, p_next, p_next_id }) { // migratie 019
       const t = db.lists_tasks.find((r) => r.id === p_task), a = t && (db.lists_agendas || []).find((r) => r.id === t.user_id);
       if (!t || !a?.shared || !db.members[uid()] || db.members[t.user_id] !== db.members[uid()]) throw 'Deze taak kun je niet afvinken.';
@@ -169,7 +180,7 @@ window.__stubStorage = (T, wait, offline) => {
           T.rpcs.push({ name, args });
           if (offline()) return OFF;
           const db = load();
-          try { const data = RPC[name](db, args); save(db); ping('lists_items'); if (name === 'lists_samen_vink') ping('lists_agendas'); return { data: data ?? null, error: null, status: 200 }; }
+          try { const data = RPC[name](db, args); save(db); ping('lists_items'); if (name.startsWith('lists_samen_')) { ping('lists_agendas'); ping('lists_tasks'); } return { data: data ?? null, error: null, status: 200 }; }
           catch (m) { if (typeof m !== 'string') throw m; return fail(m); }
         },
         auth: {

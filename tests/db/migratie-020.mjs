@@ -1,0 +1,51 @@
+// Test van migratie 020 (een taak in de agenda van je huisgenoot zetten) op PGlite. Start: node tests/db/migratie-020.mjs
+import { readdirSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const { PGlite } = await import(process.env.PGLITE ? pathToFileURL(process.env.PGLITE).href : new URL('../../../Athanor app/node_modules/@electric-sql/pglite/dist/index.js', import.meta.url).href);
+const dir = new URL('../../supabase/migrations/', import.meta.url);
+const read = f => readFileSync(new URL(f, dir), 'utf8');
+const B = 'b0000000-0000-4000-8000-00000000000b', S = 'c0000000-0000-4000-8000-00000000000c', X = 'd0000000-0000-4000-8000-00000000000d';
+let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FOUT ') + m); if (!c) fails++; };
+const db = new PGlite();
+await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
+create role anon nologin; create role authenticated nologin;
+grant usage on schema public to anon, authenticated; grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated; create publication supabase_realtime;
+insert into auth.users values ('${B}','b@test.nl'),('${S}','s@test.nl'),('${X}','x@test.nl');`);
+// 016 maakt alleen Papieren en heeft Storage nodig: hier niet van belang
+for (const f of readdirSync(dir).filter(f => f.endsWith('.sql') && f < '020' && !f.startsWith('016')).sort()) await db.exec(read(f));
+const as = (uid, sql) => db.transaction(async tx => {
+  await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+  await tx.exec('set local role authenticated'); return (await tx.query(sql)).rows; });
+const weigert = (uid, sql) => as(uid, sql).then(() => false, () => true);
+await as(B, `insert into lists_tasks (name, notes) values ('Tandarts', 'geheim')`);
+const all = async () => JSON.stringify((await db.query(`select to_jsonb(t) r from lists_tasks t order by name`)).rows), before = await all();
+await as(B, `select lists_invite('s@test.nl')`);
+const inv = (await as(S, `select lists_share_status() s`))[0].s.received[0].id;
+await as(S, `select lists_accept_invite('${inv}')`);
+await as(X, `select lists_ensure_household()`);
+for (const [u, n] of [[B, 'Bjorn'], [S, 'Stéphanie'], [X, 'Vreemde']]) await as(u, `insert into lists_agendas (name, shared) values ('${n}', true)`);
+await db.exec(read('020_agenda_zetten.sql'));
+const now = JSON.parse(await all()); for (const x of now) { if (x.r.added_by === null) delete x.r.added_by; }
+ok(before === JSON.stringify(now), '020 loopt zonder fout, bestaande taken onveranderd');
+const id = (n) => `e0000000-0000-4000-8000-00000000000${n}`, D = '2027-01-05', rij = async (n) => (await db.query(`select *, day::text d from lists_tasks where id = '${id(n)}'`)).rows[0];
+const zet = (uid, naar, n, naam, rest = '') => `select lists_samen_zet('${naar}', '${id(n)}', '${naam}', '${D}'${rest})`, ev = async (u) => (await db.query(`select events e from lists_agendas where id = '${u}'`)).rows[0].e;
+await as(B, zet(B, S, 1, ' Etentje ', `, '19:00', 90, 'groen'`)); let t = await rij(1), e = await ev(S);
+ok(t.user_id === S && t.added_by === B && t.name === 'Etentje' && t.d === D && t.start_time === '19:00:00' && t.minutes === 90 && t.label === 'groen' && !t.done && !t.later, 'Bjorn zet een taak bij Stéphanie');
+ok(JSON.stringify(e) === JSON.stringify([[D, 1140, 90, 'Etentje', 'groen', 8, id(1)]]), 'ze staat meteen in de gedeelde kopie');
+await as(B, zet(B, S, 2, 'Ontbijt', `, '08:00'`)); await as(B, zet(B, S, 3, 'Zonder uur')); await as(B, zet(B, S, 4, 'Lunch', `, '12:00'`));
+ok((await db.query(`select string_agg(name, ',' order by sort_order) l from lists_tasks where user_id = '${S}' and day = '${D}'`)).rows[0].l === 'Ontbijt,Lunch,Etentje,Zonder uur', 'op volgorde van uur, zonder uur onderaan');
+await as(S, zet(S, B, 5, 'Van S')); ok((await rij(5)).user_id === B, 'en omgekeerd');
+ok((await as(S, `update lists_tasks set name = 'Etentje 2' where id = '${id(1)}' returning id`)).length === 1, 'Stéphanie kan ze daarna gewoon aanpassen');
+ok((await as(B, `update lists_tasks set name = 'x' where id = '${id(1)}' returning id`)).length === 0 && (await as(B, `select 1 from lists_tasks where user_id = '${S}'`)).length === 0, 'Bjorn kan haar taken niet rechtstreeks lezen of aanpassen');
+ok(await weigert(X, zet(X, S, 6, 'x')) && await weigert(B, zet(B, X, 6, 'x')) && await weigert(B, zet(B, B, 6, 'x')), 'niet bij iemand buiten het huishouden, en niet bij jezelf');
+ok(await db.transaction(async (tx) => { await tx.exec('set local role anon'); await tx.query(zet(0, S, 6, 'x')); }).then(() => false, () => true), 'niet ingelogd: geweigerd');
+ok(await weigert(B, zet(B, S, 6, ' ')) && await weigert(B, zet(B, S, 6, 'x', `, null, 0`)) && await weigert(B, zet(B, S, 6, 'x', `, null, null, 'zwart'`)) && await weigert(B, `select lists_samen_zet('${S}', '${id(6)}', 'x', null)`) && !(await rij(6)), 'lege naam, rare duur, rare kleur of geen dag: geweigerd');
+ok(await weigert(B, zet(B, S, 1, 'dubbel')) && (await ev(S)).length === 4, 'twee keer hetzelfde versturen maakt geen dubbele');
+await as(S, `insert into lists_tasks (id, name, day) values ('${id(7)}', 'Van haarzelf', '${D}')`);
+ok(await weigert(B, `select lists_samen_weg('${id(7)}')`) && await weigert(X, `select lists_samen_weg('${id(1)}')`), 'een taak van haarzelf kan Bjorn niet wissen, een buitenstaander niets');
+await as(B, `select lists_samen_weg('${id(2)}')`); ok(!(await rij(2)) && (await ev(S)).every((x) => x[6] !== id(2)) && (await ev(S)).length === 3, 'wat hij er zelf in zette wel, ook uit de kopie');
+await as(B, `select lists_samen_vink('${id(4)}', true)`); ok((await ev(S)).find((x) => x[6] === id(4))[5] === 9 && await weigert(B, `select lists_samen_weg('${id(4)}')`), 'afvinken werkt samen met de nieuwe vlag, en wat klaar is kan niet meer weg');
+await as(S, `update lists_agendas set shared = false`); ok(await weigert(B, zet(B, S, 8, 'x')), 'deelt ze haar agenda niet meer, dan kan er niets bij');
+console.log(fails ? `${fails} FOUT` : 'Alles in orde'); process.exit(fails ? 1 : 0);

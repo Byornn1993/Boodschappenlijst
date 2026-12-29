@@ -3,6 +3,11 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v154 (29/12, Bjorn: "Ik wil dat ik taken en eventen in stephanie haar agenda kan zetten + dat zij dat ook in mijne kan."; migratie 020):** wat je toevoegt terwijl je de pagina van de ander bekijkt, komt in die agenda (`agVoor`, `agAdd`): het vak in een dag, tikken op de tijdlijn en het vak in Overzicht. Het vak zegt voor wie het is. Tot v153 sprong Ordo dan terug naar je eigen agenda.
+- **Database:** `lists_samen_zet` zet de taak erbij en `lists_tasks.added_by` onthoudt wie dat deed. Alleen binnen het huishouden en zolang de ander deelt. Daarna is het een gewone taak van die persoon, met "Van Bjorn" op de kaart. Wie ze erin zette kan ze er weer uithalen zolang ze niet klaar is (`agDrop`, `lists_samen_weg`); de rest van andermans taken blijft onaanraakbaar.
+- De Brain dump blijft altijd van jezelf. Toevoegen bij de ander kan alleen met bereik; zonder bereik blijft je tekst staan.
+- Getest: migratietest 020 (15 controles) en rooktest met twee accounts op gsm- en laptopformaat (12 controles erbij), 419/419. Niet op een echte iPhone getest.
+
 **lists-v153 (29/12, Bjorn: "Op elke pagina op de gsm bovenaan is het een beetje wazig"):** fout van v152. De kop begon daar 18 px hoger, waardoor de titels en knoppen half onder de waas van iOS 26 onder de statusbalk zaten. Op zijn schermfoto (440 px breed) loopt die tot 28 px onder de veilige zone; de 30 px van v53 is dus het minimum en staat terug.
 - Alle pagina's en vensters nagekeken op gsm-formaat met de veilige zones van een iPhone. Ook Zoeken, Samen plannen, Google Agenda, Analytics en de fotokijker van Papieren begonnen in die strook (al langer): die staan nu ook lager.
 - De zachte vervaging van de kaarten bovenaan bij het scrollen in Overzicht (v152) is weg.
