@@ -3,6 +3,11 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v150 (29/12, Bjorn: "Datums selecteren op gsm werkt niet naar behoren"):** op zijn iPhone toonde de dagbalk boven de Planner de juiste week, maar kwam een tik terecht op een dag van een week eerder (30 dec gaf 24 dec). Te zien op zijn schermopname: de aangetikte plek lag een halve knop naast de knoppen.
+- **Vermoedelijke oorzaak:** de balk was een scrollvak van 20 weken dat tijdens het schuiven opnieuw werd opgebouwd en teruggezet. Op de iPhone kan het beeld dan ergens anders staan dan de knoppen. Niet na te bootsen in Chromium.
+- **Nu:** alleen de getoonde week, met de week ervoor en erna ernaast (`renderWeek`), en Ordo doet het vegen zelf (`weekSwipe`). Er is geen scrollpositie meer die kan afwijken. Je kunt nu ook onbeperkt ver vegen, en een andere week blijft staan als er iets binnenkomt; Vandaag, pijltjes en maandkiezer brengen je naar de gekozen dag. De strook van 14 dagen in Overzicht klikt niet meer vast en wordt niet onnodig teruggezet.
+- Rooktest: 6 controles erbij (echte tikken en vegen op gsm-formaat), 353/353. Niet op een echte iPhone getest. Geen databasewijziging.
+
 **lists-v149 (29/12, Bjorn: "ik wil dit als algemene huisstyl + bouw het echt in orde"):** nieuwe huisstijl "vallei" in heel Ordo en een derde weergave in de Planner. Eerst als live voorbeeld bijgewerkt met Bjorn. Geen databasewijziging.
 - **Stijl:** bergfoto (avond bij donker, ochtend bij licht, apart beeld voor staand), glazen panelen, wit of staalblauw voor wat gekozen is, goud alleen voor vandaag, nu en wat bijna afloopt. Alles staat in één blok onderaan de stijl ("Huisstijl vallei"); de variabelen daar gaan boven de oude gouden waarden. De hoogtelijnen worden niet meer geladen (bestanden staan er nog). Opstartscherm en logo zijn ongewijzigd.
 - **Overzicht** (`drawHome`): begroeting, snel toevoegen, de gekozen dag met de lijn van nu, de dag erna, de Brain dump en een strook van 14 dagen. Elk toestel opent er één keer op (nieuwe sleutel `lists-pl-view`), daarna onthoudt Ordo de gekozen weergave. Sneeuw alleen hier, in het donkere thema.

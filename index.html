@@ -394,16 +394,15 @@ li.card.pl-lifted { opacity: .3; }
 
 @media (max-width: 720px) {
   .pl-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
-  /* veegbare dagbalk, 7 dagen in beeld, rastert per dag */
-  .pl-week .wk-scroll { display: flex; gap: 4px; padding-top: 10px; margin-top: -10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-    -webkit-overflow-scrolling: touch; position: relative; }
-  .pl-week .wk-scroll::-webkit-scrollbar { display: none; }
-  .pl-week .wk-scroll > button { flex: 0 0 calc((100% - 24px) / 7); scroll-snap-align: none; }
-  /* 3/12 (Bjorn): de dagbalk schuift per week, maandag t/m zondag; één veeg = één week */
-  .pl-week .wk-scroll > button.mon { scroll-snap-align: start; scroll-snap-stop: always; }
-  .pl-week .wk-scroll > button[data-m]::before { content: attr(data-m); position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+  /* Dagbalk: één week in beeld, de week ervoor en erna staan ernaast klaar. Schuiven doet weekSwipe zelf, niet de browser:
+     op de iPhone kon het beeld een andere week tonen dan waar je tik terechtkwam (Bjorn 29/12). */
+  .pl-week .wk-scroll { position: relative; overflow: hidden; padding-top: 10px; margin-top: -10px; touch-action: pan-y; }
+  .pl-week .wk-pg { display: flex; gap: 4px; } .pl-week .wk-pg > button { flex: 1 1 0; min-width: 0; }
+  .pl-week .wk-pg.vorig, .pl-week .wk-pg.volgend { position: absolute; top: 10px; left: calc(-100% - 4px); width: 100%; visibility: hidden; } .pl-week .wk-pg.volgend { left: calc(100% + 4px); }
+  .pl-week .schuift .wk-pg { visibility: visible; will-change: transform; }
+  .pl-week .wk-pg > button[data-m]::before { content: attr(data-m); position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
     font: 700 var(--fs-micro) var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
-  .pl-week .wk-scroll > button[data-m] { padding-top: 9px; }
+  .pl-week .wk-pg > button[data-m] { padding-top: 9px; }
   .pl-week button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 52px; padding: 6px 0;
     border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--muted); cursor: pointer; font: 600 var(--fs-xs) var(--font-body); }
   .pl-week button b { font: 700 var(--fs-input) var(--font-display); color: var(--fg); }
@@ -1870,7 +1869,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .section-label, .sh-sec > span { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0; }
 /* 5. Laatste hoofdletterlabels in gewone schrijfwijze (en ook grijs) */
 .tag, .total small, .invite small, .tl.week .tl-day small { color: var(--muted); text-transform: none; letter-spacing: 0; }
-.pl-week .wk-scroll > button[data-m]::before { text-transform: none; letter-spacing: 0; color: var(--muted); }
+.pl-week .wk-pg > button[data-m]::before { text-transform: none; letter-spacing: 0; color: var(--muted); }
 /* 2. Lijsten (Boodschappen, Vast, Huisvader) als rijen zonder kader, zoals de Planner */
 .list:not(.plan) { background: none; border: 0; border-radius: 0; }
 .list:not(.plan) > li { padding-inline: 4px; }
@@ -2034,9 +2033,9 @@ body.plan.hm:not(.out) header .ttl { visibility: hidden; }
 .hm-nu::before { content: "Nu"; } .hm-nu i { order: 0; flex: 1; height: 1.5px; background: linear-gradient(90deg, var(--vl-goud), color-mix(in srgb, var(--vl-goud) 15%, transparent)); } .hm-nu b { font-weight: 500; }
 .hm-leeg { margin: 4px 0; font-size: 14px; color: var(--vl-zacht); }
 /* de komende 14 dagen */
-.hm-dagen { flex: none; display: flex; gap: 2px; padding: 5px; margin-bottom: 16px; border-radius: 22px; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.hm-dagen { flex: none; display: flex; gap: 2px; padding: 5px; margin-bottom: 16px; border-radius: 22px; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); overflow-x: auto; scrollbar-width: none; }
 .hm-dagen::-webkit-scrollbar, .hm-k ul::-webkit-scrollbar { display: none; }
-.hm-dagen button { flex: 1 0 74px; scroll-snap-align: start; text-align: left; padding: 9px 6px 9px 12px; border: 0; border-radius: 16px; background: none; color: var(--vl-fg); font: 500 13px/1.25 var(--font-body); cursor: pointer; }
+.hm-dagen button { flex: 1 0 74px; text-align: left; padding: 9px 6px 9px 12px; border: 0; border-radius: 16px; background: none; color: var(--vl-fg); font: 500 13px/1.25 var(--font-body); cursor: pointer; }
 .hm-dagen button:hover { background: color-mix(in srgb, var(--vl-fg) 7%, transparent); } .hm-dagen button[aria-pressed="true"] { background: color-mix(in srgb, var(--vl-fg) 18%, transparent); }
 .hm-dagen b { display: block; font-size: 19px; font-weight: 600; } .hm-dagen span { display: flex; align-items: center; gap: 3px; height: 12px; margin-top: 3px; font-size: 11px; color: var(--vl-zacht); }
 .hm-dagen i { width: 5px; height: 5px; border-radius: 50%; background: var(--vl-fg); } .hm-dagen i.werk { width: 12px; border-radius: 3px; background: var(--shift-line); }
@@ -3418,41 +3417,63 @@ narrow.addEventListener?.("change", () => renderTasks());
 let dragSuppress = 0;
 
 // Telefoon: dagbalk met een stip als er iets open staat, en de Brain dump vast ernaast.
-// met de vinger door de dagen vegen. 4 weken terug tot 16 weken vooruit (rond de gekozen dag);
-// telkens 7 dagen in beeld. Kies je een dag buiten beeld (Vandaag, pijltjes), dan schuift de balk naar die week.
-const WK_BACK = 4, WK_AHEAD = 16;
-let wkFrom = null;
+// Eén week in beeld (wkMon = de maandag ervan). Zijwaarts vegen toont een andere week en laat de gekozen dag staan;
+// kies je een andere dag (tik, pijltjes, Vandaag, maandkiezer), dan springt de balk naar de week van die dag.
+let wkMon = null, wkDay = null, wkBusy = false, wkLate = false;
 const mondayOf = k => addDays(k, -((dparse(k).getDay() + 6) % 7));
 function renderWeek() {
-  const t0 = today(), selMon = mondayOf(plDay);
-  if (!wkFrom || plDay < addDays(wkFrom, 7) || plDay > addDays(wkFrom, (WK_BACK + WK_AHEAD) * 7 - 7)) wkFrom = addDays(selMon, -WK_BACK * 7);
+  if (wkBusy) { wkLate = true; return; } // onder je vinger niets vervangen, straks opnieuw
+  if (!wkMon || plDay !== wkDay) { wkMon = mondayOf(plDay); wkDay = plDay; }
+  const t0 = today(), box = $("plWeek");
   let sc = $("plWeekScroll");
-  if (!sc) { sc = el("div", "wk-scroll"); sc.id = "plWeekScroll"; }
-  const keep = sc.scrollLeft, firstRender = !sc.isConnected || !sc.childElementCount;
-  const btns = Array.from({ length: (WK_BACK + WK_AHEAD) * 7 }, (_, i) => {
-    const k = addDays(wkFrom, i), b = el("button"); b.dataset.k = k;
-    if (dparse(k).getDate() === 1) b.dataset.m = fmtShort.format(dparse(k)).replace(/^\d+\s*/, "").replace(".", "");
-    b.type = "button"; b.className = (k === t0 ? "today" : "") + (dparse(k).getDay() === 1 ? " mon" : ""); b.setAttribute("aria-pressed", !plDump && k === plDay);
-    b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2)); const n = el("b", null, dparse(k).getDate()); b.append(n);
-    if (groupOf(k).length) b.append(el("i"));
-    b.setAttribute("aria-label", dayLong(k)); b.onclick = () => { plDay = k; plDump = false; renderTasks(); };
-    return b;
-  });
+  if (!sc) { sc = el("div", "wk-scroll"); sc.id = "plWeekScroll"; weekSwipe(sc); }
+  const page = (n, cls) => {
+    const pg = el("div", "wk-pg" + cls);
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(wkMon, n * 7 + i), b = el("button"); b.dataset.k = k;
+      if (dparse(k).getDate() === 1) b.dataset.m = fmtShort.format(dparse(k)).replace(/^\d+\s*/, "").replace(".", "");
+      b.type = "button"; b.className = k === t0 ? "today" : ""; b.setAttribute("aria-pressed", !plDump && k === plDay);
+      b.append(WEEKDAYS[dparse(k).getDay()].slice(0, 2), el("b", null, dparse(k).getDate()));
+      if (groupOf(k).length) b.append(el("i"));
+      b.setAttribute("aria-label", dayLong(k)); b.onclick = () => { plDay = k; plDump = false; renderTasks(); };
+      pg.append(b);
+    }
+    return pg;
+  };
+  sc.replaceChildren(page(-1, " vorig"), page(0, ""), page(1, " volgend"));
   const dump = el("button", "dumpbtn"); dump.type = "button"; dump.setAttribute("aria-pressed", plDump);
   dump.append("Dump"); dump.append(el("b", null, groupOf("dump").length));
   dump.setAttribute("aria-label", "Brain dump"); dump.onclick = () => { plDump = !plDump; renderTasks(); };
-  sc.replaceChildren(...btns);
-  if (sc.parentNode !== $("plWeek")) $("plWeek").replaceChildren(sc, dump);
-  else $("plWeek").querySelector(".dumpbtn")?.replaceWith(dump);
-  sc.scrollLeft = keep;
-  // Scrollpositie: behouden; alleen naar de week van de gekozen dag schuiven als die dag niet (volledig) in beeld is.
-  requestAnimationFrame(() => {
-    const sel = sc.querySelector(`[data-k="${plDay}"]`), mon = sc.querySelector(`[data-k="${selMon}"]`);
-    if (!sel || !mon) return;
-    if (!firstRender) sc.scrollLeft = keep;
-    const l = sel.offsetLeft - sc.offsetLeft, r = l + sel.offsetWidth, inView = l >= sc.scrollLeft - 1 && r <= sc.scrollLeft + sc.clientWidth + 1;
-    if (firstRender || !inView) sc.scrollTo({ left: mon.offsetLeft - sc.offsetLeft, behavior: firstRender || MQ.reduce.matches ? "auto" : "smooth" });
+  if (sc.parentNode !== box) box.replaceChildren(sc, dump); else box.querySelector(".dumpbtn")?.replaceWith(dump);
+}
+// De balk volgt je vinger. Ver of snel genoeg losgelaten: een week verder of terug, anders veert ze terug.
+function weekSwipe(sc) {
+  let id = null, x0, y0, t0, dx, on = false, w = 0, stil = 0;
+  const zet = (x, ms) => { for (const p of sc.children) { p.style.transition = ms ? `transform ${ms}ms var(--ease-out)` : "none"; p.style.transform = x ? `translateX(${x}px)` : ms ? "translateX(0)" : ""; } };
+  const klaar = n => { sc.classList.remove("schuift"); wkBusy = false; if (n) wkMon = addDays(wkMon, n * 7); if (n || wkLate) { wkLate = false; renderWeek(); } else zet(0); };
+  sc.addEventListener("pointerdown", e => {
+    if (wkBusy || e.button || !e.isPrimary) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; on = false; w = sc.clientWidth + 4;
   });
+  sc.addEventListener("pointermove", e => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0;
+    if (!on) {
+      if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(e.clientY - y0) * 1.2) return;
+      on = wkBusy = true; x0 = e.clientX; sc.classList.add("schuift"); try { sc.setPointerCapture(id); } catch {}
+    }
+    dx = Math.max(-w, Math.min(w, e.clientX - x0)); zet(dx);
+  });
+  const los = e => {
+    if (e.pointerId !== id) return; id = null;
+    if (!on) return; on = false; stil = Date.now() + 350;
+    const snel = Math.abs(dx) / Math.max(1, performance.now() - t0) > .3 && Math.abs(dx) > 20;
+    const n = e.type !== "pointercancel" && (snel || Math.abs(dx) > w * .35) ? -Math.sign(dx) : 0, ms = MQ.reduce.matches ? 0 : 220;
+    if (!ms) return klaar(n);
+    zet(-n * w, ms); setTimeout(klaar, ms + 20, n);
+  };
+  for (const t of ["pointerup", "pointercancel"]) sc.addEventListener(t, los);
+  sc.addEventListener("click", e => { if (Date.now() < stil) { e.stopPropagation(); e.preventDefault(); } }, true); // het einde van een veeg is geen tik
 }
 
 // Brain dump: geanimeerd lampje i.p.v. "zonder dag". De Planner tekent vaak opnieuw;
@@ -4429,7 +4450,7 @@ function drawHome() {
     const d = addDays(t0, i), items = hmOf(d).filter(z => !z.af), b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", d === k); b.setAttribute("aria-label", `${dayLong(d)}, ${items.length} open`);
     b.append(i ? cap(WEEKDAYS[dparse(d).getDay()].slice(0, 2)) + (d.endsWith("-01") ? " " + fmtShort.format(dparse(d)).replace(/^\d+\s*/, "").replace(".", "") : "") : "Vandaag", el("b", null, +d.slice(8)));
     const s = el("span"); s.append(...items.slice(0, 4).map(z => el("i", z.werk ? "werk" : ""))); if (items.length > 4) s.append(`+${items.length - 4}`); b.append(s);
-    b.onclick = () => { plSel = plDay = d; plDump = false; delete hmPage.querySelector(".hm-k.dag ul").dataset.nu; drawHome(); }; return b; })); st.scrollLeft = x;
+    b.onclick = () => { plSel = plDay = d; plDump = false; delete hmPage.querySelector(".hm-k.dag ul").dataset.nu; drawHome(); }; return b; })); if (st.scrollLeft !== x) st.scrollLeft = x;
 }
 // wat Ordo uit je tekst begrijpt, terwijl je typt (zelfde herkenning als elders in de Planner)
 function hmParse() {
@@ -4633,7 +4654,7 @@ function glide(sc, step, i, behavior = Math.abs(sc.scrollLeft - i * step) > 20 *
 }
 for (const t of ["wheel", "pointerdown"]) $("plBoard").addEventListener(t, () => { gliding = null; }, { capture: true, passive: true });
 function shiftDays(n) {
-  if (narrow.matches) { plDay = addDays(plDay, n); plDump = false; renderTasks(); return; }
+  if (narrow.matches) { plDay = addDays(plDay, n); wkDay = null; plDump = false; renderTasks(); return; }
   const [sc, step] = scroller(); if (!sc) return;
   // naar de maandag van de volgende week; terug = naar de maandag van deze week, of van de vorige als je al op een maandag staat
   const cur = glideTo(sc) ?? sc.scrollLeft / step;
@@ -4687,7 +4708,7 @@ function shiftDays(n) {
 $("plPrev").onclick = () => shiftDays(-1);
 $("plNext").onclick = () => shiftDays(1);
 $("plToday").onclick = () => {
-  const t0 = today(); plDay = plSel = t0; plDump = false; tlScroll = null;
+  const t0 = today(); plDay = plSel = t0; wkDay = null; plDump = false; tlScroll = null;
   if (narrow.matches) { renderTasks(); return; }
   renderTasks();
   const [sc, step] = scroller();
@@ -4811,7 +4832,7 @@ function mpGo(d) { const m = addMonths(mpMonth, d); if (m < MP_FROM || m > MP_TO
 function mpPick(k) {
   if (Date.now() < mpNoTap) return; // de tik na een veeg kiest geen dag
   closeMonthPanel(); tlScroll = null;
-  if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
+  if (narrow.matches) { plDay = k; plSel = k; wkDay = null; plDump = false; renderTasks(); return; }
   plSel = k; renderTasks();
   const [sc, step] = scroller();
   if (sc) glide(sc, step, clampIdx(dayIdx(weekStart(k))));
@@ -4873,7 +4894,7 @@ const daysAgo = k => Math.round((dparse(today()) - dparse(k)) / 864e5);
 function closeLate() { if ($("lateMenu").hidden) return; $("lateMenu").hidden = true; $("plLate").setAttribute("aria-expanded", "false"); }
 function goDay(k) {
   tlScroll = null;
-  if (narrow.matches) { plDay = k; plSel = k; plDump = false; renderTasks(); return; }
+  if (narrow.matches) { plDay = k; plSel = k; wkDay = null; plDump = false; renderTasks(); return; }
   plSel = k; renderTasks();
   const [sc, step] = scroller();
   if (sc) glide(sc, step, clampIdx(dayIdx(weekStart(k))));

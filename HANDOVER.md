@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v149 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v150 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v150** (29/12): dagbalk op de gsm herbouwd (één week, eigen veegbeweging), omdat een tik op de iPhone op een andere week terechtkwam. Geen databasewijziging.
 - **lists-v149** (29/12): nieuwe huisstijl "vallei" (bergfoto, glas) in heel Ordo, weergave Overzicht in de Planner, paneel rechts ook in smallere vensters. Geen databasewijziging.
 - **lists-v148** (24/12): komende keren van een herhaling (↻) zijn te verslepen in de agenda, alleen voor die dag. Geen databasewijziging.
 - **lists-v147** (24/12): bij een herhaling één komende dag verwijderen (kolom `skips`, migratie 018).

@@ -144,7 +144,8 @@ try {
 
     // Nieuw blok: tik, greepje een uur omlaag trekken (vinger), dan pas typen (lists-v105)
     {
-      const p0 = await slot(page, 16);
+      // de taak van hierboven staat op een uur dat van de klok afhangt: niet erop tikken
+      const p0 = await slot(page, await page.evaluate(() => tasks.some((t) => t.day === plDay && t.startTime >= '14:00' && t.startTime < '18:00') ? 20 : 16));
       if (p0) {
         await page.touchscreen.tap(p0.x, p0.y + 4); await page.waitForTimeout(400);
         const g = await page.locator('.tl-new .tl-new-grip').boundingBox();
@@ -251,6 +252,25 @@ try {
     await tabs(page, L, touch, 'gsm-staand');
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
+  }
+
+  // ── Gsm: dagbalk boven de Planner (Bjorn 29/12: een tik kwam op een dag van een andere week terecht) ──
+  {
+    const L = 'gsm dagbalk', touch = true, { ctx, page, errors } = await open(L, { width: 393, height: 852 }, touch, 'light');
+    await tap(page, touch, '#tabTask'); await page.evaluate(() => { setMode('cal'); }); await page.waitForTimeout(400);
+    const staat = () => page.evaluate(() => { const r = document.querySelector('#plWeekScroll').getBoundingClientRect(), b = [...document.querySelectorAll('#plWeekScroll button')].filter((x) => { const q = x.getBoundingClientRect(); return getComputedStyle(x).visibility === 'visible' && q.left >= r.left - 1 && q.right <= r.right + 1; }); return { dagen: b.map((x) => x.dataset.k), aan: b.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.dataset.k), dag: plDay, ma: mondayOf(plDay) }; });
+    const tik = async (i) => { const q = await page.locator('#plWeekScroll .wk-pg:not(.vorig):not(.volgend) button').nth(i).boundingBox(); await page.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); await page.waitForTimeout(120); };
+    const veeg = async (naar) => { const q = await page.locator('#plWeekScroll').boundingBox(), y = q.y + q.height / 2, x = q.x + q.width / 2; await fingerDrag(ctx, page, x - naar * 90, y, x + naar * 90, y, { steps: 8, hold: 0 }); await page.waitForTimeout(500); };
+    const fout = []; const zeven = async (wat) => { for (const i of [2, 3, 6, 0, 4, 5, 1]) { const voor = (await staat()).dagen; await tik(i); const na = await staat(); if (voor.length !== 7 || na.dag !== voor[i] || na.aan.join() !== voor[i] || na.dagen.join() !== voor.join()) fout.push(`${wat} ${i}: ${JSON.stringify(na)}`); } };
+    await zeven('deze week'); const w0 = await staat();
+    await veeg(-1); const w1 = await staat(); const dag1 = w1.dag === w0.dag && w1.aan.length === 0 && w1.dagen[0] > w0.dagen[6]; await page.evaluate(() => renderTasks()); const blijft = (await staat()).dagen.join() === w1.dagen.join(); await zeven('na vegen');
+    await veeg(1); await veeg(1); const w2 = await staat(); await zeven('terug');
+    check(`${L}: elke tik kiest de dag die je ziet, ook na vegen`, !fout.length, fout.slice(0, 2).join(' | '));
+    check(`${L}: vegen toont een week verder of terug en laat de gekozen dag staan`, dag1 && blijft && w2.dagen[6] < w0.dagen[0], JSON.stringify([w0, w1, w2]).slice(0, 400));
+    await tap(page, touch, '#plToday'); await page.waitForTimeout(150); const v = await staat(); await veeg(-1); await tap(page, touch, '#plToday'); await page.waitForTimeout(150); const v2 = await staat();
+    check(`${L}: Vandaag brengt je altijd terug`, v.aan.length === 1 && v.dag === await page.evaluate(() => today()) && v2.dagen.join() === v.dagen.join() && v2.aan.length === 1);
+    await page.evaluate(() => { for (let i = 0; i < 9; i++) shiftDays(1); }); const p9 = await staat(); check(`${L}: pijltjes: de balk volgt de dag`, p9.aan.join() === p9.dag && p9.dagen[0] === p9.ma);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
 
   // ── Gsm liggend: tabbladen ──
