@@ -2,7 +2,7 @@
 // De pagina komt eerst van het netwerk (zo zie je updates meteen), zonder bereik uit de cache.
 // Iconen, het Supabase-script en lettertypes komen uit de cache en worden op de achtergrond ververst.
 // De database (supabase.co) gaat nooit via de cache: daarvoor heeft de app een eigen wachtrij.
-const CACHE = "lists-v148";
+const CACHE = "lists-v149";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
 const SHELL = ["./", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", SUPABASE_JS]; // lists-v76: opstartbeelden niet meer vooraf (zie splash())
 const INDEX = new URL("./", self.registration.scope).href;
@@ -54,7 +54,7 @@ async function asset(req, e) {
   return net;
 }
 
-// Opstartbeelden (splash/…jpg): eigen bewaarplek die een update overleeft. Pas ophalen als het beeld nodig is (alleen het huidige seizoen),
+// Opstartbeelden (splash/…jpg) en, sinds lists-v149, de bergfoto (achtergrond/…jpg; nieuwe foto = nieuwe bestandsnaam): eigen bewaarplek die een update overleeft. Pas ophalen als het beeld nodig is (alleen het huidige seizoen),
 // daarna altijd uit deze bewaarplek: zo wordt elk beeld maar één keer gedownload (2/12, Bjorn: zuinig met data, offline hoeft niet per se).
 const SPLASH = "splash-seizoen-4"; // lists-v110: opnieuw vullen (zoals Aurum v85), want -3 kon een oud beeld uit de browsercache bevatten; oude bewaarplekken worden gewist
 async function splash(req) {
@@ -77,7 +77,7 @@ self.addEventListener("fetch", e => {
   // Manifest (naam + icoon van de app): altijd eerst het netwerk, zodat een naamswijziging meteen zichtbaar is.
   if (url.href.startsWith(self.registration.scope) && url.pathname.endsWith(".webmanifest"))
     return e.respondWith(fresh(req));
-  if (url.href.startsWith(self.registration.scope) && url.pathname.includes("/splash/") && url.pathname.endsWith(".jpg")) return e.respondWith(splash(req));
+  if (url.href.startsWith(self.registration.scope) && /\/(splash|achtergrond)\//.test(url.pathname) && url.pathname.endsWith(".jpg")) return e.respondWith(splash(req));
   const own = url.href.startsWith(self.registration.scope) && !url.pathname.endsWith("/sw.js");
   if (own || req.url === SUPABASE_JS || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com")
     e.respondWith(asset(req, e));

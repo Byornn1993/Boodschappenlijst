@@ -3,6 +3,14 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v149 (29/12, Bjorn: "ik wil dit als algemene huisstyl + bouw het echt in orde"):** nieuwe huisstijl "vallei" in heel Ordo en een derde weergave in de Planner. Eerst als live voorbeeld bijgewerkt met Bjorn. Geen databasewijziging.
+- **Stijl:** bergfoto (avond bij donker, ochtend bij licht, apart beeld voor staand), glazen panelen, wit of staalblauw voor wat gekozen is, goud alleen voor vandaag, nu en wat bijna afloopt. Alles staat in één blok onderaan de stijl ("Huisstijl vallei"); de variabelen daar gaan boven de oude gouden waarden. De hoogtelijnen worden niet meer geladen (bestanden staan er nog). Opstartscherm en logo zijn ongewijzigd.
+- **Overzicht** (`drawHome`): begroeting, snel toevoegen, de gekozen dag met de lijn van nu, de dag erna, de Brain dump en een strook van 14 dagen. Elk toestel opent er één keer op (nieuwe sleutel `lists-pl-view`), daarna onthoudt Ordo de gekozen weergave. Sneeuw alleen hier, in het donkere thema.
+- **Panelen:** het paneel rechts werkt nu ook in vensters tot 1180 px; daar is er plaats voor de Brain dump of het paneel, dus het ene schuift dicht als het andere opent (`togglePanel`). In Overzicht schuift de tijdlijn van de gekozen dag open.
+- Vensters (Zoeken, Google Agenda, Plan in) zijn in het lichte thema echt licht, en Plan in is op de laptop niet hoger dan nodig.
+- `sw.js`: de foto's staan in de blijvende bewaarplek, zodat een update ze niet opnieuw downloadt.
+- Rooktest: 26 controles erbij, 347/347 (v148 had er 321, allemaal nog goed). Niet op een echte iPhone getest.
+
 **lists-v148 (24/12, Bjorn: "ik wil die gym-momenten in de agenda ook nog die dag zelf kunnen verslepen"):** blokken met een ↻ kon je niet verslepen. Nu wel (`repDrag`, muis en lang indrukken op de gsm), voor alles wat herhaalt: die ene keer wordt een losse taak op de nieuwe plaats en de herhaling slaat die dag over (`skipDay`). Ongedaan maken kan.
 - De eerstvolgende keer van een wekelijkse training op een ander uur slepen, geldt ook alleen voor die dag. Bij andere herhalende taken schuift het uur nog altijd voor de hele reeks mee.
 - Een training die je zelf versleept, blijft staan waar je ze zet, ook op een dienst (`training.keep`).

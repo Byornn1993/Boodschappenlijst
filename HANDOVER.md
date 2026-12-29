@@ -7,7 +7,7 @@ Dit document is bedoeld voor een nieuwe Claude-sessie zonder voorkennis. Lees di
 - **Projectmap:** `C:\Users\Gebruiker\OneDrive\Documenten\Magnus Opus\Ordo app`
 - **Live:** https://byornn1993.github.io/Boodschappenlijst/
 - **Code:** https://github.com/Byornn1993/Boodschappenlijst (publiek, branch `main`)
-- **Stand van dit document:** 23 december 2026
+- **Stand van dit document:** 29 december 2026
 
 ---
 
@@ -17,7 +17,7 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 
 | Tabblad | Wat | Gedeeld? |
 |---|---|---|
-| **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, eigen kleur, subtaken, notities en herhalen. Twee weergaven: **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). Het vergrootglas zoekt in alle taken en klussen, ook wat al klaar of opgeruimd is. | Nee, privé |
+| **Planner** (vroeger Thuis) | Planner in de stijl van Ellie: **Brain dump** (zonder dag) + een kolom per dag, met begintijd, duur, eigen kleur, subtaken, notities en herhalen. Drie weergaven: **Overzicht** (je dag in één oogopslag), **Kalender** (week met uren) en **Taken** (dagkolommen + tijdlijn). Een taak kan gekoppeld zijn aan een andere lijst (bv. "Winkelen" aan Boodschappen). Het vergrootglas zoekt in alle taken en klussen, ook wat al klaar of opgeruimd is. | Nee, privé |
 | **Boodschappen** | Wat je nu moet kopen. Afvinken = "In mandje", sorteren per afdeling, suggesties van eerder gebruikte items. | **Ja**, met het huishouden |
 | **Vast** | Vaste items die je met één knop op Boodschappen zet. | **Ja**, met het huishouden |
 | **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Bij een garantie stelt Ordo de einddatum voor: twee jaar na aankoop. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel; na de eerste keer bekijken ook op het toestel zelf. | Nee, privé |
@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v148 (24/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v149 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v149** (29/12): nieuwe huisstijl "vallei" (bergfoto, glas) in heel Ordo, weergave Overzicht in de Planner, paneel rechts ook in smallere vensters. Geen databasewijziging.
 - **lists-v148** (24/12): komende keren van een herhaling (↻) zijn te verslepen in de agenda, alleen voor die dag. Geen databasewijziging.
 - **lists-v147** (24/12): bij een herhaling één komende dag verwijderen (kolom `skips`, migratie 018).
 - **lists-v146** (24/12): ook wekelijkse en zelf ingetypte trainingen ("GYM: ...") schuiven mee met een dienst; met iemand erbij ("met Dylan") blijven ze staan.
@@ -84,7 +85,7 @@ Onderhoud: zie het onderhoudsplan van 5/12 (Claude-project, `rapporten/2026-12-0
 - Delen van Boodschappen en Vast: uitnodigen op e-mailadres via de knop **Delen** onderaan, de ander accepteert of weigert, "Stoppen met delen" geeft ieder een eigen kopie. De databasefuncties kijken niet naar de winkels; de app onthoudt ze en zet ze terug, bij beginnen en bij stoppen (`keepShops`). Live sinds 12 november.
 - Werkt offline: wijzigingen gaan in een wachtrij op het toestel en worden verstuurd zodra er bereik is. De app zelf opent ook zonder bereik (service worker) en toont dan de laatst bekende lijsten, ook als de login intussen verlopen is.
 - Realtime: wijzigingen op het ene toestel verschijnen meteen op het andere (en bij Stéphanie).
-- Licht en donker thema, huisstijl goud/antraciet. Gsm: menubalk onderaan (staand) of icoonstrook links (liggend). Laptop: zijbalk links (zie hieronder).
+- Licht en donker thema, huisstijl "vallei" (sinds v149). Gsm: menubalk onderaan (staand) of icoonstrook links (liggend). Laptop: zijbalk links (zie hieronder).
 - **Design-standaard (28/11, avond, `lists-v26`):** Ordo volgt nu `../DESIGN-STANDAARD.md` (Aurum als norm). Alleen CSS + een ondertitel, geen nieuwe functies, geen databasewijziging. Details: [LOGBOEK.md](LOGBOEK.md), onderaan.
 
 **Nog niet echt getest (eerlijk):**
@@ -219,7 +220,7 @@ Op het toestel (localStorage): `lists-auth` (login), `lists-queue-<gebruiker>` (
 - **Vandaag/Later en Persoonlijk/Sales:** op de telefoon één lijst tegelijk met een schakelaar (Bjorn koos dat boven twee smalle kolommen), op de laptop naast elkaar. Geen automatisch verschuiven om middernacht en geen labeltjes zoals "van gisteren" (Bjorns wens). Gekoppelde taken staan altijd bij Vandaag (afgedwongen in de database).
 - **Planner zoals Ellie, in eigen huisstijl (27 nov):** Bjorn wil uiteindelijk Google Agenda kunnen laten vallen. Fase 1 = basis Ellie (dit), fase 2 meldingen is geschrapt (gebruikt hij niet), fase 3 = delen met Stéphanie + ploegenrooster. Alle nieuwe kolommen zijn optioneel zodat de oude app-versie bleef werken tot de push. Doorschuiven naar vandaag schrijft niets naar de database; dat gebeurt pas bij een handeling.
 - **Navigatie (28/11 avond, vervangt "menubalk onderaan, ook op de laptop"):** Bjorn koos voor één familie met Aurum: zijbalk links vanaf 900 px, in de Planner een icoonstrook van 64 px (keuze B). Gsm ongewijzigd.
-- **Huisstijl:** kleuren #101418, #2C3E50, #B08D57, #DCC9A6, #FBF6EE; achtergrondgloed op een vaste laag; doorschijnende kaarten met gouden rand. Dezelfde stijl als Be Strong en Be finance.
+- **Huisstijl "vallei" (29/12, Bjorn: "ik wil dit als algemene huisstyl"; vervangt goud/antraciet):** bergfoto op een vaste laag (`.vl-foto`), glazen panelen, wit (donker) of staalblauw (licht) voor gekozen, goud alleen voor vandaag en nu. Alles onderaan de stijl in `index.html`. De andere apps volgen nog.
 
 ---
 

@@ -18,11 +18,11 @@ Nieuw hier? Lees eerst [HANDOVER.md](HANDOVER.md): wat de app is, hoe hij werkt,
 - Eén logische wijziging per commit, Nederlandse commitboodschap, eindigend met de Co-Authored-By-regel.
 
 ## Stijl (Bjorns voorkeuren)
-- Huisstijl: #101418 (antraciet), #2C3E50, #B08D57 (goud), #DCC9A6, #FBF6EE. Donker en licht thema.
+- Huisstijl "vallei" (sinds 29/12, alle apps): bergfoto, glazen panelen, dunne grote titels. Gekozen/hoofdknop = #E3EAF8 (donker) of #2B3C5E (licht); goud (#F0C987 / #7A5517) alleen voor vandaag en nu. Variabelen: blok "Huisstijl vallei" onderaan de stijl. Donker en licht thema.
 - Mobiel eerst (iPhone, ook vanaf het beginscherm), maar ook goed op de laptop. Tikvlakken minstens 44 px.
 - Eenvoud boven extra's. "Ongedaan maken" in plaats van bevestigingsvensters.
 - Menubalk onderaan, ook op de laptop. Twee lijsten op één pagina: telefoon = schakelaar, laptop = twee kolommen.
-- Dezelfde stijl als Be Strong en Be finance: achtergrondgloed op een vaste laag, doorschijnende kaarten met gouden rand, `--surface` dekkend.
+- Be Strong, Be finance en Our Network hebben nog de oude gouden stijl; ze volgen later. `--surface` blijft dekkend.
 
 ## Harde regels
 - **Geen productiemigratie zonder expliciet "ja" van Bjorn.** Schrijf ze in `supabase/migrations/00X_….sql`, test ze met een script in `tests/db/`, leg uit wat ze doet. Daarna (met zijn ok): uitvoeren in de SQL Editor via zijn Chrome, voor en na tellen, datum in `supabase/migrations/LOG.md`.

@@ -11,6 +11,7 @@
 // kleuren in de agenda (Google, diensten, je eigen keuze), zoeken in je taken, de reservekopie, de garantie die zichzelf uitrekent,
 // snel klikken op de pijltjes en vlot van veld naar veld of knop in het blad van een klus of document,
 // trainingen inplannen rond je diensten, zeggen hoe het gaat, en een training die meeschuift met een nieuwe dienst.
+// Overzicht (toevoegen, afvinken, andere dag, paneel rechts) en de panelen in een smal laptopvenster.
 // Faalt bij een JavaScript-fout, een pagina die zijwaarts scrolt of een handeling die niet in de database komt.
 //
 // Starten (in de map B lists):  node tests/rooktest.mjs
@@ -39,12 +40,14 @@ const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? '  ok  ' : ' FOUT '} ${name}${extra ? ' — ' + extra : ''}`); };
 const browser = await chromium.launch();
 
-async function open(label, viewport, touch, theme, clock) { // clock: bv. '2027-01-02T10:00:00' om op een andere dag te testen
+async function open(label, viewport, touch, theme, clock, view = 'tasks') { // view: null = zoals een toestel dat Ordo voor het eerst opent (Overzicht)
+  // clock: bv. '2027-01-02T10:00:00' om op een andere dag te testen
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, colorScheme: theme === 'light' ? 'light' : 'dark' });
   // Opstartscherm: vandaag al gezien, dus de app opent meteen (sneller testen), thema vooraf gekozen. De eenmalige veegtip (na 1,5 s) komt anders over een melding heen.
   await ctx.addInitScript((t) => {
     try { localStorage.setItem('lists-theme', t); localStorage.setItem('lists-swipe-tip', '1'); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); } catch (e) {}
   }, theme);
+  if (view) await ctx.addInitScript((v) => { try { if (!localStorage.getItem('lists-pl-view')) localStorage.setItem('lists-pl-view', v); } catch (e) {} }, view);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -397,7 +400,7 @@ try {
   for (const mode of ['cal', 'tasks']) {
     const L = `laptop maandag (${mode === 'cal' ? 'Kalender' : 'Taken'})`;
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, colorScheme: 'dark' });
-    await ctx.addInitScript((m) => { try { localStorage.setItem('lists-theme', 'dark'); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); localStorage.setItem('lists-pl-mode', m); } catch (e) {} }, mode);
+    await ctx.addInitScript((m) => { try { localStorage.setItem('lists-theme', 'dark'); localStorage.setItem('mo-splash-ordo', (() => { const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })()); localStorage.setItem('lists-pl-view', m); } catch (e) {} }, mode);
     const page = await ctx.newPage();
     await page.clock.install({ time: new Date('2026-12-07T10:00:00') });
     await page.goto(URL);
@@ -900,6 +903,51 @@ try {
     check(`${L}: na de naam meteen een subtaak typen of op Jaarlijks tikken werkt`, k.name === 'RT goot vegen en dak' && k.yearly === true && k.subtasks.map((s) => s.name).join() === 'Ladder', `${k.name} | ${k.yearly} | ${k.subtasks.map((s) => s.name)}`);
     await page.focus('#hv-saddsub'); await page.evaluate(() => { const h = window.__t.db.lists_house[0]; h.notes = 'van het andere toestel'; h.updated_at = new Date().toISOString(); return houseCol.load(); }); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     check(`${L}: sluiten zet niets terug wat je andere toestel aanpaste`, (await K()).notes === 'van het andere toestel', `${(await K()).notes}`);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
+  }
+  // Overzicht (lists-v149): de eerste keer opent Ordo hier. Toevoegen, afvinken, een andere dag, het taakblad, en onthouden welke weergave je koos.
+  for (const [L, vp, touch, theme] of [['Overzicht gsm', { width: 390, height: 844 }, true, 'dark'], ['Overzicht laptop', { width: 1440, height: 900 }, false, 'light']]) {
+    const { ctx, page, errors } = await open(L, vp, touch, theme, undefined, null);
+    const T = async (n) => (await db(page, 'lists_tasks')).find((t) => t.name === n), dag = page.locator('.hm-k.dag'), strook = page.locator('#hmDays button');
+    check(`${L}: opent de eerste keer op Overzicht`, await page.locator('#hmHello').isVisible() && !(await page.locator('#plBoard').isVisible()));
+    const voeg = async (s) => { await page.fill('#hmIn', s); await tap(page, touch, '#hmForm button'); await page.waitForTimeout(400); };
+    await voeg('RT overzicht om 15u 30 min');
+    const a = await T('RT overzicht'), vandaag = await page.evaluate(() => today());
+    check(`${L}: taak toevoegen met uur en duur`, a?.day === vandaag && a.start_time?.startsWith('15:00') && a.minutes === 30 && /RT overzicht/.test(await dag.textContent()), JSON.stringify(a && [a.day, a.start_time, a.minutes]));
+    const rij = dag.locator('.hm-r', { hasText: 'RT overzicht' }), vink = async () => { touch ? await rij.locator('.vk').tap() : await rij.locator('.vk').click(); await page.waitForTimeout(500); };
+    await vink(); const af = (await T('RT overzicht')).done; await vink();
+    check(`${L}: afvinken en terug openzetten`, af === true && (await T('RT overzicht')).done === false);
+    touch ? await rij.locator('.nm').tap() : await rij.locator('.nm').click(); await page.waitForTimeout(500);
+    check(`${L}: tik op de naam opent het taakblad`, await page.locator('.sh-done').first().isVisible());
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    touch ? await strook.nth(1).tap() : await strook.nth(1).click(); await page.waitForTimeout(300); await voeg('RT morgen');
+    check(`${L}: een andere dag in de strook, nieuwe taak komt op die dag`, (await T('RT morgen'))?.day === await page.evaluate(() => addDays(today(), 1)) && /RT morgen/.test(await dag.textContent()));
+    if (!touch) {
+      const rechts = page.locator('.hm-page > .pl-side'); await page.click('#plSideToggle'); await page.waitForTimeout(500);
+      const open1 = await rechts.isVisible(); await page.click('#plSideToggle'); await page.waitForTimeout(500);
+      check(`${L}: tijdlijn rechts schuift open en dicht`, open1 && (await rechts.count()) === 0);
+    }
+    const goed = await noSideScroll(page);
+    await page.click('#tabList'); await page.waitForTimeout(700); await page.click('#tabTask'); await page.waitForTimeout(700);
+    check(`${L}: na een ander tabblad staat Overzicht er terug`, await page.locator('#hmHello').isVisible());
+    await tap(page, touch, '#plModeTasks'); await page.waitForTimeout(400); await page.reload(); await page.waitForTimeout(900);
+    check(`${L}: Ordo onthoudt je weergave`, await page.evaluate(() => plMode) === 'tasks');
+    check(`${L}: geen zijwaarts scrollen en geen JavaScript-fouten`, goed && errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
+  }
+  // lists-v149: op een liggende gsm en in een laag laptopvenster liggen de kaarten en de strook met dagen niet over elkaar.
+  for (const [L, vp, touch] of [['Overzicht gsm liggend', { width: 852, height: 393 }, true], ['Overzicht laag venster', { width: 1280, height: 600 }, false]]) {
+    const { ctx, page, errors } = await open(L, vp, touch, 'dark', undefined, null);
+    await page.evaluate(() => { for (let i = 8; i < 17; i++) addTask(today(), 'RT vol om ' + i + 'u'); }); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const f = (s) => document.querySelector(s).getBoundingClientRect(); return [f('#hmForm').bottom, f('.hm-k.dag').top, f('.hm-k.dag').bottom, f('#hmDays').top].map(Math.round); });
+    check(`${L}: niets ligt over elkaar`, r[0] <= r[1] && r[2] <= r[3] && errors.length === 0, r.join(' '));
+    await ctx.close();
+  }
+  // lists-v149: in een smal laptopvenster is er plaats voor de Brain dump of het paneel rechts, niet voor allebei.
+  {
+    const L = 'Panelen 1000 breed', { ctx, page, errors } = await open(L, { width: 1000, height: 800 }, false, 'dark');
+    const staat = () => page.evaluate(() => [!!document.querySelector('#plBoard > .pl-col.dump'), !!document.querySelector('#plBoard > .pl-side')].join());
+    const a = await staat(); await page.click('#plDumpToggle'); await page.waitForTimeout(1000); const b = await staat(); await page.click('#plSideToggle'); await page.waitForTimeout(1000); const c = await staat();
+    check(`${L}: het ene paneel sluit als het andere opent`, a === 'false,true' && b === 'true,false' && c === 'false,true', [a, b, c].join(' | '));
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
 } catch (e) {

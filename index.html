@@ -25,14 +25,14 @@
 <style>/* Schermbreedtes (lists-v107, onderhoud stap 5). CSS kan geen variabelen in @media gebruiken, dus dit is de vaste lijst; gebruik geen andere:
    420  heel smalle gsm (≤ 420)            600  smal: Analytics, snelle vaste items (≤ 600 / ≥ 601)
    720  gsm ↔ groter (≤ 720 / ≥ 721) = MQ.narrow, de hoofdgrens   900  zijbalk links (≥ 900, hoogte ≥ 501)
-   1180 Planner zonder vast paneel rechts (≤ 1180) = MQ.noSide       1240 breed: Vast in Boodschappen (≥ 1240) = MQ.wideList
+   1180 Planner: Brain dump of paneel rechts, niet samen (≤ 1180) = MQ.onePanel       1240 breed: Vast in Boodschappen (≥ 1240) = MQ.wideList
    Hoogtes: ≤ 500 = gsm liggend (MQ.compactLand), ≤ 540 = lage laptop of tablet liggend. */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Ordo</title>
 <meta name="theme-color" content="#101418">
 <script>/* Thema vóór de eerste tekening: data-theme is altijd "light" of "dark" (ook bij "automatisch"). */try{var t=localStorage.getItem('lists-theme')||'dark';document.documentElement.setAttribute('data-theme',t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap">
 <style>
 /* Bjorn huisstijl: één smalle kolom als notitieblok, tabs bovenaan. Donker is standaard. */
 /* Schermbreedtes (stap 5, 3/12). CSS kent geen variabelen in @media: gebruik daarom alleen deze grenzen.
@@ -40,7 +40,7 @@
    ≤ 420   kleine gsm: regels krapper
    ≤ 720   gsm: één kolom, menubalk onderaan, Challenges met schakelaar         (vanaf 721: tablet/laptop)
    ≥ 900   zijbalk links (alleen met hoogte ≥ 501)
-   ≤ 1180  Planner zonder vast paneel rechts
+   ≤ 1180  Planner: Brain dump of paneel rechts, niet allebei tegelijk
    ≥ 1240  breed: Vast zit in Boodschappen, lijsten in 2 kolommen (met hoogte ≥ 501)
    Hoogte ≤ 500 liggend = gsm liggend (icoonstrook links); ≤ 540 = laag laptopvenster.
    Kleine uitzonderingen: 560 (Eerder gekocht in rasters), 600 (Analytics-cijfers 2 naast elkaar). */
@@ -76,19 +76,9 @@
   --shift:#23487F; --shift-line:#122C55; --shift-fg:#F4F8FF;
   --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.04); --side:rgba(251,246,238,.82); color-scheme:light }
 
-/* Hoogtelijnen (Bjorns bureaubladachtergrond, 10/12) achter alles. Staand scherm = de kaart een kwartslag gedraaid, zodat de lijnen scherp blijven. */
-:root { --bg-topo: url("achtergrond/topo-donker.jpg"); }
-:root[data-theme="light"] { --bg-topo: url("achtergrond/topo-licht.jpg"); }
-/* Meer contrast (Bjorns keuze 10/12, voorbeeld 1): de kaart een tint zachter, panelen en kaartjes blijven zoals ze zijn */
-:root { --bg-dim: linear-gradient(rgba(16,20,24,.82), rgba(16,20,24,.82)); }
-:root[data-theme="light"] { --bg-dim: linear-gradient(rgba(251,246,238,.82), rgba(251,246,238,.82)); }
-@media (orientation: portrait) {
-  :root { --bg-topo: url("achtergrond/topo-donker-staand.jpg"); }
-  :root[data-theme="light"] { --bg-topo: url("achtergrond/topo-licht-staand.jpg"); }
-}
-/* Achtergrondgloed + hoogtelijnen op een vaste laag: iOS negeert background-attachment: fixed. */
+/* Effen laag achter de foto (.vl-foto, onderaan de stijl), zolang die laadt. Vaste laag: iOS negeert background-attachment: fixed. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: -1; height: 100vh; height: 100lvh; pointer-events: none;
-  background-color: var(--bg); background-image: var(--bg-dim), var(--bg-glow), var(--bg-topo); background-size: cover; background-position: center; }
+  background: var(--bg); }
 body { background: transparent; color: var(--fg); font: var(--fs-body)/1.45 var(--font-body);
   -webkit-font-smoothing: antialiased; font-feature-settings: "cv11","ss01"; }
 a { color: var(--accent); }
@@ -458,10 +448,6 @@ li.card.pl-lifted { opacity: .3; }
 .pl-side-day b { color: var(--fg); font: 700 var(--fs-input) var(--font-display); }
 .pl-side .pl-col { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; position: static; }
 .pl-side .tl-scroll { max-height: calc(100vh - 290px); }
-@media (min-width: 721px) and (max-width: 1180px) {
-
-  .pl-board .pl-side { display: none; }
-}
 
 /* Tijdlijn */
 .tl { display: flex; flex-direction: column; min-width: 0; }
@@ -589,16 +575,12 @@ li.card.pl-lifted { opacity: .3; }
   .tl.week .tl-day { padding: 12px 2px; font-size: var(--fs-ui); }
   .tl.week .tl-day b { font-size: var(--fs-lead); }
 }
-@media (min-width: 721px) and (max-width: 1180px) {
-  .pl-board.tasks, .pl-board.cal { grid-template-columns: var(--dump-w, 250px) minmax(0, 1fr); }
-}
 
 /* Knoppen om de Brain dump en het paneel rechts weg te schuiven (alleen laptop) */
 .pl-panel { min-height: 40px; min-width: 40px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .pl-panel[aria-pressed="false"] { color: var(--muted); border-style: dashed; }
 .pl-panel[aria-pressed="true"] svg.i { color: var(--accent); }
 @media (max-width: 720px) { .pl-panel { display: none; } }
-@media (max-width: 1180px) { #plSideToggle { display: none; } }
 
 /* Kaarten mogen nooit in elkaar geschoven worden als een kolom laag is */
 .pl-col > *, .list.plan > li, .pl-side > * { flex-shrink: 0; }
@@ -1968,10 +1950,170 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .doc-card h2 .doc-x svg.i { width: 18px; height: 18px; color: inherit; }
 #hvPlanDlg.doc-plan .hv-plan-row .fld:not(:first-child) { display: none; }
 #hvPlanDlg.doc-plan .hv-plan-row { grid-template-columns: 1fr; }
+/* ══ Huisstijl "vallei" (lists-v149, Bjorn 29/12: "ik wil dit als algemene huisstyl"): bergfoto, glas, wit of staalblauw voor "gekozen",
+   goud alleen voor vandaag en nu. De variabelen hieronder gaan boven de oude gouden waarden bovenaan; body.vl staat vast in de HTML.
+   Foto: "Photo of Valley", Aniket Deole (Unsplash), blauw en mistig bewerkt. Nieuwe foto = nieuwe bestandsnaam (sw.js bewaart ze blijvend). ══ */
+:root { --vl-foto: url("achtergrond/vallei-avond.jpg"); --vl-glas: rgba(19,26,42,.56); --vl-glas-2: rgba(19,26,42,.72); --vl-rand: rgba(214,226,255,.2); --vl-rand-2: rgba(214,226,255,.09);
+  --vl-fg: #F6F8FD; --vl-zacht: #C3CCE0; --vl-goud: #F0C987; --vl-blok: rgba(128,158,214,.3); --vl-blokrand: rgba(178,202,246,.42); --vl-waas: rgba(12,17,30,.5); }
+:root[data-theme="light"] { --vl-foto: url("achtergrond/vallei-ochtend.jpg"); --vl-glas: rgba(255,255,255,.7); --vl-glas-2: rgba(255,255,255,.84); --vl-rand: rgba(255,255,255,.95); --vl-rand-2: rgba(38,54,84,.12);
+  --vl-fg: #16202F; --vl-zacht: #465265; --vl-goud: #7A5517; --vl-blok: rgba(92,126,186,.2); --vl-blokrand: rgba(70,102,160,.42); --vl-waas: rgba(240,243,247,.55); }
+@media (orientation: portrait) { :root { --vl-foto: url("achtergrond/vallei-avond-staand.jpg"); } :root[data-theme="light"] { --vl-foto: url("achtergrond/vallei-ochtend-staand.jpg"); } }
+.vl-foto { position: fixed; inset: 0; height: 100lvh; z-index: -1; pointer-events: none; overflow: hidden; background: var(--vl-foto) 50% 40% / cover; }
+.vl-foto::after { content: ""; position: absolute; inset: 0; background: var(--vl-waas); opacity: 1; transition: opacity .5s; }
+body.vl.plan.hm:not(.out) .vl-foto::after { opacity: 0; }
+.vl-foto i { position: absolute; top: -8px; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: .75; animation: vl-sneeuw linear infinite; }
+.vl-foto i { display: none; } :root:not([data-theme="light"]) body.plan.hm:not(.out) .vl-foto i { display: block; } /* sneeuw alleen op Overzicht: spaart de batterij */
+@keyframes vl-sneeuw { to { transform: translate(40px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { .vl-foto i { display: none !important; } }
+
+:root, :root[data-theme="light"] { --fg: var(--vl-fg); --muted: var(--vl-zacht); --champ: var(--vl-zacht); --card: var(--vl-glas); --card-line: var(--vl-rand); --line: var(--vl-rand); --line-2: var(--vl-rand-2);
+  --glass: var(--vl-glas); --glass-line: var(--vl-rand); --field: var(--vl-glas); --neg-lijn: var(--vl-goud); --bg-glow: none; }
+body.vl { color: var(--vl-fg); }
+body.vl .tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--vl-fg) 14%, transparent); }
+body.vl .tabs button[aria-selected="true"] svg.i { color: var(--vl-fg); filter: none; }
+body.vl .tabs button[aria-selected="true"]::after { display: none; }
+body.vl .side-brand img { border-color: var(--vl-rand); }
+body.vl .menubtn, body.vl .pl-bar .icon, body.vl .pl-bar .toggle { background: var(--vl-glas); border-color: var(--vl-rand-2); color: var(--vl-fg); }
+body.vl .pl-mode { background: var(--vl-glas-2); border-color: var(--vl-rand-2); }
+body.vl .pl-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--vl-fg) 18%, transparent); box-shadow: none; }
+body.vl .pl-mode button[aria-pressed="true"] svg.i, body.vl .pl-panel[aria-pressed="true"] svg.i { color: var(--vl-fg); }
+body.vl .pl-range, body.vl #title, body.vl .mp-title { font-weight: 300; letter-spacing: -.03em; color: var(--vl-fg); }
+@media (min-width: 721px) { body.vl .pl-range { font-size: 26px; } }
+
+/* Kalender en Taken: glas op de foto, stille blauwe blokken, goud alleen voor nu */
+body.vl .tl.week, body.vl .pl-board > .pl-col, body.vl .pl-days > .pl-col, body.vl .pl-board > .pl-side { background: var(--vl-glas-2); border: 1px solid var(--vl-rand); border-radius: 20px; box-shadow: none; }
+@media (max-width: 720px) { body.vl .pl-board > .pl-col { padding: 14px 12px 0; border-bottom: 0; border-radius: 20px 20px 0 0; } body.vl .tl-scroll { background: var(--vl-glas-2); border-color: var(--vl-rand); } }
+body.vl .tl.week .tl-gut { background: #161E30; } :root[data-theme="light"] body.vl .tl.week .tl-gut { background: #EDF0F4; }
+body.vl .tl-day.today b { background: none; color: var(--vl-goud); padding: 0; }
+body.vl .tl-day.sel { background: color-mix(in srgb, var(--vl-fg) 9%, transparent); }
+body.vl .tl-col.today { background-color: color-mix(in srgb, var(--vl-fg) 4%, transparent); }
+body.vl .tl-now, body.vl .tl-now::before { background: var(--vl-goud); } body.vl .tl-now { height: 1.5px; }
+body.vl .tl-block:not(.tl-new) { border: 1px solid var(--vl-blokrand); border-radius: 9px; box-shadow: none; background: var(--vl-blok); color: var(--vl-fg); }
+body.vl .tl-block.kl:not(.tl-new) { background: color-mix(in srgb, var(--lc) 34%, var(--vl-glas-2)); border-color: color-mix(in srgb, var(--lc) 65%, transparent); }
+body.vl .tl-block.werk:not(.kl) { background: color-mix(in srgb, var(--shift) 88%, transparent); border-color: var(--shift-line); color: var(--shift-fg); }
+body.vl li.card { background: color-mix(in srgb, var(--vl-fg) 7%, transparent); border-color: var(--vl-rand-2); box-shadow: none; }
+body.vl li.card.done { background: none; }
+body.vl form.pl-add input { background: color-mix(in srgb, var(--vl-fg) 6%, transparent); border-color: var(--vl-rand-2); color: var(--vl-fg); }
+body.vl form.pl-add input::placeholder { color: var(--vl-zacht); }
+body.vl .pl-week button { background: var(--vl-glas); border-color: var(--vl-rand-2); color: var(--vl-zacht); }
+body.vl .pl-week button b { color: var(--vl-fg); font-weight: 600; }
+body.vl .pl-week button[aria-pressed="true"] { background: color-mix(in srgb, var(--vl-fg) 88%, transparent); color: #1B2437; } body.vl .pl-week button[aria-pressed="true"] b { color: #1B2437; }
+:root[data-theme="light"] body.vl .pl-week button[aria-pressed="true"], :root[data-theme="light"] body.vl .pl-week button[aria-pressed="true"] b { color: #fff; }
+
+/* Overzicht: begroeting, snel toevoegen, Vandaag, Morgen, Brain dump en 14 dagen */
+.hm-page { display: none; }
+body.plan.hm:not(.out) .pl-board, body.plan.hm:not(.out) .pl-week, body.plan.hm:not(.out) .pl-nav, body.plan.hm:not(.out) #plClear { display: none !important; }
+body.plan.hm:not(.out) .hm-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+body.plan.hm:not(.out) header .ttl { visibility: hidden; }
+.hm-kop { position: relative; z-index: 2; max-width: 620px; }
+.hm-kop p { margin: 0 0 2px; font-size: 15px; font-weight: 500; }
+.hm-kop h2 { margin: 0 0 16px; font: 300 clamp(38px, 4.6vw, 60px)/1.05 var(--font-display); letter-spacing: -.045em; color: var(--vl-fg); }
+.hm-in { display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 20px; border-radius: 999px; background: var(--vl-glas); border: 1px solid var(--vl-rand); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.hm-in:focus-within { border-color: color-mix(in srgb, var(--vl-fg) 60%, transparent); }
+.hm-in input { flex: 1; min-width: 0; height: 44px; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: none !important; padding: 0; font: 16px var(--font-body); color: var(--vl-fg); }
+.hm-in input::placeholder { color: var(--vl-zacht); opacity: 1; }
+.hm-in button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #F3F6FC; color: #18202F; font: 600 14px var(--font-body); cursor: pointer; }
+:root[data-theme="light"] .hm-in button { background: #1B2537; color: #fff; }
+.hm-lees { min-height: 30px; padding: 10px 0 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.hm-lees b { font-weight: 600; overflow-wrap: anywhere; } .hm-lees span { padding: 3px 10px; border-radius: 999px; background: var(--vl-glas-2); border: 1px solid var(--vl-rand-2); font-size: 13px; }
+.hm-kaarten { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.hm-k { position: relative; display: flex; flex-direction: column; height: 246px; box-sizing: border-box; padding: 16px 18px 8px; border-radius: 22px; background: var(--vl-glas); border: 1px solid var(--vl-rand); -webkit-backdrop-filter: blur(16px) saturate(130%); backdrop-filter: blur(16px) saturate(130%); }
+.hm-k > header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex: none; margin: 0 0 6px !important; flex-wrap: nowrap; }
+.hm-k h3 { margin: 0; font: 600 16px var(--font-body); } .hm-k > header span { font-size: 13px; color: var(--vl-zacht); white-space: nowrap; }
+.hm-k ul { list-style: none; margin: 0 -6px; padding: 0 6px 6px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+.hm-r { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 15px; }
+.hm-r .vk { flex: none; width: 44px; height: 44px; margin: -3px -12px -3px -12px; display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+.hm-r .vk::before { content: ""; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.8px solid currentColor; grid-area: 1/1; transition: background .2s, transform .2s; }
+.hm-r .vk svg { grid-area: 1/1; width: 11px; height: 11px; fill: none; stroke: #18202F; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.hm-r.af .vk::before { background: var(--vl-fg); } .hm-r.af .vk svg { opacity: 1; } :root[data-theme="light"] .hm-r .vk svg { stroke: #fff; }
+.hm-r .nm { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-r.af .nm { text-decoration: line-through; color: var(--vl-zacht); }
+.hm-r time { flex: none; font-size: 14px; color: var(--vl-zacht); font-variant-numeric: tabular-nums; }
+.hm-r .bol { flex: none; width: 18px; height: 6px; border-radius: 3px; background: var(--lc); margin: 0 1px 0 0; }
+.hm-nu { display: flex; align-items: center; gap: 10px; height: 20px; font-size: 13px; font-weight: 500; color: var(--vl-goud); font-variant-numeric: tabular-nums; }
+.hm-nu::before { content: "Nu"; } .hm-nu i { order: 0; flex: 1; height: 1.5px; background: linear-gradient(90deg, var(--vl-goud), color-mix(in srgb, var(--vl-goud) 15%, transparent)); } .hm-nu b { font-weight: 500; }
+.hm-leeg { margin: 4px 0; font-size: 14px; color: var(--vl-zacht); }
+/* de komende 14 dagen */
+.hm-dagen { flex: none; display: flex; gap: 2px; padding: 5px; margin-bottom: 16px; border-radius: 22px; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.hm-dagen::-webkit-scrollbar, .hm-k ul::-webkit-scrollbar { display: none; }
+.hm-dagen button { flex: 1 0 74px; scroll-snap-align: start; text-align: left; padding: 9px 6px 9px 12px; border: 0; border-radius: 16px; background: none; color: var(--vl-fg); font: 500 13px/1.25 var(--font-body); cursor: pointer; }
+.hm-dagen button:hover { background: color-mix(in srgb, var(--vl-fg) 7%, transparent); } .hm-dagen button[aria-pressed="true"] { background: color-mix(in srgb, var(--vl-fg) 18%, transparent); }
+.hm-dagen b { display: block; font-size: 19px; font-weight: 600; } .hm-dagen span { display: flex; align-items: center; gap: 3px; height: 12px; margin-top: 3px; font-size: 11px; color: var(--vl-zacht); }
+.hm-dagen i { width: 5px; height: 5px; border-radius: 50%; background: var(--vl-fg); } .hm-dagen i.werk { width: 12px; border-radius: 3px; background: var(--shift-line); }
+.hm-page :focus-visible { outline: 2px solid var(--vl-fg); outline-offset: 2px; }
+@media (min-width: 900px) and (min-height: 501px) { body.plan.hm:not(.out) .pl-bar { position: absolute; right: 20px; top: 14px; z-index: 5; } body.plan.hm:not(.out) .wrap > header { height: 0; overflow: visible; margin: 0; } body.plan.hm:not(.out) .wrap > header .meta { position: absolute; right: 20px; top: 14px; z-index: 6; } body.plan.hm:not(.out) .pl-bar { top: 66px; } body.plan.hm:not(.out) .hm-page { padding-top: 10px; } }
+@media (max-width: 720px) {
+  body.plan.hm:not(.out) .scroller { overflow-y: auto; } body.plan.hm:not(.out) #viewTask { flex: none !important; } body.plan.hm:not(.out) .pl-tools { width: 100% !important; }
+  .hm-kop h2 { font-size: 42px; } .hm-kaarten { grid-template-columns: minmax(0, 1fr); margin-top: 22vh; } .hm-k { height: auto; } .hm-k ul { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .hm-page { padding-bottom: 4px; } .hm-dagen { order: 1; margin: 0; } .hm-dagen button { flex-basis: 66px; } .hm-kaarten { display: contents; } .hm-k { order: 3; } .hm-k.dag { order: 2; } .hm-dagen { margin-top: 15vh; }
+}
+@media (max-height: 760px) and (min-width: 721px) { .hm-k { height: 204px; } .hm-kop h2 { font-size: 40px; margin-bottom: 10px; } }
+body.vl .sync { color: var(--vl-fg); } body.vl form.pl-add input { border-radius: 10px; }
+@media (max-width: 720px) { body.vl .tabs { --glass: color-mix(in srgb, var(--vl-glas-2) 45%, #161E30); } :root[data-theme="light"] body.vl .tabs { --glass: rgba(246,248,251,.94); }
+  body.plan.hm:not(.out) .pl-bar { position: relative; z-index: 3; } body.plan.hm:not(.out) .pl-tools { width: auto !important; } body.plan.hm:not(.out) .hm-page { margin-top: -50px; } .hm-kop h2 { margin-top: 14px; } .hm-kop p { min-height: 22px; } }
+:root[data-theme="light"] { --line: rgba(38,54,84,.22); } :root[data-theme="light"] body.vl .check:not(:checked) { border-color: rgba(38,54,84,.5); }
+.hm-k ul { padding-bottom: 26px; }
+/* paneel rechts in Overzicht */
+.hm-page { position: relative; } .hm-page > .pl-side { box-sizing: border-box; position: absolute; right: 0; top: 0; bottom: 16px; width: 330px; overflow: hidden; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); border-radius: 20px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.hm-page.met-paneel > :not(.pl-side) { margin-right: 344px; }
+@media (min-width: 900px) and (min-height: 501px) { .hm-page > .pl-side { top: 102px; } .hm-page.met-paneel > .hm-kop { margin-right: 0; } }
+@media (min-width: 721px) and (max-width: 1180px) { .hm-page.met-paneel > .hm-kop { margin-right: 344px; } .hm-page.met-paneel .hm-kaarten { grid-template-columns: minmax(0, 1fr) minmax(0, 0fr) minmax(0, 0fr); column-gap: 0; }
+  .hm-page.met-paneel .hm-k:not(.dag) { padding-inline: 0; border-width: 0; opacity: 0; visibility: hidden; overflow: hidden; } }
+/* schuiven, even snel als de panelen in Kalender en Taken */
+.hm-page > .pl-side { transition: transform .3s var(--ease-out), opacity .3s; } .hm-page > .pl-side.dicht { transform: translateX(calc(100% + 24px)); opacity: 0; }
+.hm-page > :not(.pl-side) { transition: margin-right .3s var(--ease-out); } .hm-kaarten { transition: margin-right .3s var(--ease-out), grid-template-columns .3s var(--ease-out), column-gap .3s var(--ease-out) !important; }
+.hm-k:not(.dag) { transition: opacity .2s, visibility .3s, padding .3s; }
+@media (prefers-reduced-motion: reduce) { .hm-page > *, .hm-kaarten, .hm-k { transition: none !important; } }
+/* kaarten groeien omhoog met de taken van de dag; Morgen en Brain dump volgen die hoogte en scrollen zelf */
+@media (min-width: 721px) { .hm-kop { flex: none; } .hm-kaarten { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); } .hm-k { height: auto; min-height: 0; } .hm-k.dag { min-height: min(246px, 100%); } .hm-k.dag ul { min-height: 190px; flex: 1 1 auto; } .hm-k:not(.dag) { contain: size; } }
+@media (min-width: 721px) and (max-height: 760px) { .hm-k.dag ul { min-height: 120px; } }
+/* alle menu's en bladen van de planner in dezelfde stijl: wit of staalblauw voor "gekozen", goud alleen voor vandaag en nu */
+:root { --accent: #E3EAF8; --accent-fg: #18202F; --accent-soft: rgba(214,226,255,.13); --surface: #1B253A; --surface-2: #161E30; --input: #1B253A; --bg: #121A2B;
+  --glass: linear-gradient(180deg, rgba(30,41,66,.8), rgba(15,21,36,.86)); --glass-gold: #E3EAF8; --glass-glow: rgba(214,226,255,.16);
+  --gl-line: var(--vl-rand); --gl-soft: var(--vl-rand-2); --gl-tile: rgba(214,226,255,.06); --gl-field: rgba(10,15,27,.4); --gl-gold: #E3EAF8; --gl-gold-shadow: none; }
+:root[data-theme="light"] { --accent: #2B3C5E; --accent-fg: #FFFFFF; --accent-soft: rgba(43,60,94,.1); --surface: #F7F9FC; --surface-2: #EDF0F4; --input: #FFFFFF; --bg: #EEF1F5;
+  --glass: linear-gradient(180deg, rgba(255,255,255,.9), rgba(243,246,250,.9)); --glass-gold: #2B3C5E; --glass-glow: rgba(43,60,94,.12); --gl-line: rgba(38,54,84,.2); --gl-tile: rgba(43,60,94,.05); --gl-field: rgba(255,255,255,.7); --gl-gold: #2B3C5E; }
+body.vl .pl-col.today .pl-head h2 { color: var(--vl-goud); }
+body.vl .pl-days > .pl-col.today { border-color: color-mix(in srgb, var(--vl-fg) 55%, transparent); }
+/* alleen de planner zelf mag de smalle zijbalk-stijl aannemen; de rest geldt voor Planner, Boodschappen en Vast */
+body.vl .mp-day.today:not(.sel) b { color: var(--vl-goud); box-shadow: inset 0 0 0 1.5px var(--vl-goud); }
+/* Boodschappen en Vast */
+body.vl:not(.plan) h1 { font-weight: 300; font-size: clamp(34px, 3.4vw, 46px); letter-spacing: -.04em; }
+body.vl .subtitle { color: var(--vl-zacht); }
+body.vl form.add { gap: 6px; flex-wrap: nowrap; padding: 5px 5px 5px 6px; border-radius: 999px; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); }
+body.vl form.add:focus-within { border-color: color-mix(in srgb, var(--vl-fg) 60%, transparent); }
+body.vl form.add input { flex: 1 1 0; height: 44px; border: 0; background: none; box-shadow: none; } body.vl form.add input:focus { box-shadow: none; outline: 0; }
+body.vl form.add input::placeholder { color: var(--vl-zacht); opacity: 1; } body.vl form.add button { flex: none; min-height: 44px; border-radius: 999px; }
+body.vl .btn { border-radius: 999px; } body.vl .btn.ghost { background: var(--vl-glas-2); border-color: var(--vl-rand); color: var(--vl-fg); }
+body.vl #viewList .list, body.vl #viewStd .list, body.vl .quick, body.vl #viewList .empty, body.vl #viewStd .empty { background: var(--vl-glas-2); border: 1px solid var(--vl-rand); border-radius: 20px; box-shadow: none; }
+body.vl #viewList .toggle:not(.on), body.vl #viewStd .toggle:not(.on) { background: var(--vl-glas-2); border-color: var(--vl-rand); color: var(--vl-fg); }
+body.vl .list li.aisle { color: var(--vl-zacht); } body.vl .list li.aisle.shop { color: var(--vl-fg); }
+:root[data-theme="light"] { --card-line: rgba(38,54,84,.18); }
+body.vl:not(.plan) .list li { padding-inline: 14px; } body.vl #viewList .toggle, body.vl #viewStd .toggle { border-radius: 999px; }
+body.vl .list li.aisle, body.vl .list li.aisle.shop, body.vl .list li.aisle.shop.overal { border-left: 0; padding: 12px 16px 8px; background: color-mix(in srgb, var(--vl-fg) 5%, transparent); }
+/* Huisvader en Papieren */
+body.vl #viewHouse .list, body.vl #viewDocs .list:not(.doc-soon-list), body.vl #viewHouse .empty, body.vl #viewDocs .empty, body.vl .doc-card { background: var(--vl-glas-2); border: 1px solid var(--vl-rand); border-radius: 20px; box-shadow: none; }
+body.vl .doc-card { overflow: hidden; } body.vl .doc-card .doc-soon-list { background: none; border-radius: 0; } body.vl .doc-card .doc-card { border: 0; background: none; }
+body.vl .hv-filter button, body.vl .hv-clear { min-height: 40px; border-radius: 999px; background: var(--vl-glas-2); border-color: var(--vl-rand); color: var(--vl-fg); }
+body.vl .hv-filter button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+body.vl .hv-tag { background: rgba(128,158,214,.26); color: var(--vl-fg); } body.vl .hv-herstelling { background: rgba(224,103,90,.32); } body.vl .hv-nieuw { background: rgba(79,189,180,.28); }
+body.vl .hv-when { color: var(--vl-fg); }
+/* bijna verlopen is iets voor nu: dat mag goud */
+body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-fg) 12%, transparent); } body.vl .doc-due.hot { background: var(--vl-goud); color: #18202F; } :root[data-theme="light"] body.vl .doc-due.hot { color: #fff; }
+/* gsm liggend: Overzicht scrollt als één pagina, anders schuiven de kaarten en de strook in elkaar */
+@media (min-width: 721px) and (max-height: 500px) {
+  body.plan.hm:not(.out) .scroller { overflow-y: auto; } body.plan.hm:not(.out) #viewTask, body.plan.hm:not(.out) .hm-page { flex: none; }
+  .hm-kaarten { flex: none; grid-template-rows: auto; margin-top: 8px; } .hm-k.dag { min-height: 200px; } .hm-k.dag ul { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) { body.plan.hm #plSideToggle { display: none; } }
+/* vensters (Zoeken, Plan in, Google Agenda, Analytics): in het lichte thema echt licht, en Plan in niet hoger dan nodig */
+:root[data-theme="light"] .an-panel { background: rgba(244,246,250,.96); }
+@media (min-width: 721px) { .an-panel.hv-panel { align-self: center; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
-<body class="boot">
+<body class="boot vl">
+<div class="vl-foto" id="vlFoto" aria-hidden="true"></div>
 <!-- opstartscherm. Het logovlak staat precies waar het iOS-opstartbeeld het toont; daarna tekent het vinkje zich. -->
 <div id="splash" aria-hidden="true"><div class="sp-logo"><svg viewBox="0 0 52 52" fill="none"><defs><linearGradient id="spg" x1="10" y1="12" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#DCC9A6"/><stop offset="1" stop-color="#B08D57"/></linearGradient></defs><path d="M12 27l9 9 19-20" stroke="url(#spg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <script>/* Opstartscherm op het midden van het fysieke scherm (1/12): bij het openen is de app op de iPhone heel even minder hoog
@@ -2027,6 +2169,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
         <button class="toggle" id="plLate" type="button" hidden aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><span class="lbl">Achterstallig</span> <span id="plLateN"></span></button>
         <button class="toggle" id="plClear" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span> <span id="plClearN"></span></button>
         <div class="pl-mode" role="group" aria-label="Weergave">
+          <button type="button" id="plModeHome" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-10 4 6 2-3 6 7z"/><circle cx="17" cy="6" r="1.6"/></svg><span class="lbl">Overzicht</span></button>
           <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="lbl">Kalender</span></button>
           <button type="button" id="plModeTasks" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span class="lbl">Taken</span></button>
         </div>
@@ -2035,6 +2178,18 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
     </div>
     <div class="pl-week" id="plWeek" role="group" aria-label="Kies een dag"></div>
     <div class="pl-board" id="plBoard"></div>
+    <!-- Overzicht (lists-v149): gevuld door drawHome -->
+    <div class="hm-page" id="hmPage">
+      <div class="hm-kop"><p id="hmDate"></p><h2 id="hmHello"></h2>
+        <form class="hm-in" id="hmForm"><input id="hmIn" autocomplete="off" enterkeyhint="done" maxlength="200"><button type="submit">Voeg toe</button></form>
+        <div class="hm-lees" id="hmRead" aria-live="polite"></div></div>
+      <div class="hm-kaarten">
+        <section class="hm-k dag"><header><h3></h3><span></span></header><ul></ul></section>
+        <section class="hm-k morgen"><header><h3></h3><span></span></header><ul></ul></section>
+        <section class="hm-k dump"><header><h3></h3><span></span></header><ul></ul></section>
+      </div>
+      <div class="hm-dagen" id="hmDays" role="group" aria-label="Kies een dag"></div>
+    </div>
   </section>
 
   <section id="viewList" hidden>
@@ -2246,7 +2401,7 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 // De CSS gebruikt dezelfde grenzen (zie "Schermbreedtes" bovenaan de stijl): pas ze samen aan.
 const MQ = {
   narrow: matchMedia("(max-width: 720px)"),                            // gsm: één kolom, menubalk onderaan
-  noSide: matchMedia("(max-width: 1180px)"),                           // Planner: geen vast paneel rechts
+  onePanel: matchMedia("(max-width: 1180px)"),                         // Planner: Brain dump of paneel rechts, niet samen
   wideList: matchMedia("(min-width: 1240px) and (min-height: 501px)"), // laptop: Vast zit in Boodschappen
   compactLand: matchMedia("(orientation: landscape) and (max-height: 500px)"), // gsm liggend
   touch: matchMedia("(pointer: coarse)"),                              // vinger
@@ -2384,7 +2539,7 @@ function applyTheme() {
   const light = theme === "light" || (theme === "auto" && MQ.lightOS.matches);
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); // licht thema staat één keer in de CSS
   $("themeLbl").textContent = "Thema: " + THEMES[theme];
-  document.querySelector('meta[name="theme-color"]').content = light ? "#FBF6EE" : "#101418";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#EEF1F5" : "#121A2B";
   // Themaknop rechtsboven (28/11): zon in donker, maan in licht
   const t = light ? "Donker thema" : "Licht thema";
   $("btnThemeTgl").setAttribute("aria-label", t); $("btnThemeTgl").title = t;
@@ -3606,9 +3761,11 @@ function cardDrag(e, li, t) {
   });
 }
 
-// Twee weergaven, zoals in Ellie. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
+// Drie weergaven. Overzicht (lists-v149): je dag in één oogopslag, zie drawHome. Taken: dagkolommen met rechts de tijdlijn van één dag (Timebox).
 // Kalender: de week met uren, rechts de taken van de gekozen dag. Op de telefoon: één dag tegelijk.
-let plMode = pref.get("lists-pl-mode") === "cal" ? "cal" : "tasks", plSel = today(), tlScroll = null;
+// lists-v149: nieuwe sleutel, zodat elk toestel een eerste keer op Overzicht opent; daarna onthoudt Ordo je keuze.
+const PL_MODES = ["home", "cal", "tasks"];
+let plMode = PL_MODES.includes(pref.get("lists-pl-view")) ? pref.get("lists-pl-view") : "home", plSel = today(), tlScroll = null;
 // 7/12: Kalender opent altijd op de maandag van deze week (homeDay = gisteren viel op maandag in de vorige week)
 const modeHome = m => m === "cal" ? mondayOf(today()) : homeDay();
 plStart = modeHome(plMode);
@@ -3729,6 +3886,9 @@ function renderTasks(force) {
   $("plModeCal").setAttribute("aria-pressed", plMode === "cal"); $("plModeTasks").setAttribute("aria-pressed", plMode === "tasks");
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
   const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
+  const home = plMode === "home";
+  document.body.classList.toggle("hm", home); $("plModeHome").setAttribute("aria-pressed", home);
+  if (home) { drawHome(); return; }
   const board = $("plBoard");
   const oldTl = board.querySelector(".tl-scroll"); if (oldTl) tlScroll = oldTl.scrollTop;
   board.className = "pl-board " + plMode;
@@ -3738,7 +3898,7 @@ function renderTasks(force) {
   HPX = compactLand.matches ? 40 : narrow.matches ? 52 : 64; board.style.setProperty("--hpx", HPX + "px"); // gsm horizontaal: kleinere uren
   // Brain dump links en het paneel rechts kun je wegschuiven (knoppen links en rechts bovenaan, zoals Ellie)
   const wide = board.clientWidth >= 1500, dumpW = wide ? 280 : 250, sideW = wide ? 340 : 300;
-  const dumpShown = !plHideDump, sideShown = !plHideSide && !MQ.noSide.matches;
+  const dumpShown = !plHideDump, sideShown = !plHideSide;
   $("plDumpToggle").setAttribute("aria-pressed", dumpShown); $("plSideToggle").setAttribute("aria-pressed", !plHideSide);
   $("plDumpToggle").title = dumpShown ? "Brain dump verbergen" : "Brain dump tonen"; $("plSideToggle").title = plHideSide ? "Paneel rechts tonen" : "Paneel rechts verbergen";
   board.style.setProperty("--dump-w", dumpW + "px"); board.style.setProperty("--side-w", sideW + "px");
@@ -4144,7 +4304,7 @@ function plStretch(board, mid, anchor) {
 function plSlide(which) {
   const board = $("plBoard"), isDump = which === "dump";
   if (plSliding) return;
-  if (narrow.matches || !board.clientWidth || (!isDump && MQ.noSide.matches)) return plFlip(which);
+  if (narrow.matches || !board.clientWidth) return plFlip(which);
   const G = parseFloat(getComputedStyle(board).columnGap) || 14;
   const W = parseFloat(board.style.getPropertyValue(isDump ? "--dump-w" : "--side-w")) || (isDump ? 250 : 300);
   const sel = isDump ? ":scope > .pl-col.dump" : ":scope > .pl-side";
@@ -4186,11 +4346,101 @@ function plSlide(which) {
     run(0, 1, () => { calW = finalCal; COL_W = finalCol; COL_STEP = COL_W + COL_G; board.dataset.mode = ""; renderTasks(); plRestore(anchor); });
   }
 }
-$("plDumpToggle").onclick = () => plSlide("dump");
-$("plSideToggle").onclick = () => plSlide("side");
-function setMode(m) { plMode = m; pref.set("lists-pl-mode", m); tlScroll = null; plStart = modeHome(m); $("plBoard").replaceChildren(); renderTasks(); }
+// Brain dump en paneel rechts openen of sluiten. In een smal venster (MQ.onePanel) is er geen plaats voor allebei: het ene schuift eerst dicht,
+// dan pas het andere open (lists-v149; tot v148 was er onder 1180 px geen paneel rechts).
+let dumpAway = false; // Brain dump tijdelijk dicht omdat het venster te smal is
+function fitPanels() {
+  if (MQ.onePanel.matches && !plHideDump && !plHideSide) plHideDump = dumpAway = true;
+  else if (!MQ.onePanel.matches && dumpAway) plHideDump = dumpAway = false;
+}
+MQ.onePanel.addEventListener?.("change", () => { fitPanels(); $("plBoard").dataset.mode = ""; renderTasks(); }); fitPanels();
+const afterSlide = go => plSliding ? requestAnimationFrame(() => afterSlide(go)) : go();
+function togglePanel(which) {
+  if (plSliding) return;
+  const closed = which === "side" ? plHideSide : plHideDump, otherOpen = which === "side" ? !plHideDump : !plHideSide;
+  dumpAway = false;
+  if (MQ.onePanel.matches && closed && otherOpen) { plSlide(which === "side" ? "dump" : "side"); afterSlide(() => plSlide(which)); } else plSlide(which);
+}
+$("plDumpToggle").onclick = () => togglePanel("dump");
+$("plSideToggle").onclick = () => {
+  if (plMode !== "home") return togglePanel("side");
+  hmSide = !hmSide; pref.set("lists-hm-paneel", hmSide ? "1" : "0"); hmDrawSide();
+};
+function setMode(m) { plMode = m; pref.set("lists-pl-view", m); tlScroll = null; plStart = modeHome(m); $("plBoard").replaceChildren(); renderTasks(); }
+$("plModeHome").onclick = () => { plSel = today(); setMode("home"); };
 $("plModeCal").onclick = () => setMode("cal");
 $("plModeTasks").onclick = () => setMode("tasks");
+
+// ── Overzicht (lists-v149): begroeting, snel toevoegen, de gekozen dag met de lijn van nu, de dag erna, de Brain dump en een strook van 14 dagen.
+// Rechts kan de tijdlijn van de gekozen dag openschuiven (standaard dicht).
+const hmPage = $("hmPage");
+let hmSide = pref.get("lists-hm-paneel") === "1";
+for (let i = 0; i < 16; i++) { // sneeuw voor de bergen (donker thema)
+  const s = el("i"); s.style.left = (i * 61) % 100 + "%"; s.style.animationDuration = 16 + (i * 7) % 15 + "s"; s.style.animationDelay = -((i * 13) % 29) + "s"; s.style.scale = .5 + (i % 4) / 4; $("vlFoto").append(s);
+}
+// alles van één dag: taken, komende keren van een herhaling en Google-afspraken, op uur
+const hmOf = k => [...tasks.filter(t => !t.later && where(t) === k).map(t => ({ t, naam: t.name, uur: t.startTime, min: t.minutes, af: t.done, werk: isShift(t.name) && !t.label })),
+  ...repOn(k).map(t => ({ t, rep: true, naam: t.name, uur: t.startTime, min: t.minutes, werk: isShift(t.name) && !t.label })),
+  ...gDay(k).all.map(ev => ({ ev, naam: ev.title })), ...gDay(k).timed.map(x => ({ ev: x.ev, naam: x.ev.title, uur: hm(x.s), min: x.e - x.s, werk: isShift(x.ev.title) }))]
+  .sort((a, b) => (a.uur || "99") < (b.uur || "99") ? -1 : (a.uur || "99") > (b.uur || "99") ? 1 : 0);
+function hmRow(it) {
+  const li = el("li", "hm-r" + (it.af ? " af" : ""));
+  if (it.t && !it.rep && !it.werk) {
+    const v = el("button", "vk"); v.type = "button"; v.setAttribute("role", "checkbox"); v.setAttribute("aria-checked", !!it.af); v.setAttribute("aria-label", "Klaar: " + it.naam);
+    v.innerHTML = '<svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>';
+    v.onclick = () => { const r = setDone(it.t, !it.af); sayNext(r); if (!it.af) allDoneCheck(it.t); }; li.append(v);
+  } else { const b = el("span", "bol"); b.style.setProperty("--lc", it.werk ? "var(--shift-line)" : it.t ? taskColor(it.t) : "var(--vl-zacht)"); li.append(b); }
+  const n = el("button", "nm", (it.rep ? "↻ " : "") + it.naam); n.type = "button"; n.title = it.naam; n.onclick = () => it.ev ? openGSheet(it.ev) : openSheet(it.t);
+  li.append(n); if (it.uur) li.append(el("time", null, it.uur));
+  return li;
+}
+function hmFill(sel, kop, tel, lijst, leeg, nu) {
+  const k = hmPage.querySelector(sel), ul = k.querySelector("ul"), top = ul.scrollTop; k.querySelector("h3").textContent = kop; k.querySelector("header span").textContent = tel;
+  const rijen = lijst.map(hmRow);
+  if (nu) { const n = new Date(), u = hm(n.getHours() * 60 + n.getMinutes()), li = el("li", "hm-nu"); li.append(el("i"), el("b", null, u));
+    const i = lijst.findIndex(x => !x.uur || x.uur > u); rijen.splice(i < 0 ? rijen.length : i, 0, li); }
+  ul.replaceChildren(...rijen); if (!lijst.length) ul.append(el("li", "hm-leeg", leeg));
+  if (nu && !ul.dataset.nu && lijst.length) { ul.dataset.nu = 1; ul.scrollTop = Math.max(0, (ul.querySelector(".hm-nu").previousElementSibling || ul.firstElementChild).offsetTop - ul.firstElementChild.offsetTop); } else ul.scrollTop = top;
+}
+function hmDrawSide() {
+  const oudP = hmPage.querySelector(".pl-side"), aan = hmSide && !narrow.matches && !compactLand.matches, k = $("plSideToggle");
+  k.setAttribute("aria-pressed", aan); k.title = aan ? "Paneel rechts verbergen" : "Paneel rechts tonen";
+  hmPage.classList.toggle("met-paneel", aan);
+  if (!aan) { if (oudP && !oudP.classList.contains("dicht")) { oudP.classList.add("dicht"); setTimeout(() => { if (oudP.classList.contains("dicht")) oudP.remove(); }, 340); } return; }
+  if (oudP?.classList.contains("dicht")) { oudP.classList.remove("dicht"); return; } // halverwege terug open
+  if (document.activeElement?.classList.contains("tl-input")) return;
+  const top = oudP?.querySelector(".tl-scroll").scrollTop; HPX = 64; hmPage.style.setProperty("--hpx", "64px");
+  const p = side("Tijdlijn", timeline([plSel], false));
+  if (oudP) oudP.replaceWith(p); else { p.classList.add("dicht"); hmPage.append(p); }
+  p.querySelector(".tl-scroll").scrollTop = top ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
+  if (!oudP) { p.getBoundingClientRect(); p.classList.remove("dicht"); }
+}
+function drawHome() {
+  if (!loaded || !hmPage.clientWidth) return; // verborgen of nog aan het laden
+  hmDrawSide();
+  const t0 = today(), u = new Date().getHours(), k = plSel, dag = hmOf(k), doe = dag.filter(x => x.t && !x.werk && !x.rep), af = doe.filter(x => x.af);
+  $("hmDate").textContent = cap(dayLong(t0)); $("hmHello").textContent = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
+  const wie = k === t0 ? "vandaag" : k === addDays(t0, 1) ? "morgen" : WEEKDAYS[dparse(k).getDay()];
+  $("hmIn").placeholder = `Nieuwe taak voor ${wie}`; $("hmIn").setAttribute("aria-label", "Nieuwe taak voor " + dayLong(k));
+  hmFill(".dag", dayName(k), [k === t0 ? "" : fmtDay(k), doe.length ? `${af.length} van ${doe.length} klaar` : ""].filter(Boolean).join(" · "), dag, "Nog niets gepland.", k === t0);
+  const mk = addDays(k, 1), mo = hmOf(mk); hmFill(".morgen", dayName(mk), fmtDay(mk), mo, "Nog niets gepland.");
+  const du = groupOf("dump"); hmFill(".dump", "Brain dump", du.length || "", du.map(t => ({ t, naam: t.name })), "Leeg. Mooi zo.");
+  const st = $("hmDays"), x = st.scrollLeft; st.replaceChildren(...Array.from({ length: 14 }, (_, i) => {
+    const d = addDays(t0, i), items = hmOf(d).filter(z => !z.af), b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", d === k); b.setAttribute("aria-label", `${dayLong(d)}, ${items.length} open`);
+    b.append(i ? cap(WEEKDAYS[dparse(d).getDay()].slice(0, 2)) + (d.endsWith("-01") ? " " + fmtShort.format(dparse(d)).replace(/^\d+\s*/, "").replace(".", "") : "") : "Vandaag", el("b", null, +d.slice(8)));
+    const s = el("span"); s.append(...items.slice(0, 4).map(z => el("i", z.werk ? "werk" : ""))); if (items.length > 4) s.append(`+${items.length - 4}`); b.append(s);
+    b.onclick = () => { plSel = plDay = d; plDump = false; delete hmPage.querySelector(".hm-k.dag ul").dataset.nu; drawHome(); }; return b; })); st.scrollLeft = x;
+}
+// wat Ordo uit je tekst begrijpt, terwijl je typt (zelfde herkenning als elders in de Planner)
+function hmParse() {
+  const r = parseQuick($("hmIn").value), box = $("hmRead"); box.replaceChildren(); if (!r.name) return;
+  box.append(el("b", null, r.name), el("span", null, dayName(plSel)));
+  if (r.startTime) box.append(el("span", null, r.startTime)); if (r.minutes) box.append(el("span", null, dur(r.minutes)));
+}
+$("hmIn").oninput = hmParse;
+$("hmForm").onsubmit = e => { e.preventDefault(); const i = $("hmIn"), v = i.value; if (!parseQuick(v).name) return; i.value = ""; hmParse(); addTask(plSel, v); };
+setInterval(() => { if (plMode === "home" && !document.hidden && !dragging && !animHold) renderTasks(); }, 60000);
+
 // Het rode lijntje van nu schuift elke minuut mee
 setInterval(() => { const n = document.querySelector(".tl-now"), d = new Date(); if (n) n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; }, 60000);
 
