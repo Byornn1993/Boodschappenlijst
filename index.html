@@ -870,10 +870,10 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 /* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
 @media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
 /* iOS 26 legt onder de statusbalk een vervaging over web-apps met "black-translucent" (Aurum gebruikt
- "default" en heeft er geen last van). Op de gsm schuift de kop daarom ±30 px onder die strook; alleen als er een veilige zone bovenaan is
+ "default" en heeft er geen last van). Op de gsm schuift de kop daarom een stukje onder die strook (12 px, tot v151 30 px: Bjorn 29/12 "teveel spatie van boven"); alleen als er een veilige zone bovenaan is
  (geïnstalleerde app), in de browser blijft het zoals het was. ⋮ staat nu naast het zonnetje, zodat de lijst bijna geen ruimte verliest. */
 @media (max-width: 720px) {
-  .wrap, body.plan .wrap { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + min(30px, env(safe-area-inset-top, 0px)))); }
+  .wrap, body.plan .wrap { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)))); }
   body:not(.plan) header .ttl { padding-right: 96px; }
   body:not(.plan) #btnMenu { position: absolute; top: 0; right: 48px; }
   body:not(.plan) header .meta { flex-basis: 100%; }
@@ -2044,14 +2044,18 @@ body.plan.hm:not(.out) header .ttl { visibility: hidden; }
 @media (max-width: 720px) {
   body.plan.hm:not(.out) .scroller { overflow-y: auto; } body.plan.hm:not(.out) #viewTask { flex: none !important; } body.plan.hm:not(.out) .pl-tools { width: 100% !important; }
   .hm-kop h2 { font-size: 42px; } .hm-kaarten { grid-template-columns: minmax(0, 1fr); margin-top: 22vh; } .hm-k { height: auto; } .hm-k ul { overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .hm-page { padding-bottom: 4px; } .hm-dagen { order: 1; margin: 0; } .hm-dagen button { flex-basis: 66px; } .hm-kaarten { display: contents; } .hm-k { order: 3; } .hm-k.dag { order: 2; } .hm-dagen { margin-top: 15vh; }
+  .hm-page { padding-bottom: 4px; } .hm-dagen { order: 1; margin: 0; } .hm-dagen button { flex-basis: 66px; } .hm-kaarten { display: contents; } .hm-k { order: 3; } .hm-k.dag { order: 2; } }
+@media (max-width: 720px) {
+  /* tot onder de menubalk kunnen doorscrollen (Bjorn 29/12: de laatste regels bleven erachter zitten), en bovenaan zacht vervagen in plaats van afsnijden */
+  body.plan.hm:not(.out) .scroller { padding-bottom: calc(var(--tabs-h) + 8px); }
+  body.plan.hm:not(.out) .scroller.gescrold { -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); }
 }
 @media (max-height: 760px) and (min-width: 721px) { .hm-k { height: 204px; } .hm-kop h2 { font-size: 40px; margin-bottom: 10px; } }
 body.vl .sync { color: var(--vl-fg); } body.vl form.pl-add input { border-radius: 10px; }
 @media (max-width: 720px) { body.vl .tabs { --glass: color-mix(in srgb, var(--vl-glas-2) 45%, #161E30); } :root[data-theme="light"] body.vl .tabs { --glass: rgba(246,248,251,.94); }
   body.plan.hm:not(.out) .pl-bar { position: relative; z-index: 3; } body.plan.hm:not(.out) .pl-tools { width: auto !important; } body.plan.hm:not(.out) .hm-page { margin-top: -50px; } .hm-kop h2 { margin-top: 14px; } .hm-kop p { min-height: 22px; } }
 :root[data-theme="light"] { --line: rgba(38,54,84,.22); } :root[data-theme="light"] body.vl .check:not(:checked) { border-color: rgba(38,54,84,.5); }
-.hm-k ul { padding-bottom: 26px; }
+.hm-k ul { padding-bottom: 26px; } @media (max-width: 720px) { .hm-k ul { padding-bottom: 4px; } }
 /* paneel rechts in Overzicht */
 .hm-page { position: relative; } .hm-page > .pl-side { box-sizing: border-box; position: absolute; right: 0; top: 0; bottom: 16px; width: 330px; overflow: hidden; background: var(--vl-glas-2); border: 1px solid var(--vl-rand); border-radius: 20px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .hm-page.met-paneel > :not(.pl-side) { margin-right: 344px; }
@@ -2136,7 +2140,7 @@ body.vl .tl-block.gast.strook { padding: 2px 0; border-left-width: 1px; border-c
 #plErbij:focus-visible { outline: 2px solid var(--vl-fg); outline-offset: 2px; }
 .hm-kop #plWie { margin-bottom: 12px; }
 header > #plWie + .meta { margin-left: auto; }
-@media (max-width: 720px) { #plWie { width: 100%; margin-bottom: 8px; } #plSamen { flex: 1; } #plSamen button { flex: 1; min-width: 0; min-height: 36px; justify-content: center; } .hm-kop #plWie { margin-top: 52px; } #plErbij { width: 44px; height: 44px; } }
+@media (max-width: 720px) { #plWie { width: 100%; margin-bottom: 8px; } #plSamen { flex: 1; } #plSamen button { flex: 1; min-width: 0; min-height: 36px; justify-content: center; } header > #plWie { width: auto; flex: 0 1 auto; min-width: 0; margin: 0; gap: 6px; } header > #plWie #plSamen button { flex: 0 1 auto; padding-inline: 9px; } header > #plWie #plErbij { width: 40px; } body.plan.hm:not(.out) header:has(> #plWie:not([hidden])) .ttl { display: none; } #plErbij { width: 44px; height: 44px; } }
 @media (max-height: 500px) { #plWie { display: none; } } /* liggende gsm: de letter staat er wel, naast Overzicht, Kalender en Taken */
 #agBody { display: flex; flex-direction: column; gap: 14px; }
 #agBody .g-name b { white-space: normal; }
@@ -4465,6 +4469,7 @@ $("plModeTasks").onclick = () => setMode("tasks");
 // ── Overzicht (lists-v149): begroeting, snel toevoegen, de gekozen dag met de lijn van nu, de dag erna, de Brain dump en een strook van 14 dagen.
 // Rechts kan de tijdlijn van de gekozen dag openschuiven (standaard dicht).
 const hmPage = $("hmPage");
+$("scroller").addEventListener("scroll", () => $("scroller").classList.toggle("gescrold", $("scroller").scrollTop > 2), { passive: true });
 let hmSide = pref.get("lists-hm-paneel") === "1";
 for (let i = 0; i < 16; i++) { // sneeuw voor de bergen (donker thema)
   const s = el("i"); s.style.left = (i * 61) % 100 + "%"; s.style.animationDuration = 16 + (i * 7) % 15 + "s"; s.style.animationDelay = -((i * 13) % 29) + "s"; s.style.scale = .5 + (i % 4) / 4; $("vlFoto").append(s);
@@ -6619,11 +6624,11 @@ function agInfo(x, px, py, host) {
 function agButton() {
   const rij = $("plWie"), box = $("plSamen"), knop = $("plErbij"), p = agOthers[0]; rij.hidden = knop.hidden = !p; if (!p) { agWie = "ik"; return; }
   const home = plMode === "home", head = document.querySelector(".wrap > header"), ik = agIk();
-  if (home) { if (rij.nextElementSibling !== $("hmDate")) $("hmDate").before(rij); }
-  else if (narrow.matches) { if (rij.nextElementSibling !== $("plWeek")) $("plWeek").before(rij); }
+  if (home && !narrow.matches) { if (rij.nextElementSibling !== $("hmDate")) $("hmDate").before(rij); }
+  else if (narrow.matches && !home) { if (rij.nextElementSibling !== $("plWeek")) $("plWeek").before(rij); }
   else if (rij.parentElement !== head) head.querySelector(".ttl").after(rij);
   if (narrow.matches) { if (knop.parentElement !== rij) rij.append(knop); } else if (knop.parentElement === rij) $("plModeHome").parentElement.before(knop); // gsm: naast de namen, laptop: in de balk
-  rij.style.marginLeft = ""; if (rij.parentElement === head) { const x = $("plRange").getBoundingClientRect().left - rij.getBoundingClientRect().left; if (x > 0) rij.style.marginLeft = Math.round(x) + "px"; } // recht boven de datum
+  rij.style.marginLeft = ""; if (rij.parentElement === head && !narrow.matches) { const x = $("plRange").getBoundingClientRect().left - rij.getBoundingClientRect().left; if (x > 0) rij.style.marginLeft = Math.round(x) + "px"; } // recht boven de datum
   const focus = box.contains(document.activeElement) && document.activeElement.dataset.v;
   box.replaceChildren(...[["ik", ik], ["ander", p]].map(([v, q]) => {
     const b = el("button"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", agWie === v); b.append(el("span", null, agName(q))); b.onclick = () => agPick(v); return b; }));

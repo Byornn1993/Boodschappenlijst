@@ -1021,6 +1021,10 @@ try {
     check(`${L}: een herhaling van haar afvinken zet de volgende keer klaar, Ongedaan maken haalt ze weg`, p2.length === 2 && p2.filter((t) => t.done && !t.repeat).length === 1 && p1.length === 1 && !p1[0].done && p1[0].repeat === 'week', JSON.stringify([p2, p1]).slice(0, 300));
     await b.evaluate(() => { setMode('home'); agPick('ander'); }); await wacht(300);
     check(`${L}: Overzicht: haar vakjes, jouw letter`, await b.evaluate(() => { const k = (n) => [...document.querySelectorAll('.hm-k.dag .hm-r')].find((x) => x.textContent.includes(n)); return !!k('RT kapper').querySelector('.vk') && k('RT tandarts').querySelector('.ag-wie').textContent === 'B' && !k('RT tandarts').querySelector('.vk'); }));
+    if (touch) { // Bjorn 29/12: "teveel spatie van boven + niet alles is zichtbaar als ik doorscrol"
+      const m = await b.evaluate(async () => { const $q = (q) => document.querySelector(q).getBoundingClientRect(), sc = document.querySelector('#scroller'); sc.scrollTop = 0; const w = $q('#plWie'), k = $q('.wrap > header .meta'), d = $q('#hmDate'), n = [...document.querySelectorAll('#plSamen button span')].every((x) => x.scrollWidth <= x.clientWidth); sc.scrollTop = 1e6; await new Promise((r) => setTimeout(r, 150)); const e = $q('.hm-k.dump').bottom <= $q('.tabs').top; sc.scrollTop = 0; return { rij: w.right <= k.left + 1 && Math.abs((w.top + w.bottom) - (k.top + k.bottom)) < 12, boven: w.bottom <= d.top, namen: n, einde: e }; });
+      check(`${L}: Overzicht: namen naast de knoppen bovenaan, en doorscrollen tot de laatste regel`, m.rij && m.boven && m.namen && m.einde, JSON.stringify(m));
+    }
     await s.evaluate(() => taskCol.doc(tasks.find((t) => t.name === 'RT planten').id).delete()); await b.evaluate(() => agPick('ik'));
     await s.evaluate(() => { for (const t of tasks.filter((x) => x.name.startsWith('RT druk'))) taskCol.doc(t.id).delete(); }); await b.evaluate(() => setMode('tasks')); await wacht(300);
     await s.evaluate(() => { const t = tasks.find((x) => x.name === 'RT kapper'); taskCol.doc(t.id).update({ startTime: '15:00' }); }); await wacht(5200);
