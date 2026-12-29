@@ -29,9 +29,10 @@ Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eig
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v152 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v153 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v153** (29/12): kop op de gsm weer onder de waas van iOS (30 px onder de veilige zone, niet verlagen), ook in de vensters. Geen databasewijziging.
 - **lists-v152** (29/12): Overzicht op de gsm: minder lege ruimte bovenaan en doorscrollen tot de laatste regel. Geen databasewijziging.
 - **lists-v151** (29/12): Samen plannen, elkaars agenda zien met een eigen kleur per persoon (tabel `lists_agendas`, migratie 019, eerst de database en dan de app).
 - **lists-v150** (29/12): dagbalk op de gsm herbouwd (één week, eigen veegbeweging), omdat een tik op de iPhone op een andere week terechtkwam. Geen databasewijziging.

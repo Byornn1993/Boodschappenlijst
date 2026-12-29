@@ -125,6 +125,9 @@ try {
     const L = 'gsm staand 393×852', touch = true;
     const { ctx, page, errors } = await open(L, { width: 393, height: 852 }, touch, 'dark');
 
+    // iOS legt een waas tot 28 px onder de veilige zone: kop en vensters moeten eronder beginnen (v53, fout van v152)
+    check(`${L}: kop en vensters blijven onder de waas van iOS`, await page.evaluate(() => { const op = [...document.styleSheets].filter((x) => !x.href).flatMap((x) => [...x.cssRules]).filter((r) => r.media?.mediaText.includes('max-width: 720px')).flatMap((r) => [...r.cssRules]).filter((r) => r.style?.paddingTop.includes('min(30px')).map((r) => r.selectorText).join(); return ['.wrap', '.an-panel', '.doc-view-top'].every((q) => op.includes(q)); }));
+
     // Agenda: tik op een lege plek opent een invoerveld (de fout van v79–v101)
     await tap(page, touch, '#plModeCal'); await page.waitForTimeout(400);
     const col = page.locator('.tl-col').filter({ visible: true }).first();

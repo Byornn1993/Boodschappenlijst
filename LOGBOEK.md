@@ -3,6 +3,11 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v153 (29/12, Bjorn: "Op elke pagina op de gsm bovenaan is het een beetje wazig"):** fout van v152. De kop begon daar 18 px hoger, waardoor de titels en knoppen half onder de waas van iOS 26 onder de statusbalk zaten. Op zijn schermfoto (440 px breed) loopt die tot 28 px onder de veilige zone; de 30 px van v53 is dus het minimum en staat terug.
+- Alle pagina's en vensters nagekeken op gsm-formaat met de veilige zones van een iPhone. Ook Zoeken, Samen plannen, Google Agenda, Analytics en de fotokijker van Papieren begonnen in die strook (al langer): die staan nu ook lager.
+- De zachte vervaging van de kaarten bovenaan bij het scrollen in Overzicht (v152) is weg.
+- Rooktest: 1 controle erbij, 407/407. Niet op een echte iPhone getest. Geen databasewijziging.
+
 **lists-v152 (29/12, Bjorn: "Teveel spatie van boven + niet alles is zichtbaar als ik door scrol"):** Overzicht op de gsm.
 - De laatste regels van Brain dump bleven achter de menubalk zitten: het scrollende deel hield er in Overzicht geen ruimte voor vrij. Nu kun je tot onder de laatste regel doorscrollen, en bovenaan vervagen de kaarten in plaats van afgesneden te worden.
 - Bovenaan: de namen staan op dezelfde rij als zoeken en ⋮ (`agButton`), de lege strook foto boven de dagen (15 % van het scherm) is weg, en op elk tabblad begint de kop 18 px hoger. Die extra ruimte kwam van v53, tegen de vervaging die iOS 26 onder de statusbalk legt; er blijft 12 px over. Komt de waas terug, dan die waarde in `.wrap` weer verhogen.

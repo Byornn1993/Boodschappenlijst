@@ -870,10 +870,10 @@ form.pl-add:focus-within .pl-addbtn, form.pl-add:has(input:not(:placeholder-show
 /* Gsm: zonnetje altijd rechtsboven naast de titel; sync en ⋮ blijven eronder zoals voorheen (Planner: alles op één rij) */
 @media (max-width: 720px) { body:not(.plan) header { position: relative; } body:not(.plan) header .ttl { } body:not(.plan) .themebtn { position: absolute; top: 0; right: 0; } }
 /* iOS 26 legt onder de statusbalk een vervaging over web-apps met "black-translucent" (Aurum gebruikt
- "default" en heeft er geen last van). Op de gsm schuift de kop daarom een stukje onder die strook (12 px, tot v151 30 px: Bjorn 29/12 "teveel spatie van boven"); alleen als er een veilige zone bovenaan is
+ "default" en heeft er geen last van). Op de gsm schuift de kop daarom een stukje onder die strook (30 px; in v152 was het 12 px en was de bovenste helft van de titels wazig. Gemeten op Bjorns iPhone: de waas loopt tot 28 px onder de veilige zone. Niet verlagen.); alleen als er een veilige zone bovenaan is
  (geïnstalleerde app), in de browser blijft het zoals het was. ⋮ staat nu naast het zonnetje, zodat de lijst bijna geen ruimte verliest. */
 @media (max-width: 720px) {
-  .wrap, body.plan .wrap { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)))); }
+  .wrap, body.plan .wrap { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + min(30px, env(safe-area-inset-top, 0px)))); }
   body:not(.plan) header .ttl { padding-right: 96px; }
   body:not(.plan) #btnMenu { position: absolute; top: 0; right: 48px; }
   body:not(.plan) header .meta { flex-basis: 100%; }
@@ -1949,6 +1949,8 @@ form.pl-add input:focus { border-bottom-color: var(--accent); background: transp
 .doc-card h2 .doc-x svg.i { width: 18px; height: 18px; color: inherit; }
 #hvPlanDlg.doc-plan .hv-plan-row .fld:not(:first-child) { display: none; }
 #hvPlanDlg.doc-plan .hv-plan-row { grid-template-columns: 1fr; }
+/* gsm: ook de vensters over het hele scherm en de fotokijker beginnen onder de waas van iOS (zie .wrap hierboven, Bjorn 29/12) */
+@media (max-width: 720px) { .an-panel, .doc-view-top { padding-top: max(18px, calc(env(safe-area-inset-top, 0px) + min(30px, env(safe-area-inset-top, 0px)))); } }
 /* ══ Huisstijl "vallei" (lists-v149, Bjorn 29/12: "ik wil dit als algemene huisstyl"): bergfoto, glas, wit of staalblauw voor "gekozen",
    goud alleen voor vandaag en nu. De variabelen hieronder gaan boven de oude gouden waarden bovenaan; body.vl staat vast in de HTML.
    Foto: "Photo of Valley", Aniket Deole (Unsplash), blauw en mistig bewerkt. Nieuwe foto = nieuwe bestandsnaam (sw.js bewaart ze blijvend). ══ */
@@ -2046,9 +2048,8 @@ body.plan.hm:not(.out) header .ttl { visibility: hidden; }
   .hm-kop h2 { font-size: 42px; } .hm-kaarten { grid-template-columns: minmax(0, 1fr); margin-top: 22vh; } .hm-k { height: auto; } .hm-k ul { overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .hm-page { padding-bottom: 4px; } .hm-dagen { order: 1; margin: 0; } .hm-dagen button { flex-basis: 66px; } .hm-kaarten { display: contents; } .hm-k { order: 3; } .hm-k.dag { order: 2; } }
 @media (max-width: 720px) {
-  /* tot onder de menubalk kunnen doorscrollen (Bjorn 29/12: de laatste regels bleven erachter zitten), en bovenaan zacht vervagen in plaats van afsnijden */
+  /* tot onder de menubalk kunnen doorscrollen (Bjorn 29/12: de laatste regels bleven erachter zitten) */
   body.plan.hm:not(.out) .scroller { padding-bottom: calc(var(--tabs-h) + 8px); }
-  body.plan.hm:not(.out) .scroller.gescrold { -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); }
 }
 @media (max-height: 760px) and (min-width: 721px) { .hm-k { height: 204px; } .hm-kop h2 { font-size: 40px; margin-bottom: 10px; } }
 body.vl .sync { color: var(--vl-fg); } body.vl form.pl-add input { border-radius: 10px; }
@@ -4469,7 +4470,6 @@ $("plModeTasks").onclick = () => setMode("tasks");
 // ── Overzicht (lists-v149): begroeting, snel toevoegen, de gekozen dag met de lijn van nu, de dag erna, de Brain dump en een strook van 14 dagen.
 // Rechts kan de tijdlijn van de gekozen dag openschuiven (standaard dicht).
 const hmPage = $("hmPage");
-$("scroller").addEventListener("scroll", () => $("scroller").classList.toggle("gescrold", $("scroller").scrollTop > 2), { passive: true });
 let hmSide = pref.get("lists-hm-paneel") === "1";
 for (let i = 0; i < 16; i++) { // sneeuw voor de bergen (donker thema)
   const s = el("i"); s.style.left = (i * 61) % 100 + "%"; s.style.animationDuration = 16 + (i * 7) % 15 + "s"; s.style.animationDelay = -((i * 13) % 29) + "s"; s.style.scale = .5 + (i % 4) / 4; $("vlFoto").append(s);
