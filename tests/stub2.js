@@ -54,7 +54,9 @@ window.__stubStorage = (T, wait, offline) => {
     return db.members[me];
   }
   const emailOf = (db, id) => Object.keys(db.users).find((e) => db.users[e] === id);
-  const visible = (db, t) => t === 'lists_items' ? db.lists_items.filter((r) => r.household_id === db.members[uid()]) : (db[t] ||= []).filter((r) => r.user_id === uid());
+  const visible = (db, t) => t === 'lists_items' ? db.lists_items.filter((r) => r.household_id === db.members[uid()])
+    : t === 'lists_agendas' ? (db[t] ||= []).filter((r) => r.id === uid() || (r.shared && db.members[r.id] && db.members[r.id] === db.members[uid()])) // migratie 019
+    : (db[t] ||= []).filter((r) => r.user_id === uid());
 
   class Q {
     constructor(t) { this.t = t; this.op = 'select'; this.id = null; }
@@ -80,6 +82,7 @@ window.__stubStorage = (T, wait, offline) => {
         return { data: out.slice(0, T.maxRows), count: this.count ? out.length : null, error: null, status: 200 };
       }
       const dup = (name, id) => t === 'lists_items' && name != null && rows.some((r) => r.id !== id && r.name.toLowerCase() === String(name).toLowerCase());
+      if (t === 'lists_agendas' && (this.id || this.v.id) !== uid()) return { error: { code: '42501', message: 'rls' }, status: 403 }; // alleen je eigen rij
       if (this.op === 'upsert') {
         if (dup(this.v.name, this.v.id)) return { error: { code: '23505', message: 'dubbel' }, status: 409 };
         const r = db[t].find((x) => x.id === this.v.id);
@@ -99,6 +102,14 @@ window.__stubStorage = (T, wait, offline) => {
   }
 
   const RPC = {
+    lists_samen_vink(db, { p_task, p_done, p_day, p_next, p_next_id }) { // migratie 019
+      const t = db.lists_tasks.find((r) => r.id === p_task), a = t && (db.lists_agendas || []).find((r) => r.id === t.user_id);
+      if (!t || !a?.shared || !db.members[uid()] || db.members[t.user_id] !== db.members[uid()]) throw 'Deze taak kun je niet afvinken.';
+      if (p_done && t.repeat) { if (!p_next || !p_next_id) throw 'De volgende keer ontbreekt.'; db.lists_tasks.push({ ...t, id: p_next_id, day: p_next, done: false, done_at: null }); }
+      let back = null; if (!p_done && p_next_id) { const i = db.lists_tasks.findIndex((r) => r.id === p_next_id); if (i >= 0) back = db.lists_tasks.splice(i, 1)[0].repeat; }
+      Object.assign(t, { done: p_done, done_at: p_done ? new Date().toISOString() : null, day: t.day || p_day, repeat: p_done ? null : back || t.repeat });
+      for (const e of a.events) if (e[6] === p_task) e[5] = p_done ? e[5] | 1 : e[5] & ~1;
+    },
     lists_share_status(db) {
       const h = ensure(db), me = uid(), my = emailOf(db, me);
       return {
@@ -158,7 +169,7 @@ window.__stubStorage = (T, wait, offline) => {
           T.rpcs.push({ name, args });
           if (offline()) return OFF;
           const db = load();
-          try { const data = RPC[name](db, args); save(db); ping('lists_items'); return { data: data ?? null, error: null, status: 200 }; }
+          try { const data = RPC[name](db, args); save(db); ping('lists_items'); if (name === 'lists_samen_vink') ping('lists_agendas'); return { data: data ?? null, error: null, status: 200 }; }
           catch (m) { if (typeof m !== 'string') throw m; return fail(m); }
         },
         auth: {

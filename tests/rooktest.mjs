@@ -970,6 +970,81 @@ try {
     check(`${L}: het ene paneel sluit als het andere opent`, a === 'false,true' && b === 'true,false' && c === 'false,true', [a, b, c].join(' | '));
     check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
   }
+  // lists-v151: Samen plannen. Twee accounts in één huishouden (stub2): elkaars agenda zien, eigen kleur, alleen kijken, verbergen en stoppen.
+  for (const [L, vp, touch] of [['Samen plannen gsm', { width: 390, height: 844 }, true], ['Samen plannen laptop', { width: 1440, height: 900 }, false]]) {
+    console.log(`\n${L}`);
+    const ctx = await browser.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, colorScheme: 'dark' }), errors = [];
+    await ctx.addInitScript(() => { try { localStorage.setItem('lists-swipe-tip', '1'); if (!localStorage.getItem('lists-pl-view')) localStorage.setItem('lists-pl-view', 'cal'); const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); localStorage.setItem('mo-splash-ordo', d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); } catch (e) {} });
+    const wie = async (mail) => { const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(e.message)); await page.goto(URL.replace(/\/stub$/, '/stub2'));
+      await page.fill('#inEmail', mail); await page.fill('#inPassword', 'goed'); await page.click('#btnLogin'); await page.waitForTimeout(900); return page; };
+    const b = await wie('bram@voorbeeld.be'), s = await wie('sofie@voorbeeld.be'), wacht = (n) => b.waitForTimeout(n);
+    const rij = (mail) => b.evaluate((m) => { const d = JSON.parse(localStorage.getItem('stub2-db')); return (d.lists_agendas || []).find((r) => r.id === d.users[m]); }, mail);
+    const maak = (page, l) => page.evaluate((l) => { for (const [name, uur, o] of l) taskCol.add({ name, day: today(), startTime: uur, minutes: 60, later: false, done: false, archived: false, subtasks: [], sortOrder: 1, created: Date.now(), ...o }); }, l);
+    await b.evaluate(() => sb.rpc('lists_invite', { p_email: 'sofie@voorbeeld.be' })); await s.evaluate(async () => { await loadShare(); await shareCall('lists_accept_invite', { p_id: share.received[0].id }, 'ok'); }); await b.evaluate(() => loadShare());
+    await maak(b, [['RT tandarts', '10:00', { notes: 'geheime notitie' }], ['RT wassen', '13:00', { repeat: 'week', label: 'groen' }], ['RT zonder uur', null]]); await b.evaluate(() => addTask('dump', 'RT losse gedachte')); await wacht(5000);
+    check(`${L}: niets gaat naar de ander zolang je het niet aanzet`, !(await rij('bram@voorbeeld.be')) && !/RT tandarts/.test(await s.locator('#plBoard').textContent()));
+    // zoals een mens: via het menu het venster openen, de schakelaar en een kleur kiezen
+    const zet = async (page, kleur) => { await page.bringToFront(); await tap(page, touch, '#btnMenu'); await page.waitForTimeout(250); await tap(page, touch, '#mnSamen'); await page.waitForTimeout(400); await tap(page, touch, '#agBody .g-switch >> nth=0'); await page.waitForTimeout(400);
+      await tap(page, touch, `#agBody .kl-dot[aria-label="Kleur: ${kleur}"]`); await page.waitForTimeout(400); };
+    await zet(b, 'blauw'); await b.fill('#agBody input', 'Bram'); await b.keyboard.press('Enter'); await wacht(500); await tap(b, touch, '#agClose'); await wacht(4800);
+    await zet(s, 'roze'); await s.fill('#agBody input', 'Sofie'); await s.keyboard.press('Enter'); await wacht(500);
+    check(`${L}: venster past op het scherm`, await noSideScroll(s) && await s.evaluate(() => [...document.querySelectorAll('#agBody *')].every((x) => x.getBoundingClientRect().right <= innerWidth)));
+    await tap(s, touch, '#agClose'); await maak(s, [['RT kapper', '10:30']]); await wacht(5200);
+    const r = await rij('bram@voorbeeld.be'), txt = JSON.stringify(r);
+    check(`${L}: naam, kleur en afspraken bewaard, zonder notities en Brain dump`, r.shared && r.name === 'Bram' && r.color === 'blauw' && /RT tandarts/.test(txt) && !/geheime|losse gedachte/.test(txt), txt.slice(0, 200));
+    check(`${L}: de herhaling gaat vooruit mee`, r.events.filter((e) => e[3] === 'RT wassen').length > 10);
+    const blok = (page, n) => page.locator('.tl-block.ag-block', { hasText: n }).first();
+    check(`${L}: elk ziet de agenda van de ander`, await blok(b, 'RT kapper').count() === 1 && await blok(s, 'RT tandarts').count() === 1 && /RT zonder uur/.test(await s.locator('#plBoard').textContent()));
+    if (!touch) check(`${L}: in de week blijft je eigen blok het breedst, de ander staat ernaast`, await b.evaluate(() => { const f = (n) => [...document.querySelectorAll('.tl-block')].find((x) => x.textContent.includes(n)).getBoundingClientRect(), x = f('RT tandarts'), y = f('RT kapper'); return x.right <= y.left + 1 && x.width > 2 * y.width; }));
+    check(`${L}: eigen kleur per persoon, gekozen taakkleur blijft`, await b.evaluate(() => { const c = (n) => [...document.querySelectorAll('.tl-block')].find((x) => x.textContent.includes(n)).style.getPropertyValue('--lc'); return [c('RT kapper'), c('RT tandarts')].join() === [KLEUREN.roze, KLEUREN.blauw].join(); }) && await blok(s, 'RT wassen').evaluate((x) => x.style.getPropertyValue('--lc') === KLEUREN.groen));
+    await b.bringToFront(); await blok(b, 'RT kapper').scrollIntoViewIfNeeded(); touch ? await blok(b, 'RT kapper').tap() : await blok(b, 'RT kapper').click(); await wacht(300);
+    check(`${L}: tikken toont van wie en wanneer, zonder knoppen om te wijzigen`, /Agenda van Sofie/.test(await b.locator('#ctxMenu').textContent()) && /10:30/.test(await b.locator('#ctxMenu').textContent()) && await b.locator('#ctxMenu button').count() === 0);
+    await b.keyboard.press('Escape'); await wacht(200); await b.evaluate(() => closeCtx());
+    for (const m of ['home', 'tasks']) { await b.evaluate((m) => { plDay = plSel = today(); setMode(m); }, m); await wacht(400); check(`${L}: ook in ${m === 'home' ? 'Overzicht' : 'Taken'}`, /RT kapper/.test(await b.locator(m === 'home' ? '.hm-k.dag' : '#plBoard').textContent()) && await noSideScroll(b)); }
+    // Aantekening van Bjorn: ook met veel afspraken van de ander blijven je eigen taken bereikbaar, alles schuift samen onder de kop.
+    await s.evaluate(() => { for (let i = 0; i < 12; i++) addTask(today(), 'RT druk ' + i); }); await wacht(5000);
+    const meng = await b.evaluate((touch) => { setMode(touch ? 'tasks' : 'cal'); const c = document.querySelector((touch ? '#plBoard ' : '.pl-side ') + '.pl-col'), lijst = c.querySelector('.pl-body'), kop = c.querySelector('.pl-head').getBoundingClientRect(), eigen = c.querySelector('.card').getBoundingClientRect();
+      const y0 = kop.top; lijst.scrollTop = 9999; const kaart = c.querySelector('.card').getBoundingClientRect(); return { samen: !!lijst.querySelector('.ag-list'), kopLeeg: !c.querySelector('.pl-head .g-list'), schuift: lijst.scrollTop > 0 && kaart.top < eigen.top, kopVast: c.querySelector('.pl-head').getBoundingClientRect().top === y0, eigenEerst: eigen.top < innerHeight }; }, touch);
+    const kaart = await b.evaluate((touch) => { const c = document.querySelector((touch ? '#plBoard ' : '.pl-side ') + '.pl-col'), van = [...c.querySelectorAll('.ag-kaart')].find((x) => x.textContent.includes('RT kapper')), mij = c.querySelector('.card[data-id]'), st = (x) => { const g = getComputedStyle(x.querySelector('.nm')); return [g.fontSize, g.fontWeight, g.color, getComputedStyle(x).padding].join(); }; return [st(van) === st(mij), /10:30–11:30/.test(van.textContent), van.querySelector('.ag-wie').textContent === 'S', !van.querySelector('input')].join(); }, touch);
+    check(`${L}: een taak van de ander ziet eruit zoals die van jou, met de letter in plaats van het vakje`, kaart === 'true,true,true,true', kaart);
+    check(`${L}: agenda van de ander schuift mee met je eigen taken, de kop blijft staan`, Object.values(meng).every(Boolean), JSON.stringify(meng));
+    // Aantekening 6 van Bjorn: op haar pagina haar taken met een vakje en zonder letter, die van jou met jouw letter.
+    await s.evaluate(() => { taskCol.add({ name: 'RT planten', day: today(), startTime: '12:00', minutes: 60, repeat: 'week', later: false, done: false, archived: false, subtasks: [], sortOrder: 0, created: Date.now() }); }); await wacht(5000);
+    await b.evaluate((touch) => { setMode(touch ? 'tasks' : 'cal'); agPick('ander'); }, touch); await wacht(300);
+    const rol = await b.evaluate((touch) => { const c = document.querySelector((touch ? '#plBoard ' : '.pl-side ') + '.pl-col'), k = (n) => [...c.querySelectorAll('.card')].find((x) => x.textContent.includes(n)), z = k('RT kapper'), m = k('RT tandarts'); return [!!z.querySelector('.check'), !z.querySelector('.ag-wie'), !m.querySelector('.check'), m.querySelector('.ag-wie').textContent].join(); }, touch);
+    check(`${L}: op de pagina van de ander: haar vakjes, en jouw taken met jouw letter`, rol === 'true,true,true,B', rol);
+    if (!touch) check(`${L}: ook in de agenda: geen letter bij haar, wel bij jou`, await b.evaluate(() => { const f = (n) => [...document.querySelectorAll('.tl-block')].find((x) => x.textContent.includes(n)); return !f('RT kapper').querySelector('.ag-wie') && f('RT tandarts').querySelector('.ag-wie').textContent === 'B'; }));
+    const taak = (n) => b.evaluate((n) => JSON.parse(localStorage.getItem('stub2-db')).lists_tasks.filter((t) => t.name === n), n), vak = (n) => b.locator('.ag-kaart', { hasText: n }).locator('.check').first(), tikVak = async (n) => { touch ? await vak(n).tap() : await vak(n).click(); await wacht(700); };
+    await tikVak('RT kapper'); const kl = [(await taak('RT kapper'))[0].done, await s.evaluate(() => tasks.find((t) => t.name === 'RT kapper').done), await vak('RT kapper').isChecked()].join(); await tikVak('RT kapper');
+    check(`${L}: haar taak afvinken en terug openzetten, ze ziet het zelf ook`, kl === 'true,true,true' && !(await taak('RT kapper'))[0].done, kl);
+    await tikVak('RT planten'); const p2 = await taak('RT planten'); await tap(b, touch, '#toast button'); await wacht(700); const p1 = await taak('RT planten');
+    check(`${L}: een herhaling van haar afvinken zet de volgende keer klaar, Ongedaan maken haalt ze weg`, p2.length === 2 && p2.filter((t) => t.done && !t.repeat).length === 1 && p1.length === 1 && !p1[0].done && p1[0].repeat === 'week', JSON.stringify([p2, p1]).slice(0, 300));
+    await b.evaluate(() => { setMode('home'); agPick('ander'); }); await wacht(300);
+    check(`${L}: Overzicht: haar vakjes, jouw letter`, await b.evaluate(() => { const k = (n) => [...document.querySelectorAll('.hm-k.dag .hm-r')].find((x) => x.textContent.includes(n)); return !!k('RT kapper').querySelector('.vk') && k('RT tandarts').querySelector('.ag-wie').textContent === 'B' && !k('RT tandarts').querySelector('.vk'); }));
+    await s.evaluate(() => taskCol.doc(tasks.find((t) => t.name === 'RT planten').id).delete()); await b.evaluate(() => agPick('ik'));
+    await s.evaluate(() => { for (const t of tasks.filter((x) => x.name.startsWith('RT druk'))) taskCol.doc(t.id).delete(); }); await b.evaluate(() => setMode('tasks')); await wacht(300);
+    await s.evaluate(() => { const t = tasks.find((x) => x.name === 'RT kapper'); taskCol.doc(t.id).update({ startTime: '15:00' }); }); await wacht(5200);
+    check(`${L}: verzet de ander iets, dan verschuift het bij jou`, await b.evaluate(() => agDay(today()).find((x) => x.name === 'RT kapper').s) === 900);
+    await maak(b, [['RT KAPPER', '15:00']]); await wacht(500);
+    check(`${L}: dezelfde afspraak bij allebei staat er één keer`, await b.evaluate(() => agDay(today()).length) === 0);
+    await b.evaluate(() => taskCol.doc(tasks.find((t) => t.name === 'RT KAPPER').id).delete()); await wacht(300);
+    const kies = async (v) => { await tap(b, touch, `#plSamen [data-v="${v}"]`); await wacht(300); return b.evaluate(() => { const t = document.querySelector('#plBoard').textContent; return [/RT tandarts/.test(t), /RT kapper/.test(t)].join(); }); };
+    const letter = async () => { const n = await b.locator('#plErbij').textContent(); await tap(b, touch, '#plErbij'); await wacht(300); return n + await b.evaluate(() => { const t = document.querySelector('#plBoard').textContent; return [/RT tandarts/.test(t), /RT kapper/.test(t)].join(); }); };
+    const k = [await kies('ik'), await letter(), await kies('ander'), await letter(), await kies('ik')].join(' ');
+    check(`${L}: naam kiest wiens agenda, de letter zet de andere erbij of weg`, k === 'true,true Strue,false false,true Btrue,true true,true', k);
+    await letter(); await kies('ander'); await b.evaluate(() => addTask(today(), 'RT nieuw')); await wacht(300);
+    check(`${L}: iets toevoegen terwijl je de ander bekijkt, dan staat het er meteen`, /RT nieuw/.test(await b.locator('#plBoard').textContent()) && await b.evaluate(() => agWie) === 'ik');
+    await letter();
+    check(`${L}: de keuze staat boven de datum`, await b.evaluate((touch) => { const f = (q) => document.querySelector(q).getBoundingClientRect(), x = f('#plSamen'), d = f(touch ? '#plWeek' : '#plRange'); return x.height > 0 && x.bottom <= d.top + 1 && Math.abs(x.left - d.left) < 8; }, touch));
+    await wacht(5000); const n0 = await b.evaluate(() => JSON.stringify(agSent)); await wacht(6000); check(`${L}: zonder wijziging wordt er niets opnieuw bewaard`, n0 === await b.evaluate(() => JSON.stringify(agSent)) && await b.evaluate(() => JSON.stringify(agMake()) === agSent));
+    await b.evaluate(() => { sessionStorage.setItem('stub-offline', '1'); }); await b.reload(); await wacht(1000);
+    check(`${L}: zonder bereik blijft de laatst bekende agenda staan`, await b.evaluate(() => agDay(today()).some((x) => x.name === 'RT kapper'))); await b.evaluate(() => sessionStorage.removeItem('stub-offline')); await b.reload(); await wacht(1200);
+    await s.evaluate(() => agSave({ shared: false })); await wacht(800);
+    check(`${L}: uitzetten haalt je agenda weg bij de ander`, await b.evaluate(() => agOthers.length) === 0 && (await rij('sofie@voorbeeld.be')).events.length === 0);
+    await b.evaluate(() => shareCall('lists_leave', {}, 'weg')); await wacht(600); await s.evaluate(() => agLoad()); await wacht(400);
+    check(`${L}: stoppen met delen, dan ziet niemand nog iets`, await s.evaluate(() => agOthers.length) === 0);
+    check(`${L}: geen JavaScript-fouten`, errors.length === 0, errors.slice(0, 3).join(' | ')); await ctx.close();
+  }
 } catch (e) {
   check('rooktest liep vast', false, e.message.split('\n')[0]);
 } finally {

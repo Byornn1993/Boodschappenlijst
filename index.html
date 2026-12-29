@@ -2108,6 +2108,42 @@ body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-
 /* vensters (Zoeken, Plan in, Google Agenda, Analytics): in het lichte thema echt licht, en Plan in niet hoger dan nodig */
 :root[data-theme="light"] .an-panel { background: rgba(244,246,250,.96); }
 @media (min-width: 721px) { .an-panel.hv-panel { align-self: center; } }
+/* ══ Samen plannen (lists-v151): de agenda van de ander. Bolletje met de letter in de kleur van die persoon, streep links op een blok. ══ */
+.ag-wie { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--wc); color: #141B29; font: 700 10px/1 var(--font-body); font-style: normal; text-decoration: none; }
+.tl-block .ag-wie { margin-right: 5px; vertical-align: -2px; }
+.g-chip .ag-wie, .g-row .ag-wie { width: 16px; height: 16px; background: var(--wc); box-shadow: none; }
+.tl-day .g-allday .ag-wie { width: 13px; height: 13px; font-size: 8px; }
+body.vl .tl-block.gast:not(.tl-new) { border-left: 3px solid var(--wc); }
+body.vl .tl-block.gast.kl:not(.tl-new) { background: color-mix(in srgb, var(--lc) 20%, var(--vl-glas-2)); }
+body.vl .tl-block.gast.strook { padding: 2px 0; border-left-width: 1px; border-color: var(--wc); display: flex; flex-direction: column; align-items: center; }
+.tl-block.strook > :not(b) { display: none; } .tl-block.strook b { display: flex; align-items: center; gap: 4px; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; max-height: 100%; font-size: 11px; line-height: 1; }
+.tl-block.strook .ag-wie { writing-mode: horizontal-tb; margin: 0; width: 14px; height: 14px; font-size: 9px; }
+.tl-chip > .ag-wie { margin-right: 6px; vertical-align: -3px; }
+.ag-chip > .ag-wie, .g-chip > .ag-wie { margin-right: 0; }
+.ag-chip.done span { text-decoration: line-through; opacity: .75; }
+.ag-kaart { cursor: pointer; } .ag-kaart > .ag-wie { width: 22px; height: 22px; margin-top: 1px; border-radius: var(--r-xs); font-size: 12px; } .ag-kaart.done > .ag-wie { opacity: .55; }
+.ag-kaart:focus-visible { outline: 2px solid var(--vl-fg); outline-offset: -2px; }
+.ctxmenu .ag-van { display: flex; align-items: center; gap: 8px; }
+.hm-r .ag-wie { margin: 0 1px; }
+.hm-dagen i.ag { background: var(--wc); }
+/* Wiens agenda (boven de datum, Bjorn 29/12). Laptop: in de bovenste balk; gsm: boven de strook met dagen; Overzicht: boven de begroeting. */
+#plWie { flex: none; display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; box-sizing: border-box; } #plWie[hidden], body:not(.plan) #plWie { display: none; }
+#plSamen button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+/* De letter: agenda van de andere persoon erbij of niet */
+#plErbij { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: var(--r-md); border: 1px solid var(--vl-rand-2); background: color-mix(in srgb, var(--vl-fg) 18%, var(--vl-glas-2)); cursor: pointer; }
+#plErbij[hidden] { display: none; } #plErbij .ag-wie { width: 24px; height: 24px; font-size: 13px; }
+#plErbij[aria-pressed="false"] { background: var(--vl-glas-2); } #plErbij[aria-pressed="false"] .ag-wie { background: none; color: var(--vl-zacht); box-shadow: inset 0 0 0 1.5px var(--vl-zacht); }
+#plErbij:focus-visible { outline: 2px solid var(--vl-fg); outline-offset: 2px; }
+.hm-kop #plWie { margin-bottom: 12px; }
+header > #plWie + .meta { margin-left: auto; }
+@media (max-width: 720px) { #plWie { width: 100%; margin-bottom: 8px; } #plSamen { flex: 1; } #plSamen button { flex: 1; min-width: 0; min-height: 36px; justify-content: center; } .hm-kop #plWie { margin-top: 52px; } #plErbij { width: 44px; height: 44px; } }
+@media (max-height: 500px) { #plWie { display: none; } } /* liggende gsm: de letter staat er wel, naast Overzicht, Kalender en Taken */
+#agBody { display: flex; flex-direction: column; gap: 14px; }
+#agBody .g-name b { white-space: normal; }
+.ag-vak { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--r-lg); background: var(--gl-tile); border: 1px solid var(--gl-soft); }
+.ag-vak b { font-weight: 600; } .ag-vak small { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.ag-vak input { height: 44px; padding: 0 12px; border-radius: var(--r-md); background: var(--gl-field); border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); font: var(--fs-input) var(--font-body); }
+.ag-vak input:focus { border-color: var(--accent); outline: none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
@@ -2167,6 +2203,7 @@ body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-
       <div class="pl-tools" id="plTopTools">
         <button class="toggle" id="plLate" type="button" hidden aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg><span class="lbl">Achterstallig</span> <span id="plLateN"></span></button>
         <button class="toggle" id="plClear" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4 7-8M11 16l1 1 9-10"/></svg><span class="lbl">Opruimen</span> <span id="plClearN"></span></button>
+        <button id="plErbij" type="button" hidden aria-pressed="true"></button>
         <div class="pl-mode" role="group" aria-label="Weergave">
           <button type="button" id="plModeHome" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-10 4 6 2-3 6 7z"/><circle cx="17" cy="6" r="1.6"/></svg><span class="lbl">Overzicht</span></button>
           <button type="button" id="plModeCal" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="lbl">Kalender</span></button>
@@ -2175,6 +2212,7 @@ body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-
         <button class="icon pl-panel" id="plSideToggle" type="button" aria-pressed="true" title="Paneel rechts verbergen" aria-label="Paneel rechts tonen of verbergen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button>
       </div>
     </div>
+    <div id="plWie" hidden><div class="pl-mode" id="plSamen" role="group" aria-label="Wiens agenda wil je zien?"></div></div>
     <div class="pl-week" id="plWeek" role="group" aria-label="Kies een dag"></div>
     <div class="pl-board" id="plBoard"></div>
     <!-- Overzicht (lists-v149): gevuld door drawHome -->
@@ -2323,6 +2361,7 @@ body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-
 </div>
 <div class="appmenu" id="appMenu" role="menu" aria-label="Menu" hidden>
   <button type="button" role="menuitem" id="mnGcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Google Agenda</span></button>
+  <button type="button" role="menuitem" id="mnSamen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.2c2.4.2 4 2 4 4.8"/></svg><span>Samen plannen</span></button>
   <button type="button" role="menuitem" id="mnTrain" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg><span>Trainingen inplannen</span></button>
   <button type="button" role="menuitem" id="mnAnalytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Analytics</span></button>
   <button type="button" role="menuitem" id="mnBackup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 10 12 14.5l4.5-4.5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Reservekopie</span></button>
@@ -2360,6 +2399,13 @@ body.vl .doc-due { color: var(--vl-fg); background: color-mix(in srgb, var(--vl-
     <div class="an-top"><h2 id="gcalTitle">Google Agenda</h2><button class="icon" id="gcalClose" type="button" aria-label="Sluiten">✕</button></div>
     <p class="g-intro">Je afspraken uit Google verschijnen in de Planner, in dezelfde kleur als je taken. Ordo leest alleen: wijzigen doe je in Google.</p>
     <div id="gcalBody"></div>
+  </div>
+</div>
+<div class="sheet-back an-back g-back" id="agDlg" hidden>
+  <div class="an-panel g-panel" role="dialog" aria-modal="true" aria-labelledby="agTitle">
+    <div class="an-top"><h2 id="agTitle">Samen plannen</h2><button class="icon" id="agClose" type="button" aria-label="Sluiten">✕</button></div>
+    <p class="g-intro">Je ziet elkaars agenda in de Planner en kunt elkaars taken afvinken. Verder aanpassen kan alleen wie ze gemaakt heeft.</p>
+    <div id="agBody"></div>
   </div>
 </div>
 <div class="sheet-back an-back" id="analytics" hidden>
@@ -3342,7 +3388,7 @@ function repList(k) {
     const r = el("button", "g-row r-row"); r.type = "button"; r.style.setProperty("--gc", taskColor(t));
     r.append(el("i"), el("span", null, `↻ ${t.startTime ? t.startTime + " " : ""}${t.name}`));
     r.title = `Herhaling (${REPEATS[t.repeat]}). Wordt echt zodra je de vorige afvinkt.`; r.onclick = e => { e.stopPropagation(); openSheet(t); };
-    box.append(r);
+    box.append(agDeco(r));
   }
   return box;
 }
@@ -3353,16 +3399,19 @@ const KLEUREN = { rood: "#E0675A", roze: "#E58BB4", paars: "#A98BE0", blauw: "#6
 const LABEL_COLORS = ["#B08D57", "#7FA7C9", "#8DBF98", "#E0907E", "#B99BD6", "#D9AE63"];
 const labelColor = l => KLEUREN[l] || LABEL_COLORS[[...l.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LABEL_COLORS.length];
 const isShift = name => /^\s*(ochtend|middag|nacht)dienst\b/i.test(name); // je diensten zijn altijd donkerblauw, tenzij je zelf een kleur kiest
-const taskColor = t => t.label ? labelColor(t.label) : isShift(t.name) ? "var(--shift-line)" : "var(--accent)";
-const colorCls = t => t.label ? " kl" : isShift(t.name) ? " werk" : "";
+let agMine = null, agWie = "ik", agErbij = pref.get("lists-ag-erbij") !== "0"; // Samen plannen (lists-v151): mijn naam, kleur en of de ander mijn agenda ziet
+const agOwn = () => agWie === "ik" || agErbij || !agOthers.length; // agWie: wiens agenda je bekijkt (ik of ander), agErbij: staat die van de andere persoon erbij? (knop met de letter)
+const baseColor = () => agMine?.color ? KLEUREN[agMine.color] : "var(--accent)"; // je eigen kleur, voor alles zonder gekozen kleur
+const taskColor = t => t.label ? labelColor(t.label) : isShift(t.name) ? "var(--shift-line)" : baseColor();
+const colorCls = t => t.label ? " kl" : isShift(t.name) ? " werk" : agMine?.color ? " kl" : "";
 // Rij met kleurbolletjes. now = wat er gekozen is ("" = de Ordo-kleur), pick(naam) bij een tik.
-function colorDots(now, pick) {
+function colorDots(now, pick, basis = baseColor(), naam = agMine?.color ? "Mijn kleur" : "Ordo-kleur") {
   const row = el("div", "kl-row"), names = ["", ...Object.keys(KLEUREN)]; if (now && !names.includes(now)) names.push(now); // een ouder label
   row.setAttribute("role", "group"); row.setAttribute("aria-label", "Kleur");
   const show = () => [...row.children].forEach((b, i) => { b.classList.toggle("on", names[i] === now); b.setAttribute("aria-pressed", names[i] === now); });
   for (const n of names) {
-    const b = el("button", "kl-dot"); b.type = "button"; b.style.setProperty("--lc", n ? labelColor(n) : "var(--accent)");
-    b.title = n ? cap(n) : "Ordo-kleur"; b.setAttribute("aria-label", "Kleur: " + (n || "Ordo-kleur")); b.onclick = e => { e.stopPropagation(); now = n; show(); pick(n); }; row.append(b);
+    const b = el("button", "kl-dot"); b.type = "button"; b.style.setProperty("--lc", n ? labelColor(n) : basis);
+    b.title = n ? cap(n) : naam; b.setAttribute("aria-label", "Kleur: " + (n || naam)); b.onclick = e => { e.stopPropagation(); now = n; show(); pick(n); }; row.append(b);
   }
   show(); return row;
 }
@@ -3493,17 +3542,19 @@ function column(key) {
   const c = el("div", "pl-col" + (isDump ? " dump" : key === t0 ? " today" : key < t0 ? " past" : "")); c.dataset.key = key;
   // Taken-weergave op de laptop: tik op de kop van een dag om die dag rechts in de tijdlijn te zien
   if (!isDump && plMode === "tasks" && !narrow.matches) { if (key === plSel) c.classList.add("sel"); }
-  const open = groupOf(key), done = tasks.filter(t => t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
+  const own = isDump || agOwn(), open = own ? groupOf(key) : [], done = tasks.filter(t => own && t.done && where(t) === key).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
   const head = el("div", "pl-head"), row = el("div", "row");
   row.append(el("h2", null, isDump ? "Brain dump" : dayName(key)), isDump ? ideaBulb() : el("span", "pl-sub", fmtDay(key)));
   if (!isDump) { const at = afvalTag(key); if (at) row.append(at); }
-  const mins = open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
-  const meta = el("div", "pl-meta", [open.length ? `${open.length} open` : done.length ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
-    done.length && open.length ? `${done.length} klaar` : ""].filter(Boolean).join(" · "));
+  const ander = !isDump && agWie === "ander" ? agDay(key) : null; // de kop telt van wie je bekijkt
+  const mins = ander ? ander.reduce((s, x) => s + (x.s != null && !(x.f & AG_DONE) ? x.m : 0), 0) : open.reduce((s, t) => s + (t.minutes || 0), 0), all = open.length + done.length;
+  const nK = ander ? ander.filter(x => x.f & AG_DONE).length : done.length, nO = ander ? ander.length - nK : open.length;
+  const meta = el("div", "pl-meta", [nO ? `${nO} open` : nK ? "Alles klaar" : "", mins ? dur(mins) + " gepland" : "",
+    nK && nO ? `${nK} klaar` : ""].filter(Boolean).join(" · "));
   head.append(row, meta);
   if (!isDump && plMode === "tasks" && !narrow.matches) { row.title = "Toon deze dag in de tijdlijn"; row.classList.add("pick"); row.onclick = () => { plSel = key; renderTasks(); }; }
   if (!isDump && all) { const bar = el("div", "bar"), s = el("span"); s.style.width = Math.round(done.length / all * 100) + "%"; bar.append(s); head.append(bar); }
-  if (!isDump) { gCheckRange(key); const gl = gList(key); if (gl) head.append(gl); const rl = repList(key); if (rl) head.append(rl); }
+  if (!isDump) { gCheckRange(key); }
   const f = el("form", "pl-add"), inp = el("input");
   inp.dataset.add = key; inp.autocomplete = "off"; inp.enterKeyHint = "done";
   inp.placeholder = isDump ? "+ Alles wat in je hoofd zit" : "+ Taak toevoegen";
@@ -3515,10 +3566,14 @@ function column(key) {
   f.onsubmit = e => { e.preventDefault(); const v = inp.value; inp.value = ""; if (!addTask(key, v)) inp.value = v; else { const n = $("plBoard").querySelector(`[data-add="${key}"]`); n?.focus(); } };
   const ul = el("ul", "list plan open-list"); ul.append(...open.map(t => card(t, open)));
   // Kop en invoerveld blijven staan; alleen de taken eronder scrollen (.pl-body)
-  const body = el("div", "pl-body"); body.append(ul);
+  const body = el("div", "pl-body");
+  if (!isDump) for (const l of [own && gList(key), own && repList(key)]) if (l) body.append(l); // afspraken en herhalingen scrollen mee met de taken (Bjorn 29/12, lists-v151)
+  const al = !isDump && agList(key); if (al && agWie === "ander") body.append(al);
+  body.append(ul);
   c.append(head, f, body);
-  if (!all && loaded) body.append(el("div", "pl-hint", isDump ? "Gooi hier alles in wat ooit moet gebeuren. Sleep het later naar een dag."
+  if (!all && loaded && (own || !agDay(key).length)) body.append(el("div", "pl-hint", isDump ? "Gooi hier alles in wat ooit moet gebeuren. Sleep het later naar een dag."
     : key < t0 ? "Niets gedaan op deze dag" : "Niets gepland. Typ hierboven, of sleep iets uit je Brain dump."));
+  if (al && agWie !== "ander") body.append(al); // de ander onder je eigen taken, in dezelfde lijst
   if (done.length) {
     body.append(el("div", "pl-done", `Klaar · ${done.length}`));
     const ud = el("ul", "list plan"); ud.append(...done.map(t => card(t, done))); body.append(ud);
@@ -3546,7 +3601,7 @@ function card(t, group) {
     p.onclick = e => { e.stopPropagation(); setView(t.link); $("scroller").scrollTo(0, 0); };
     body.append(p);
   }
-  li.append(cb, body);
+  const gast = agGast() && !t.later; li.append(gast ? agWho(agIk()) : cb, body); if (gast) li.classList.add("ag-kaart"); // op de pagina van de ander: jouw letter in plaats van het vakje
   li.onclick = e => { if (!e.target.closest(".check, button, input")) openSheet(t); };
   const del = () => deleteTask(t);
   swipe(li, { text: t.done ? "Nog niet klaar" : "Klaar", tone: "pos", fn: () => cb.click() }, { text: "Verwijderen", tone: "neg", fn: del });
@@ -3876,12 +3931,12 @@ function fillCal(wrap, at) {
     const h = el("button", "tl-day" + (k === t0 ? " today" : "") + (k === plSel ? " sel" : "") + (d.getDay() === 1 ? " mon" : "")); h.type = "button";
     h.append(cap(WEEKDAYS[d.getDay()].slice(0, 2)) + " ", el("b", null, d.getDate()));
     { const at = afvalTag(k); if (at) { const w = el("span", "afval-row"); w.append(at); h.append(w); } }
-    { const ga = gDay(k).all; if (ga.length) { const w = el("span", "g-allday"); w.append(...ga.slice(0, 2).map(ev => gChip(ev, "g-chip", "span")));
+    { const ga = [...(agOwn() ? gDay(k).all : []).map(ev => gChip(ev, "g-chip", "span")), ...agDay(k).filter(x => x.s == null && x.f & AG_G).map(x => agChip(x, "g-chip", "span"))]; if (ga.length) { const w = el("span", "g-allday"); w.append(...ga.slice(0, 2));
       if (ga.length > 2) w.append(el("small", "g-more", `+${ga.length - 2}`)); h.append(w); } }
     if (d.getDate() === 1) h.append(el("small", null, fmtDay(k).replace(/^\d+\s*/, "")));
     h.title = `Taken van ${dayLong(k)} rechts tonen`; h.onclick = () => { plSel = k; renderTasks(); };
     h.style.width = calW + "px"; heads.push(h);
-    const c = tlCol(k, k === t0); c.style.width = calW + "px"; if (d.getDay() === 1) c.classList.add("mon"); cols.push(c);
+    const c = tlCol(k, k === t0, calW < 150); c.style.width = calW + "px"; if (d.getDay() === 1) c.classList.add("mon"); cols.push(c);
   }
   if (b < DAY_N - 1) { heads.push(spacer((DAY_N - 1 - b) * calW)); cols.push(spacer((DAY_N - 1 - b) * calW)); }
   hd.querySelector(".tl-track").replaceChildren(...heads);
@@ -3894,6 +3949,7 @@ function fillCal(wrap, at) {
 
 function renderTasks(force) {
   rIdx = null; // herhalingen opnieuw uitrekenen
+  agPlan();
   // Midden in het typen van een taak op de tijdlijn: niet opnieuw tekenen
   if (!force && document.activeElement?.classList.contains("tl-input")) return;
   const t0 = today();
@@ -3908,10 +3964,11 @@ function renderTasks(force) {
   // Wat je aan het typen was blijft staan als er tussendoor iets binnenkomt
   const a = document.activeElement, focusKey = a?.dataset?.add, val = focusKey ? a.value : "", sel = focusKey ? a.selectionStart : 0;
   const home = plMode === "home";
-  document.body.classList.toggle("hm", home); $("plModeHome").setAttribute("aria-pressed", home);
+  document.body.classList.toggle("hm", home); $("plModeHome").setAttribute("aria-pressed", home); agButton();
   if (home) { drawHome(); return; }
   const board = $("plBoard");
   const oldTl = board.querySelector(".tl-scroll"); if (oldTl) tlScroll = oldTl.scrollTop;
+  const rolled = [...board.querySelectorAll(".pl-col")].map(c => [c.dataset.key, c.querySelector(".pl-body")?.scrollTop]).filter(x => x[1]); // hoe ver een dag gescrold was: niet terugspringen als er iets binnenkomt
   board.className = "pl-board " + plMode;
   // Verborgen (bij het opstarten of op een ander tabblad): niets opbouwen, dat gebeurt zodra de Planner in beeld komt
   if (!board.clientWidth) { board.dataset.mode = ""; return; }
@@ -3966,6 +4023,7 @@ function renderTasks(force) {
   }
   const tl = board.querySelector(".tl-scroll"), top = tlScroll ?? Math.max(0, (new Date().getHours() - 1.5) * HPX);
   if (tl && Math.abs(tl.scrollTop - top) > 1) tl.scrollTop = top; // staat het al goed, dan eraf blijven: opnieuw zetten breekt het schuiven naar een andere week af
+  for (const [k, y] of rolled) { const b = board.querySelector(`.pl-col[data-key="${k}"] > .pl-body`); if (b) b.scrollTop = y; }
   if (focusKey) { const i = board.querySelector(`[data-add="${focusKey}"]`); if (i) { i.value = val; i.focus(); i.setSelectionRange(sel, sel); } }
 }
 // Ander venster of draaien: alles opnieuw opbouwen op dezelfde plek
@@ -3985,14 +4043,16 @@ function side(title, content) {
 
 // Telefoon, Kalender: taken zonder uur van die dag als knopjes boven de tijdlijn
 function allDay(key) {
-  const box = el("div", "tl-allday"), open = groupOf(key).filter(t => !t.startTime);
+  const box = el("div", "tl-allday"), own = agOwn(), open = groupOf(key).filter(t => own && !t.startTime);
   box.append(el("span", null, "Zonder uur"));
-  const gall = gDay(key).all; box.append(...gall.map(ev => gChip(ev, "tl-chip g-chip")));
-  const rall = repOn(key).filter(t => !t.startTime);
-  const taskChip = (t, cls, text) => { const b = el("button", "tl-chip" + cls + (t.label ? " kl" : ""), text); b.type = "button"; b.style.setProperty("--lc", taskColor(t)); b.onclick = () => openSheet(t); box.append(b); };
+  const gall = own ? gDay(key).all : []; box.append(...gall.map(ev => gChip(ev, "tl-chip g-chip")));
+  const rall = repOn(key).filter(t => own && !t.startTime);
+  const taskChip = (t, cls, text) => { const b = el("button", "tl-chip" + cls + (t.label || agMine?.color ? " kl" : ""), text); b.type = "button"; b.style.setProperty("--lc", taskColor(t)); b.onclick = () => openSheet(t); box.append(agDeco(b)); };
   for (const t of rall) taskChip(t, " rep", "↻ " + t.name);
-  if (!open.length && !gall.length && !rall.length) box.append(el("em", null, "niets"));
+  const aall = agDay(key).filter(x => x.s == null);
+  if (!open.length && !gall.length && !rall.length && !aall.length) box.append(el("em", null, "niets"));
   for (const t of open) taskChip(t, "", t.name);
+  box.append(...aall.map(x => agChip(x, "tl-chip g-chip")));
   return box;
 }
 
@@ -4037,22 +4097,32 @@ function afvalTag(k) {
   t.append(wat); return t;
 }
 
-function tlCol(key, isToday) {
+function tlCol(key, isToday, slim) { // slim: smalle weekkolom, dan staat de agenda van de ander als strookje rechts naast jouw blokken
   const col = el("div", "tl-col" + (isToday ? " today" : "")); col.dataset.day = key;
   gCheckRange(key);
-  const timed = tasks.filter(t => t.startTime && !t.later && where(t) === key)
+  const own = agOwn(), timed = tasks.filter(t => own && t.startTime && !t.later && where(t) === key)
     .map(t => ({ t, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) }))
-    .concat(gDay(key).timed.map(x => ({ ev: x.ev, g: true, s: x.s, e: Math.min(1440, x.e) }))) // Google-afspraken in dezelfde rijen
-    .concat(repOn(key).filter(t => t.startTime).map(t => ({ t, rep: true, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })))
+    .concat((own ? gDay(key).timed : []).map(x => ({ ev: x.ev, g: true, s: x.s, e: Math.min(1440, x.e) }))) // Google-afspraken in dezelfde rijen
+    .concat(repOn(key).filter(t => own && t.startTime).map(t => ({ t, rep: true, s: mins(t.startTime), e: Math.min(1440, mins(t.startTime) + (t.minutes || 30)) })))
+    .concat(agDay(key).filter(x => x.s != null).map(x => ({ ag: x, s: x.s, e: Math.min(1440, x.s + x.m) }))) // agenda van de ander
     .sort((x, y) => x.s - y.s || y.e - x.e);
   // Overlappende blokken naast elkaar
   let cluster = null, end = -1;
-  for (const it of timed) {
+  const mine = slim ? timed.filter(it => !agGast(it.ag)) : timed, over = (a, b) => a.s < b.e && b.s < a.e;
+  const lanes = list => { for (const it of list) {
     if (it.s >= end) { cluster = { lanes: [] }; }
     let l = cluster.lanes.findIndex(e => e <= it.s); if (l < 0) l = cluster.lanes.length;
     cluster.lanes[l] = it.e; it.l = l; it.c = cluster; end = Math.max(end, it.e);
+  } cluster = null; end = -1; };
+  lanes(mine); if (slim) lanes(timed.filter(it => agGast(it.ag)));
+  for (const it of timed) {
+    const b = it.ag ? agBlock(it) : it.g ? gBlock(it) : it.rep ? repBlock(it) : block(it); col.append(b);
+    if (!it.ag && agGast()) { const ik = agIk(); b.classList.add("gast"); b.style.setProperty("--wc", agColor(ik)); b.querySelector("b").prepend(agWho(ik)); }
+    if (!slim) continue;
+    const side = timed.filter(x => !x.ag !== !it.ag && over(x, it)); if (!side.length) continue;
+    if (agGast(it.ag)) { b.classList.add("strook"); b.style.width = "19px"; b.style.left = `calc(100% - ${21 * (it.c.lanes.length - it.l)}px)`; }
+    else { const px = 21 * Math.max(...side.map(x => x.c.lanes.length)), n = it.c.lanes.length; b.style.left = `calc((100% - ${px}px) * ${it.l / n} + 2px)`; b.style.width = `calc((100% - ${px}px) / ${n} - 4px)`; }
   }
-  for (const it of timed) col.append(it.g ? gBlock(it) : it.rep ? repBlock(it) : block(it));
   if (isToday) { const n = el("div", "tl-now"); const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) * HPX / 60 + "px"; col.append(n); }
   // Lege plek (lists-v105, Bjorn 5/12): klik = nieuw blok van 30 min; met de muis klikken en slepen = een blok met de duur die je sleept.
   // Het nieuwe blok heeft een greepje onderaan: eerst langer/korter trekken, daarna het onderwerp typen (tlNew).
@@ -4400,18 +4470,23 @@ for (let i = 0; i < 16; i++) { // sneeuw voor de bergen (donker thema)
   const s = el("i"); s.style.left = (i * 61) % 100 + "%"; s.style.animationDuration = 16 + (i * 7) % 15 + "s"; s.style.animationDelay = -((i * 13) % 29) + "s"; s.style.scale = .5 + (i % 4) / 4; $("vlFoto").append(s);
 }
 // alles van één dag: taken, komende keren van een herhaling en Google-afspraken, op uur
-const hmOf = k => [...tasks.filter(t => !t.later && where(t) === k).map(t => ({ t, naam: t.name, uur: t.startTime, min: t.minutes, af: t.done, werk: isShift(t.name) && !t.label })),
+const hmOf = k => [...(agOwn() ? [...tasks.filter(t => !t.later && where(t) === k).map(t => ({ t, naam: t.name, uur: t.startTime, min: t.minutes, af: t.done, werk: isShift(t.name) && !t.label })),
   ...repOn(k).map(t => ({ t, rep: true, naam: t.name, uur: t.startTime, min: t.minutes, werk: isShift(t.name) && !t.label })),
-  ...gDay(k).all.map(ev => ({ ev, naam: ev.title })), ...gDay(k).timed.map(x => ({ ev: x.ev, naam: x.ev.title, uur: hm(x.s), min: x.e - x.s, werk: isShift(x.ev.title) }))]
+  ...gDay(k).all.map(ev => ({ ev, naam: ev.title })), ...gDay(k).timed.map(x => ({ ev: x.ev, naam: x.ev.title, uur: hm(x.s), min: x.e - x.s, werk: isShift(x.ev.title) }))] : []),
+  ...agDay(k).map(x => ({ ag: x, naam: x.name, uur: x.s == null ? null : hm(x.s), min: x.m, af: !!(x.f & AG_DONE), rep: !!(x.f & AG_REP) }))]
   .sort((a, b) => (a.uur || "99") < (b.uur || "99") ? -1 : (a.uur || "99") > (b.uur || "99") ? 1 : 0);
 function hmRow(it) {
   const li = el("li", "hm-r" + (it.af ? " af" : ""));
-  if (it.t && !it.rep && !it.werk) {
+  const zij = it.ag && !agGast(it.ag);
+  if (it.t && agGast() && !it.t.later) li.append(agWho(agIk()));
+  else if ((it.t && !it.rep && !it.werk) || (zij && it.ag.id)) {
     const v = el("button", "vk"); v.type = "button"; v.setAttribute("role", "checkbox"); v.setAttribute("aria-checked", !!it.af); v.setAttribute("aria-label", "Klaar: " + it.naam);
     v.innerHTML = '<svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>';
-    v.onclick = () => { const r = setDone(it.t, !it.af); sayNext(r); if (!it.af) allDoneCheck(it.t); }; li.append(v);
-  } else { const b = el("span", "bol"); b.style.setProperty("--lc", it.werk ? "var(--shift-line)" : it.t ? taskColor(it.t) : "var(--vl-zacht)"); li.append(b); }
-  const n = el("button", "nm", (it.rep ? "↻ " : "") + it.naam); n.type = "button"; n.title = it.naam; n.onclick = () => it.ev ? openGSheet(it.ev) : openSheet(it.t);
+    v.onclick = () => { if (it.ag) return agTick(it.ag, !it.af); const r = setDone(it.t, !it.af); sayNext(r); if (!it.af) allDoneCheck(it.t); }; li.append(v);
+  } else if (it.ag && !zij) li.append(agWho(it.ag.p));
+  else if (it.ev && agGast()) li.append(agWho(agIk()));
+  else { const b = el("span", "bol"); b.style.setProperty("--lc", it.ag ? agCol(it.ag) : it.werk ? "var(--shift-line)" : it.t ? taskColor(it.t) : "var(--vl-zacht)"); li.append(b); }
+  const n = el("button", "nm", (it.rep ? "↻ " : "") + it.naam); n.type = "button"; n.title = it.naam; n.onclick = e => it.ag ? agInfo(it.ag, e.clientX, e.clientY, n) : it.ev ? openGSheet(it.ev) : openSheet(it.t); if (it.ag) n.setAttribute("aria-label", agLabel(it.ag));
   li.append(n); if (it.uur) li.append(el("time", null, it.uur));
   return li;
 }
@@ -4439,7 +4514,7 @@ function hmDrawSide() {
 function drawHome() {
   if (!loaded || !hmPage.clientWidth) return; // verborgen of nog aan het laden
   hmDrawSide();
-  const t0 = today(), u = new Date().getHours(), k = plSel, dag = hmOf(k), doe = dag.filter(x => x.t && !x.werk && !x.rep), af = doe.filter(x => x.af);
+  const t0 = today(), u = new Date().getHours(), k = plSel, dag = hmOf(k), doe = dag.filter(x => agWie === "ander" && agOthers.length ? x.ag?.id : x.t && !x.werk && !x.rep), af = doe.filter(x => x.af);
   $("hmDate").textContent = cap(dayLong(t0)); $("hmHello").textContent = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
   const wie = k === t0 ? "vandaag" : k === addDays(t0, 1) ? "morgen" : WEEKDAYS[dparse(k).getDay()];
   $("hmIn").placeholder = `Nieuwe taak voor ${wie}`; $("hmIn").setAttribute("aria-label", "Nieuwe taak voor " + dayLong(k));
@@ -4449,7 +4524,7 @@ function drawHome() {
   const st = $("hmDays"), x = st.scrollLeft; st.replaceChildren(...Array.from({ length: 14 }, (_, i) => {
     const d = addDays(t0, i), items = hmOf(d).filter(z => !z.af), b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", d === k); b.setAttribute("aria-label", `${dayLong(d)}, ${items.length} open`);
     b.append(i ? cap(WEEKDAYS[dparse(d).getDay()].slice(0, 2)) + (d.endsWith("-01") ? " " + fmtShort.format(dparse(d)).replace(/^\d+\s*/, "").replace(".", "") : "") : "Vandaag", el("b", null, +d.slice(8)));
-    const s = el("span"); s.append(...items.slice(0, 4).map(z => el("i", z.werk ? "werk" : ""))); if (items.length > 4) s.append(`+${items.length - 4}`); b.append(s);
+    const s = el("span"); s.append(...items.slice(0, 4).map(z => { const i = el("i", z.ag ? "ag" : z.werk ? "werk" : ""); if (z.ag) i.style.setProperty("--wc", agColor(z.ag.p)); return i; })); if (items.length > 4) s.append(`+${items.length - 4}`); b.append(s);
     b.onclick = () => { plSel = plDay = d; plDump = false; delete hmPage.querySelector(".hm-k.dag ul").dataset.nu; drawHome(); }; return b; })); if (st.scrollLeft !== x) st.scrollLeft = x;
 }
 // wat Ordo uit je tekst begrijpt, terwijl je typt (zelfde herkenning als elders in de Planner)
@@ -4775,8 +4850,9 @@ function openMonthPanel(anchor) {
 // Puntjes voor één dag: taken en Google-afspraken, elk in hun kleur; max 3, dan "+"
 function mpDots(k) {
   const cols = [];
-  for (const t of tasks) if (where(t) === k && !t.later) cols.push(taskColor(t));
-  const g = gDay(k); for (const ev of [...g.all, ...g.timed.map(x => x.ev)]) cols.push(taskColor({ name: ev.title }));
+  const own = agOwn(); for (const t of tasks) if (own && where(t) === k && !t.later) cols.push(taskColor(t));
+  const g = own ? gDay(k) : { all: [], timed: [] }; for (const ev of [...g.all, ...g.timed.map(x => x.ev)]) cols.push(taskColor({ name: ev.title }));
+  for (const x of agDay(k)) cols.push(agColor(x.p));
   const box = el("span", "mp-dots"); [...new Set(cols)].slice(0, 3).forEach(c => { const i = el("i"); i.style.setProperty("--c", c); box.append(i); });
   if (cols.length > 3) box.append(el("em", null, "+"));
   return box;
@@ -6284,7 +6360,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) gFet
 
 // Blok op de tijdlijn (niet versleepbaar), chip in een dagkop, regel in een dagkolom
 function gBlock(it) {
-  const ev = it.ev, f = gFeed(ev.feed), w = 100 / it.c.lanes.length, b = el("div", "tl-block g-block" + colorCls({ name: ev.title }));
+  const ev = it.ev, f = gFeed(ev.feed), w = 100 / it.c.lanes.length, b = el("div", "tl-block g-block" + colorCls({ name: ev.title })); if (agMine?.color) b.style.setProperty("--lc", taskColor({ name: ev.title }));
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px";
   b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.append(el("b", null, ev.title));
@@ -6315,11 +6391,11 @@ function gBlockDrag(e, b, ev, touch) {
 }
 function gChip(ev, cls = "g-chip", tag = "button") {
   const f = gFeed(ev.feed), c = el(tag, cls); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
-  if (isShift(ev.title)) c.classList.add("werk"); c.dataset.g = gKey(ev);
+  if (isShift(ev.title)) c.classList.add("werk"); else if (agMine?.color) c.style.setProperty("--gc", baseColor()); c.dataset.g = gKey(ev);
   c.append(el("i"), el("span", null, (ev.allDay ? "" : gTime(ev).slice(0, 5) + " ") + ev.title));
   c.title = `${ev.title} · ${gTime(ev)} · ${f?.name || "Google Agenda"}`;
   c.onclick = e => { e.stopPropagation(); openGSheet(ev); };
-  return c;
+  return agDeco(c);
 }
 // Dagkolom (Taken, paneel rechts, gsm): eerst de afspraken van die dag
 function gList(k) {
@@ -6397,6 +6473,189 @@ function drawGcal() {
   help.append(ol, el("p", null, "Wie dit adres heeft, kan je agenda lezen: deel het met niemand. Ordo leest alleen en verandert niets in Google."));
   box.replaceChildren(...(feeds.length ? [list] : []), st, ...general, form, help);
 }
+
+// ── Samen plannen (lists-v151, Bjorn 29/12): elkaars agenda zien in de Planner, elk met een eigen kleur. Kijken en afvinken, verder niets aanpassen.
+// lists_tasks blijft privé (RLS). Elk toestel bewaart van je eigen agenda een kopie in lists_agendas (migratie 019): dag, uur, duur, naam en kleur van je
+// taken, komende herhalingen en Google-afspraken. Niet erin: notities, subtaken, Brain dump, trainingsantwoorden en geheime adressen.
+// Wie in je huishouden zit (Delen) ziet die kopie zolang "Mijn agenda tonen" aan staat. Eén afspraak = [dag, begin in minuten, duur, naam, kleur, vlaggen],
+// bij een echte taak gevolgd door [id, herhaling, overgeslagen dagen]: daarmee kun je ze op de pagina van de ander afvinken (agTick).
+const AG_DONE = 1, AG_REP = 2, AG_G = 4, AG_BACK = 14, AG_REPS = 120, AG_AHEAD = 180;
+let agOthers = [], agIdx = new Map(), agFresh = false, agTimer = null, agSent = null, agNr = 0, agAt = 0;
+const agColor = p => KLEUREN[p.color] || (agMine?.color && agMine.color !== "blauw" ? KLEUREN.blauw : KLEUREN.roze); // geen kleur gekozen: iets anders dan de jouwe
+const agCol = it => it.c ? labelColor(it.c) : isShift(it.name) ? "var(--shift-line)" : agColor(it.p);
+const agCls = it => it.c || !isShift(it.name) ? " kl" : " werk";
+const agTime = it => it.s == null ? (it.f & AG_G ? "Hele dag" : "Zonder uur") : `${hm(it.s)}–${hm(Math.min(1440, it.s + it.m) % 1440)}`;
+const agName = p => p.name || "de ander";
+const agIk = () => ({ name: agMine?.name || "Ik", color: agMine?.color || "blauw" });
+// Op de pagina van de ander is het omgekeerd: daar zijn haar taken de gewone (met vakje) en krijgen die van jou jouw letter (Bjorn 29/12).
+const agGast = ag => (agWie === "ander") !== !!ag;
+function agDeco(e) { if (agWie !== "ander") return e; const i = e.querySelector(":scope > i"), w = agWho(agIk()); if (i) i.replaceWith(w); else e.prepend(w); return e; }
+function agApply(rows) {
+  const mine = rows.find(r => r.id === userId);
+  agMine = mine ? { name: mine.name, color: KLEUREN[mine.color] ? mine.color : null, shared: !!mine.shared } : null;
+  agOthers = rows.filter(r => r.id !== userId && typeof r.name === "string");
+  agIdx = new Map();
+  for (const p of agOthers) for (const e of Array.isArray(p.events) ? p.events : []) {
+    if (!Array.isArray(e) || typeof e[0] !== "string" || typeof e[3] !== "string") continue;
+    const it = { p, d: e[0], s: Number.isInteger(e[1]) ? e[1] : null, m: Number.isInteger(e[2]) && e[2] > 0 ? e[2] : 30, name: e[3], c: typeof e[4] === "string" ? e[4] : "", f: e[5] | 0,
+      id: typeof e[6] === "string" ? e[6] : null, repeat: REPEATS[e[7]] && e[7] ? e[7] : null, skips: Array.isArray(e[8]) ? e[8] : [] };
+    (agIdx.get(it.d) || agIdx.set(it.d, []).get(it.d)).push(it);
+  }
+  for (const l of agIdx.values()) l.sort((a, b) => (a.s ?? -1) - (b.s ?? -1));
+}
+// Wat de ander op die dag heeft. Staat dezelfde afspraak ook bij jou (bv. een gedeelde Google-agenda), dan toont Ordo ze één keer.
+function agDay(k) {
+  const list = (agWie === "ander" || agErbij) && agIdx.get(k); if (!list) return [];
+  const key = (n, s) => n.trim().toLowerCase() + "|" + (s ?? ""), g = gDay(k);
+  const own = new Set([...tasks.filter(t => !t.later && where(t) === k).map(t => key(t.name, t.startTime ? mins(t.startTime) : null)), ...g.all.map(ev => key(ev.title, null)), ...g.timed.map(x => key(x.ev.title, x.s))]);
+  return list.filter(it => !own.has(key(it.name, it.s)));
+}
+// Je eigen agenda, zoals ze naar de ander gaat
+function agMake() {
+  const t0 = today(), from = addDays(t0, -AG_BACK), out = [], add = (d, s, m, name, c, f, ...id) => out.push([d, s, m, name.slice(0, 200), c || "", f, ...id]);
+  for (const t of tasks) { if (t.later) continue; const k = where(t); if (k >= from) add(k, t.startTime ? mins(t.startTime) : null, t.minutes, t.name, t.label, t.done ? AG_DONE : 0, t.id, ...(t.repeat && !t.done ? [t.repeat, ...(t.skips.length ? [t.skips] : [])] : [])); }
+  for (let i = 0, k = t0; i <= AG_REPS; i++, k = addDays(k, 1)) for (const t of repOn(k)) add(k, t.startTime ? mins(t.startTime) : null, t.minutes, t.name, t.label, AG_REP);
+  for (let i = -AG_BACK, k = from; i <= AG_AHEAD; i++, k = addDays(k, 1)) { const g = gDay(k); g.all.forEach(ev => add(k, null, null, ev.title, "", AG_G)); g.timed.forEach(x => add(k, x.s, x.e - x.s, x.ev.title, "", AG_G)); }
+  return out.map(e => [JSON.stringify(e), e]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]).slice(0, 3000); // vaste volgorde, zodat gsm en laptop hetzelfde bewaren
+}
+const agPartner = () => agOthers.length > 0 || !!share?.members.some(m => !m.me);
+// Een paar seconden nadat er niets meer verandert, en alleen als er echt iets anders in staat dan wat dit toestel het laatst bewaarde of zag.
+function agPlan(ms = 4000) { clearTimeout(agTimer); if (agMine?.shared) agTimer = setTimeout(agPush, ms); }
+async function agPush() {
+  if (!userId || !sb || !agFresh || !agMine?.shared || !agPartner() || !taskCol.fresh || !navigator.onLine) return;
+  if (gBusy || (feeds.some(f => f.enabled) && !gAt)) return agPlan(15000); // eerst je Google-afspraken binnen
+  const uid = userId, events = agMake(), sig = JSON.stringify(events); if (sig === agSent) return;
+  let res; try { res = await sb.from("lists_agendas").update({ events }).eq("id", uid); } catch (e) { res = { error: e }; }
+  if (uid !== userId) return;
+  if (res.error) agPlan(60000); else agSent = sig;
+}
+async function agLoad() {
+  if (!userId || !sb) return;
+  const uid = userId, nr = ++agNr; let res; try { res = await sb.from("lists_agendas").select("*"); } catch (e) { res = { error: e }; }
+  if (uid !== userId || nr !== agNr || res.error || !Array.isArray(res.data)) return; // mislukt: de laatst bekende agenda blijft staan
+  const mine = res.data.find(r => r.id === uid); if (!agFresh && mine) agSent = JSON.stringify(mine.events);
+  agFresh = true; agAt = Date.now(); keep.set("lists-agendas-" + uid, res.data.map(r => r.id === uid ? { ...r, events: [] } : r));
+  agApply(res.data); render(); if (!$("agDlg").hidden) agDraw(); agPlan();
+}
+let agLoadT = null; const agRefresh = () => { clearTimeout(agLoadT); agLoadT = setTimeout(agLoad, 200); };
+function agSeed() { agNr++; clearTimeout(agTimer); agFresh = false; agSent = null; agAt = 0; agApply(userId && keep.get("lists-agendas-" + userId) || []); }
+// Naam, kleur of de schakelaar bewaren. Alleen met bereik, zoals Delen.
+async function agSave(patch) {
+  const uid = userId, old = agMine, mail = share?.members.find(m => m.me)?.email || "", gok = cap((mail.split(/[@._+-]/)[0] || "Ik").replace(/\d+$/, "") || "Ik").slice(0, 40);
+  agMine = { name: gok, color: null, shared: false, ...old, ...patch }; if (patch.shared === false) agSent = "[]";
+  render(); agDraw();
+  let res; try { res = await sb.from("lists_agendas").upsert({ id: uid, ...agMine, ...(patch.shared === false ? { events: [] } : {}) }); } catch (e) { res = { error: e }; }
+  if (uid !== userId) return;
+  if (res.error) { agMine = old; render(); agDraw(); say(!navigator.onLine || !res.status ? "Geen verbinding. Dit kan alleen met bereik." : "Opslaan lukte niet. Probeer het opnieuw."); return; }
+  if (patch.shared) { agSent = null; agPlan(300); }
+  agRefresh();
+}
+function agPick(v) { agWie = v; render(); } // onthoudt Ordo niet: bij het openen zie je je eigen agenda
+function agMet(v) { agErbij = v; pref.set("lists-ag-erbij", v ? "1" : "0"); render(); if (!$("agDlg").hidden) agDraw(); }
+
+// Tonen: blok op de tijdlijn, chip in een dagkop, regel in een dagkolom. Het bolletje met de letter zegt van wie het is.
+const agWho = p => { const i = el("i", "ag-wie", cap(agName(p)).slice(0, 1)); i.style.setProperty("--wc", agColor(p)); i.setAttribute("aria-hidden", "true"); return i; };
+const agLabel = it => `${it.name} · ${agTime(it)} · ${agName(it.p)}`;
+function agBlock(it) {
+  const x = it.ag, w = 100 / it.c.lanes.length, b = el("div", "tl-block ag-block" + (agGast(x) ? " gast" : "") + agCls(x) + (x.f & AG_DONE ? " done" : ""));
+  b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px"; b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
+  b.style.setProperty("--lc", agCol(x)); b.style.setProperty("--wc", agColor(x.p));
+  const n = el("b"); n.append(...(agGast(x) ? [agWho(x.p)] : []), (x.f & AG_REP ? "↻ " : "") + x.name); b.append(n);
+  if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, agTime(x))); else b.classList.add("short");
+  b.title = agLabel(x); b.setAttribute("aria-label", agLabel(x)); b.tabIndex = 0; b.setAttribute("role", "button");
+  b.onclick = e => { e.stopPropagation(); if (Date.now() >= dragSuppress) agInfo(x, e.clientX, e.clientY, b); };
+  b.onkeydown = e => { if (e.key === "Enter") { const r = b.getBoundingClientRect(); agInfo(x, r.left, r.bottom, b); } };
+  return b;
+}
+function agChip(x, cls, tag = "button") {
+  const c = el(tag, cls + " ag-chip" + (x.f & AG_DONE ? " done" : "")); if (tag === "button") c.type = "button"; else { c.setAttribute("role", "button"); c.tabIndex = 0; }
+  c.style.setProperty("--gc", agCol(x)); c.append(...(agGast(x) ? [agWho(x.p)] : [el("i")]), el("span", null, (x.f & AG_REP ? "↻ " : "") + (x.s == null ? "" : hm(x.s) + " ") + x.name));
+  c.title = agLabel(x); c.setAttribute("aria-label", agLabel(x)); c.onclick = e => { e.stopPropagation(); agInfo(x, e.clientX, e.clientY, c); };
+  return c;
+}
+// In een dag: dezelfde kaart als je eigen taken, met de letter waar bij jou het vakje staat (Bjorn 29/12). Op uur, dan zonder uur, dan wat klaar is.
+function agCard(x) {
+  const klaar = !!(x.f & AG_DONE), li = el("li", "card ag-kaart" + (klaar ? " done" : "")), body = el("div", "card-body"), nm = el("span", "name"), chips = el("div", "chips"), wie = agWho(x.p);
+  const vak = !agGast(x) && x.id ? checkbox("ag-" + x.id, klaar, "Klaar: " + x.name, v => agTick(x, v)) : null; // haar eigen pagina: gewoon een vakje
+  if (x.c) { wie.style.setProperty("--wc", agCol(x)); if (vak) { li.classList.add("kl"); li.style.setProperty("--lc", agCol(x)); } }
+  nm.append(el("span", "nm", x.name)); body.append(nm, chips);
+  if (x.s != null) chips.append(chip("time", "clock", agTime(x))); else if (x.f & AG_G) chips.append(chip("", "clock", "Hele dag"));
+  if (x.f & AG_REP) chips.append(chip("", "rep", "Herhaling"));
+  li.append(vak || wie, body); li.title = agLabel(x); li.tabIndex = 0; li.setAttribute("aria-label", agLabel(x));
+  li.onclick = e => { if (!e.target.closest(".check")) agInfo(x, e.clientX, e.clientY, li); }; li.onkeydown = e => { if (e.key === "Enter" && e.target === li) { const r = li.getBoundingClientRect(); agInfo(x, r.left, r.bottom, li); } };
+  return li;
+}
+function agList(k) {
+  const l = agDay(k); if (!l.length) return null;
+  const nr = x => (x.f & AG_DONE ? 1e5 : 0) + (x.s ?? 1e4), ul = el("ul", "list plan ag-list"); ul.setAttribute("aria-label", "Agenda van " + [...new Set(l.map(x => agName(x.p)))].join(" en "));
+  ul.append(...l.slice().sort((a, b) => nr(a) - nr(b)).map(agCard)); return ul;
+}
+// Een taak van de ander afvinken op haar pagina. De database doet het (lists_samen_vink, migratie 019) en past alleen klaar of niet klaar aan; bij een
+// herhaling zet ze ook de volgende keer klaar, zoals setDone. Alleen met bereik.
+async function agTick(x, v, back) {
+  if (!navigator.onLine) { render(); return say("Geen verbinding. Afvinken bij " + agName(x.p) + " kan alleen met bereik."); }
+  const uid = userId, was = x.f, herh = v && x.repeat, wie = agName(x.p);
+  const next = herh ? regularNext({ name: x.name, day: x.d, repeat: x.repeat, skips: x.skips, done: false, later: false }) : null, nid = herh ? crypto.randomUUID() : back || null;
+  const zet = f => { x.f = f; for (const l of agIdx.values()) for (const y of l) if (y.id === x.id) y.f = f; };
+  agNr++; zet(v ? was | AG_DONE : was & ~AG_DONE); render();
+  let res; try { res = await sb.rpc("lists_samen_vink", { p_task: x.id, p_done: v, p_day: x.d, p_next: next, p_next_id: nid }); } catch (e) { res = { error: e }; }
+  if (uid !== userId) return;
+  if (res.error) { zet(was); render(); agRefresh(); return say(!res.status ? "Geen verbinding. Probeer het zo opnieuw." : `Dat lukte niet. Misschien heeft ${wie} de taak net aangepast.`); }
+  if (v) say(next ? `Klaar bij ${wie}. Volgende keer: ${dayLong(next)}.` : `Klaar bij ${wie}.`, () => agTick(x, false, nid)); agRefresh();
+}
+function agInfo(x, px, py, host) {
+  closeMenu(); closeCtx(); ctxTask = { id: "ag:" + x.name };
+  const m = $("ctxMenu"), wie = el("div", "ctx-sub ag-van"), r = el("div", "g-info-row");
+  wie.append(agWho(x.p), "Agenda van " + agName(x.p));
+  r.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  r.append(el("span", null, `${cap(dayLong(x.d))} · ${agTime(x)}${x.f & AG_DONE ? " · klaar" : ""}`));
+  m.replaceChildren(wie, el("div", "ctx-ttl g-ttl", x.name), r);
+  if (!agGast(x) && x.id) { const b = el("button", null, x.f & AG_DONE ? "Nog niet klaar" : "Klaar"); b.type = "button"; b.onclick = () => { closeCtx(); agTick(x, !(x.f & AG_DONE)); }; m.append(document.createElement("hr"), b); }
+  host?.classList.add("ctx-on"); m.hidden = false;
+  const w = m.offsetWidth, h = m.offsetHeight, left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, px))), top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, py + 8)));
+  m.style.left = left + "px"; m.style.top = top + "px"; m.style.setProperty("--ox", (px - left) + "px"); m.style.setProperty("--oy", (py - top) + "px");
+}
+// Boven de datum: wiens agenda je bekijkt. Knop met de letter: die van de andere persoon er mee op zetten of niet (Bjorn 29/12).
+function agButton() {
+  const rij = $("plWie"), box = $("plSamen"), knop = $("plErbij"), p = agOthers[0]; rij.hidden = knop.hidden = !p; if (!p) { agWie = "ik"; return; }
+  const home = plMode === "home", head = document.querySelector(".wrap > header"), ik = agIk();
+  if (home) { if (rij.nextElementSibling !== $("hmDate")) $("hmDate").before(rij); }
+  else if (narrow.matches) { if (rij.nextElementSibling !== $("plWeek")) $("plWeek").before(rij); }
+  else if (rij.parentElement !== head) head.querySelector(".ttl").after(rij);
+  if (narrow.matches) { if (knop.parentElement !== rij) rij.append(knop); } else if (knop.parentElement === rij) $("plModeHome").parentElement.before(knop); // gsm: naast de namen, laptop: in de balk
+  rij.style.marginLeft = ""; if (rij.parentElement === head) { const x = $("plRange").getBoundingClientRect().left - rij.getBoundingClientRect().left; if (x > 0) rij.style.marginLeft = Math.round(x) + "px"; } // recht boven de datum
+  const focus = box.contains(document.activeElement) && document.activeElement.dataset.v;
+  box.replaceChildren(...[["ik", ik], ["ander", p]].map(([v, q]) => {
+    const b = el("button"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", agWie === v); b.append(el("span", null, agName(q))); b.onclick = () => agPick(v); return b; }));
+  if (focus) box.querySelector(`[data-v="${focus}"]`).focus();
+  const q = agWie === "ik" ? p : ik; knop.replaceChildren(agWho(q)); knop.setAttribute("aria-pressed", agErbij);
+  knop.title = `Agenda van ${agName(q)} ${agErbij ? "verbergen" : "erbij tonen"}`; knop.setAttribute("aria-label", knop.title);
+}
+$("plErbij").onclick = () => agMet(!agErbij);
+// Iets toevoegen terwijl je eigen agenda niet in beeld is: terug naar je eigen agenda, anders zie je je nieuwe taak niet
+{ const add = taskCol.add; taskCol.add = (...a) => { if (!agOwn()) agPick("ik"); return add(...a); }; }
+
+// Venster: ⋮ → Samen plannen
+function openAg() { closeMenu(); $("agDlg").hidden = false; agDraw(); agLoad(); loadShare().then(() => { if (!$("agDlg").hidden) agDraw(); }); }
+function closeAg() { $("agDlg").hidden = true; }
+function agDraw() {
+  const box = $("agBody"), f = document.activeElement; if (box.contains(f) && f.tagName === "INPUT") return; // niet hertekenen terwijl je je naam typt
+  const mail = share?.members.filter(m => !m.me).map(m => m.email) || [], p = agOthers[0], wie = p ? agName(p) : mail[0] || "";
+  const kleur = el("div", "ag-vak"), naam = el("label", "ag-vak"), inp = el("input");
+  kleur.append(el("b", null, "Mijn kleur"), colorDots(agMine?.color || "", n => agSave({ color: n || null }), "var(--accent)", "Ordo-kleur"), el("small", null, "Voor alles waar je zelf geen kleur aan geeft. Een taak kan nog altijd een eigen kleur krijgen."));
+  inp.value = agMine?.name || ""; inp.maxLength = 40; inp.placeholder = "Je voornaam"; inp.autocomplete = "off"; inp.enterKeyHint = "done";
+  inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); }; inp.onblur = () => { const n = inp.value.trim(); if (n && n !== agMine?.name) agSave({ name: n }); else setTimeout(agDraw); };
+  naam.append(el("b", null, "Mijn naam"), inp);
+  if (!wie) { box.replaceChildren(kleur, el("p", "g-intro", "Wil je elkaars agenda zien? Deel eerst via ⋮ → Delen. Daarna kun je hier je agenda tonen.")); return; }
+  const ul = el("ul", "g-feeds"), rij = (kop, uitleg, aan, go) => { const li = el("li"), n = el("div", "g-name"), sw = el("button", "g-switch" + (aan ? " on" : ""));
+    n.append(el("b", null, kop), el("small", null, uitleg)); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", aan); sw.setAttribute("aria-label", kop); sw.onclick = go; li.append(n, sw); ul.append(li); };
+  rij(`Mijn agenda tonen aan ${wie}`, "Je taken met een dag en je Google-afspraken. Niet je notities, subtaken, Brain dump, Huisvader en Papieren.", !!agMine?.shared, () => agSave({ shared: !agMine?.shared }));
+  if (p) rij(`Agenda van ${agName(p)} tonen`, "Op dit toestel. Kan ook met de knop met de letter in de Planner.", agErbij, () => agMet(!agErbij));
+  box.replaceChildren(ul, ...(p ? [] : [el("p", "g-intro", `${wie} toont nog geen agenda. Dat kan daar via ⋮ → Samen plannen.`)]), kleur, naam);
+}
+$("mnSamen").onclick = openAg; $("agClose").onclick = closeAg;
+$("agDlg").onclick = e => { if (e.target === $("agDlg")) closeAg(); };
+dismissable({ close: closeAg, open: () => !$("agDlg").hidden, esc: true });
 
 // ── Papieren (administratie, lists-v133, 21/12): garanties, contracten, verzekeringen en belastingpapieren, met foto's of scans erbij.
 // Per document: soort, bij wie, nummer, begin- en einddatum, opzegtermijn, stilzwijgend verlengd, bedrag (per maand/kwartaal/jaar) en bijlagen.
@@ -6977,7 +7236,7 @@ $("bkSave").onclick = async () => {
   const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
   closeBackup(); say("Reservekopie bewaard bij je downloads.");
 };
-const loadAll = () => tables.forEach(t => t.load());
+const loadAll = () => { tables.forEach(t => t.load()); agLoad(); };
 
 // Status rechtsboven: groen als de database bereikbaar is, de live verbinding open staat en niets meer wacht.
 let channel = null, channelNr = 0, live = false, reachable = true, hiddenAt = 0;
@@ -7003,6 +7262,7 @@ function connect() {
     // Uitnodiging verstuurd: accepteert de ander, dan veranderen de items. Dan ook "Gedeeld" tonen.
     if (t === col && share && share.sent.length) loadShare();
   });
+  ch.on("postgres_changes", { event: "*", schema: "public", table: "lists_agendas" }, agRefresh);
   channel = ch;
   ch.subscribe(state => {
     if (ch !== channel) return;
@@ -7032,7 +7292,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 window.addEventListener("offline", () => { live = false; reachable = false; showStatus(); });
 
-// ── Delen: Boodschappen en Vast samen met iemand anders. De Planner en Huisvader blijven van jezelf.
+// ── Delen: Boodschappen en Vast samen met iemand anders. Elkaars agenda zien: Samen plannen (lists_agendas). Huisvader en Papieren blijven van jezelf.
 // De database bepaalt wie wat ziet (migratie 005). De app vraagt alleen de stand op en roept de functies aan.
 let share = null, shareBusy = false, leaveArmed = false;
 async function loadShare() {
@@ -7050,21 +7310,21 @@ async function shareCall(fn, args, okMsg) {
   let res; try { res = await sb.rpc(fn, args); } catch (e) { res = { error: e }; }
   shareBusy = false;
   say(res.error ? shareErr(res.error) : okMsg);
-  await loadShare();
+  await loadShare(); agLoad(); // andere huisgenoot, andere agenda
   return !res.error;
 }
 function renderShare() {
   const s = share, others = s ? s.members.filter(m => !m.me) : [], inv = s && s.received[0];
   $("inviteBox").hidden = !inv;
-  if (inv) $("inviteText").textContent = `${inv.from} wil Boodschappen en Vast met je delen. De Planner en Huisvader blijven van jezelf.`;
+  if (inv) $("inviteText").textContent = `${inv.from} wil Boodschappen en Vast met je delen. Je agenda toon je alleen als je dat zelf aanzet. Huisvader en Papieren blijven van jezelf.`;
   $("btnShare").querySelector(".lbl").textContent = others.length ? "Gedeeld" : "Delen"; $("btnShare").setAttribute("aria-label", others.length ? "Gedeeld" : "Delen");
   const text = $("shareText"); text.textContent = "";
   if (!s) text.textContent = "Delen kan alleen met bereik. Probeer het opnieuw als je verbinding hebt.";
   else if (others.length) {
     text.append("Je deelt Boodschappen en Vast met ");
     others.forEach((m, i) => { if (i) text.append(" en "); const b = document.createElement("b"); b.textContent = m.email; text.append(b); });
-    text.append(". Wat de een toevoegt of afvinkt, ziet de ander meteen. De Planner en Huisvader blijven van jezelf.");
-  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Athanor-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. De Planner en Huisvader blijven van jezelf.";
+    text.append(". Wat de een toevoegt of afvinkt, ziet de ander meteen. Elkaars agenda zien regel je bij ⋮ → Samen plannen. Huisvader en Papieren blijven van jezelf.");
+  } else text.textContent = "Deel Boodschappen en Vast met iemand die een Athanor-account heeft. Diegene ziet je uitnodiging bij het inloggen in deze app. Daarna kun je ook elkaars agenda tonen. Huisvader en Papieren blijven van jezelf.";
   $("shareForm").hidden = !s || others.length > 0;
   const ul = $("ulShareSent"); ul.textContent = "";
   for (const email of s && !others.length ? s.sent : []) {
@@ -7128,10 +7388,10 @@ function onSession(session, start = false) { // start: bij het openen, Supabase 
     tables.forEach(t => t.clear());
     if (id) {
       const cache = keep.get("lists-cache-" + id) || {};
-      gSeed(); // laatst bekende Google-afspraken meteen tonen
+      agSeed(); gSeed(); // laatst bekende Google-afspraken meteen tonen
       tables.forEach(t => t.seed(cache[t.table])); tables.forEach(t => t.show());
       reachable = true;
-    } else { gEvents = []; gErrors = []; gWin = null; gAt = 0; gSig = ""; gIndex(); }
+    } else { gEvents = []; gErrors = []; gWin = null; gAt = 0; gSig = ""; gIndex(); agSeed(); }
   }
   if (!id) return;
   if (!session) { reachable = start; showStatus(); if (!start) loadAll(); return; } // geen bereik: ophalen blijft proberen tot het lukt

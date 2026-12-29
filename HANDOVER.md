@@ -23,15 +23,16 @@ B lists (in de app heet hij "Boodschappenlijst", op het beginscherm "Boodschappe
 | **Papieren** (sinds 21/12) | Administratie: garanties, contracten, verzekeringen, belastingpapieren met foto's of pdf. Let op = wat binnen 60 dagen afloopt of opgezegd moet worden; Plan in → taak (zonder uur) in de Planner. Bij een garantie stelt Ordo de einddatum voor: twee jaar na aankoop. Foto's staan in Storage (bucket `lists-docs`), niet in de tabel; na de eerste keer bekijken ook op het toestel zelf. | Nee, privé |
 | **Huisvader** (sinds 7/12) | Klussen in en rond het huis: soort (onderhoud/herstelling/nieuw), ↻ jaarlijks (komt een jaar na afvinken terug), 📅 Plan in → taak in de Planner (link `house`, `task_id` op de klus); taak afvinken = klus klaar. Challenges en Later kopen zijn op 7/12 gewist (back-up in `import/`). | Nee, privé |
 
-Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Haar Planner en Huisvader zijn van haar alleen.
+Bjorn deelt Boodschappen en Vast met zijn vriendin Stéphanie (zij heeft een eigen account). Sinds v151 zien ze ook elkaars agenda in de Planner (⋮ → Samen plannen) en kunnen ze elkaars taken afvinken. Huisvader en Papieren zijn van ieder apart.
 
 ---
 
 ## 2. Huidige status
 
-**Laatste versie: lists-v150 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
+**Laatste versie: lists-v151 (29/12/2026).** De volledige versiegeschiedenis (wat er per versie veranderde, hoe het getest is) staat in [LOGBOEK.md](LOGBOEK.md). Lees die alleen als je de geschiedenis van een onderdeel nodig hebt.
 
 Laatste vijf versies:
+- **lists-v151** (29/12): Samen plannen, elkaars agenda zien met een eigen kleur per persoon (tabel `lists_agendas`, migratie 019, eerst de database en dan de app).
 - **lists-v150** (29/12): dagbalk op de gsm herbouwd (één week, eigen veegbeweging), omdat een tik op de iPhone op een andere week terechtkwam. Geen databasewijziging.
 - **lists-v149** (29/12): nieuwe huisstijl "vallei" (bergfoto, glas) in heel Ordo, weergave Overzicht in de Planner, paneel rechts ook in smallere vensters. Geen databasewijziging.
 - **lists-v148** (24/12): komende keren van een herhaling (↻) zijn te verslepen in de agenda, alleen voor die dag. Geen databasewijziging.
@@ -188,7 +189,7 @@ B lists/
 | `lists_invites` | Openstaande uitnodigingen | `email`, `household_id`, `user_id` (wie uitnodigde) |
 
 - De vier lijsttabellen hebben `id`, `user_id`, `created_at` en `updated_at` (automatisch via trigger `lists_set_updated_at`). De drie deel-tabellen hebben alleen `created_at`.
-- **Beveiliging:** RLS staat overal aan. Planner en Huisvader: alleen je eigen rijen (`user_id = auth.uid()`). Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
+- **Beveiliging:** RLS staat overal aan. Planner en Huisvader: alleen je eigen rijen (`user_id = auth.uid()`). `lists_agendas` (v151): je eigen rij, en die van je huisgenoot als die `shared` aan heeft; schrijven alleen je eigen rij. Boodschappen en Vast: alle rijen van je huishouden (`household_id = lists_my_household()`). De drie deel-tabellen zijn niet rechtstreeks bereikbaar, alleen via de functies `lists_share_status`, `lists_invite`, `lists_cancel_invite`, `lists_decline_invite`, `lists_accept_invite` en `lists_leave`.
 - **Volgorde** in lijsten: getallen (`*_order`), bij verslepen krijgt een item het gemiddelde van zijn buren.
 - **Migraties:** `001` basis, `002` rechten, `003` volgorde, `004` Thuis, `005` Delen, `006` Vandaag/Later, `007` Persoonlijk/Sales, `008` Planner, `009` archief. Alle negen zijn op productie uitgevoerd (zie `LOG.md`).
 
