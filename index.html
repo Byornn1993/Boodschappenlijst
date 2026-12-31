@@ -2122,6 +2122,7 @@ body.vl .tl-block.gast:not(.tl-new) { border-left: 3px solid var(--wc); }
 body.vl .tl-block.gast.kl:not(.tl-new) { background: color-mix(in srgb, var(--lc) 20%, var(--vl-glas-2)); }
 body.vl .tl-block.gast.strook { padding: 2px 0; border-left-width: 1px; border-color: var(--wc); display: flex; flex-direction: column; align-items: center; }
 .tl-block.strook > :not(b) { display: none; } .tl-block.strook b { display: flex; align-items: center; gap: 4px; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; max-height: 100%; font-size: 11px; line-height: 1; }
+.tl-block.strook b .nm { background: none; } .tl-block.strook.done b .nm { text-decoration: line-through; text-decoration-color: var(--champ); } /* rechtopstaande tekst */
 .tl-block.strook .ag-wie { writing-mode: horizontal-tb; margin: 0; width: 14px; height: 14px; font-size: 9px; }
 .tl-chip > .ag-wie { margin-right: 6px; vertical-align: -3px; }
 .ag-chip > .ag-wie, .g-chip > .ag-wie { margin-right: 0; }
@@ -6570,7 +6571,7 @@ function agBlock(it) {
   const x = it.ag, w = 100 / it.c.lanes.length, b = el("div", "tl-block ag-block" + (agGast(x) ? " gast" : "") + agCls(x) + (x.f & AG_DONE ? " done" : ""));
   b.style.top = it.s * HPX / 60 + "px"; b.style.height = Math.max(18, (it.e - it.s) * HPX / 60 - 2) + "px"; b.style.left = `calc(${it.l * w}% + 2px)`; b.style.width = `calc(${w}% - 4px)`;
   b.style.setProperty("--lc", agCol(x)); b.style.setProperty("--wc", agColor(x.p));
-  const n = el("b"); n.append(...(agGast(x) ? [agWho(x.p)] : []), (x.f & AG_REP ? "↻ " : "") + x.name); b.append(n);
+  const n = el("b"); n.append(...(agGast(x) ? [agWho(x.p)] : []), el("span", "nm", (x.f & AG_REP ? "↻ " : "") + x.name)); b.append(n); // .nm: klaar = doorstreept, zoals je eigen blokken (Bjorn 31/12)
   if ((it.e - it.s) * HPX / 60 >= 38) b.append(el("small", null, agTime(x))); else b.classList.add("short");
   b.title = agLabel(x); b.setAttribute("aria-label", agLabel(x)); b.tabIndex = 0; b.setAttribute("role", "button");
   b.onclick = e => { e.stopPropagation(); if (Date.now() >= dragSuppress) agInfo(x, e.clientX, e.clientY, b); };

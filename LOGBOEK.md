@@ -3,6 +3,9 @@
 Volledige versiegeschiedenis, nieuwste bovenaan. Verplaatst uit HANDOVER.md op 5/12/2026 (onderhoudsplan stap 2).
 Nieuwe versie? Zet een korte uitleg hier bovenaan, en pas HANDOVER.md alleen aan als de huidige stand verandert.
 
+**lists-v155 (31/12, Bjorn: "als een item bij stephanie agenda klaar is mag deze ook doorstreept worden in de agenda."):** blokken op de tijdlijn uit de agenda van de ander werden bij klaar alleen fletser. Nu krijgen ze dezelfde streep als je eigen blokken (`.nm` in `agBlock`), ook in het smalle strookje in de week. In Taken en Overzicht stond de streep er al.
+- Rooktest: 2 controles erbij, 421/421. De nagebootste database (`stub2.js`) laat schrijven nu om de beurt gebeuren: twee toestellen die tegelijk bewaarden, wisten soms elkaars wijziging en dan faalde "omgekeerd werkt het ook". Dat zat in de test, niet in Ordo. Niet op een echte iPhone getest. Geen databasewijziging.
+
 **lists-v154 (29/12, Bjorn: "Ik wil dat ik taken en eventen in stephanie haar agenda kan zetten + dat zij dat ook in mijne kan."; migratie 020):** wat je toevoegt terwijl je de pagina van de ander bekijkt, komt in die agenda (`agVoor`, `agAdd`): het vak in een dag, tikken op de tijdlijn en het vak in Overzicht. Het vak zegt voor wie het is. Tot v153 sprong Ordo dan terug naar je eigen agenda.
 - **Database:** `lists_samen_zet` zet de taak erbij en `lists_tasks.added_by` onthoudt wie dat deed. Alleen binnen het huishouden en zolang de ander deelt. Daarna is het een gewone taak van die persoon, met "Van Bjorn" op de kaart. Wie ze erin zette kan ze er weer uithalen zolang ze niet klaar is (`agDrop`, `lists_samen_weg`); de rest van andermans taken blijft onaanraakbaar.
 - De Brain dump blijft altijd van jezelf. Toevoegen bij de ander kan alleen met bereik; zonder bereik blijft je tekst staan.

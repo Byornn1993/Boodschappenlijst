@@ -41,6 +41,8 @@ window.__stubStorage = (T, wait, offline) => {
   const T = (window.__t = { handlers: {}, rpcs: [], offline: false, delay: 30, maxRows: 1000 });
   const wait = () => new Promise((r) => setTimeout(r, T.delay));
   const uuid = () => crypto.randomUUID();
+  // Schrijven gebeurt om de beurt over alle tabbladen: anders overschrijven twee toestellen die tegelijk bewaren elkaars wijziging (de hele database is één waarde in localStorage)
+  const beurt = (fn) => navigator.locks.request('stub2-db', async () => { const r = await fn(); await new Promise((ok) => setTimeout(ok, 15)); return r; });
   let session = null;
   try { const s = JSON.parse(sessionStorage.getItem('stub2-session')); if (s) session = s; } catch (e) {}
   const uid = () => session && session.user.id;
@@ -68,8 +70,8 @@ window.__stubStorage = (T, wait, offline) => {
     update(v) { this.op = 'update'; this.v = v; return this; }
     delete() { this.op = 'delete'; return this; }
     eq(_c, id) { this.id = id; return this; }
-    async run() {
-      await wait();
+    async run() { await wait(); return this.op === 'select' ? this.doe() : beurt(() => this.doe()); }
+    doe() {
       if (offline()) return OFF;
       if (!uid()) return { data: null, error: { status: 401, message: 'jwt' }, status: 401 };
       const db = load(), t = this.t;
@@ -175,14 +177,13 @@ window.__stubStorage = (T, wait, offline) => {
       return {
         from: (t) => new Q(t),
         storage: window.__stubStorage(T, wait, offline),
-        async rpc(name, args = {}) {
-          await wait();
+        rpc: (name, args = {}) => wait().then(() => beurt(() => {
           T.rpcs.push({ name, args });
           if (offline()) return OFF;
           const db = load();
           try { const data = RPC[name](db, args); save(db); ping('lists_items'); if (name.startsWith('lists_samen_')) { ping('lists_agendas'); ping('lists_tasks'); } return { data: data ?? null, error: null, status: 200 }; }
           catch (m) { if (typeof m !== 'string') throw m; return fail(m); }
-        },
+        })),
         auth: {
           onAuthStateChange(f) { cb = f; setTimeout(() => fire('INITIAL_SESSION')); return { data: { subscription: { unsubscribe() {} } } }; },
           async signInWithPassword({ email, password }) {
